@@ -55,12 +55,14 @@ end
 
 -- WHY: PoB's TotalDPS counts Speed x dpsMultiplier hits per second (Double Strike's two hits, projectiles set to hit),
 -- each landing with HitChance.
-local function hitsPerSecond(out)
+function U.hitsPerSecond(out)
 	local env = U.env()
 	local skill = env and env.player and env.player.mainSkill
 	local perUse = skill and skill.skillData.dpsMultiplier or 1
 	return (out.Speed or 0) * (out.HitChance or 100) / 100 * perUse
 end
+
+local hitsPerSecond = U.hitsPerSecond
 
 -- poedb: Garb of the Ephemeral is the only source of Divine Charges (+10 maximum); reaching the maximum grants Divinity
 -- for 10 seconds and removes the charges, which build again meanwhile, so Divinity is up 10 s of every refill.

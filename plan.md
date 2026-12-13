@@ -240,6 +240,13 @@ See §8 for audit findings and fixes.
   per cast) as regeneration; Ward restores per second; Coruscating Elixir; Malachai's Mark thirds; Infernal Cry's
   explosion from PoB's monster life at the enemy level. Mutants 17/17; Windows and Linux 257 passed, 2 skipped;
   fresh stdio server E2E OK. Reason-only lines left: 514 distinct.
+- 2026-12-13: Reflect and skill-part lines (reflect.lua, counts.lua). Reflect prevention lines get the reflect map
+  mods' damage per hit: PoB keeps Punishing/Mirrored (13/15/18%) out of its Map Prefix lists, so Map Tier and map mod
+  effect pick the value, applied to the main skill's crit-weighted average hit of the type (attacks from MainHand);
+  Hiltless gets reflected damage per second. Tornado Shot, Kinetic Blast and Scourge Arrow lines get the DPS of the
+  skill part PoB already counts them in (part switched for one misc calculation, then restored); Divine
+  Retribution's waves add up as instances. Mutants 16/16; Windows and Linux 261 passed, 2 skipped; fresh stdio
+  server E2E OK. Reason-only lines left: 494 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

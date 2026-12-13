@@ -67,3 +67,33 @@ def test_totem_reflect_comes_from_the_totem_life(engine):
     values = findings(engine, "Totems Reflect")[TORCHOAK_LINE]["values"]
     assert values["totemLife"] == pytest.approx(stat(engine, "TotemLife"), abs=0.01)
     assert values["fireDamagePerHitOnATotem"] == pytest.approx(values["totemLife"] * 0.25, abs=0.01)
+
+
+PART_CASES = [
+    ("Short Bow", "Tornado Shot", "secondary Projectiles", "Fires 3 secondary Projectiles", "Combined Average Projectiles"),
+    ("Driftwood Wand", "Kinetic Blast", "additional explosions", "Kinetic Blast creates 5 additional explosions",
+     "Explosions"),
+]
+
+
+@pytest.mark.parametrize("weapon, gem, query, line, part", PART_CASES)
+def test_skill_part_lines_give_that_part_dps_and_leave_the_build_alone(engine, weapon, gem, query, line, part):
+    engine.call("build_new", className="Shadow", level=90)
+    engine.call("items_equip", text=f"Rarity: Normal\n{weapon}", slot="Weapon 1")
+    engine.call("skills_add_group", gems=[gem], setMain=True)
+    before = stat(engine, "TotalDPS")
+    values = findings(engine, query)[line]["values"]
+    assert values["skillPart"] == part and values["currentPartDPS"] == pytest.approx(before, abs=0.01)
+    engine.call("skills_set_main", group=1)
+    assert stat(engine, "TotalDPS") == pytest.approx(before, abs=0.01)
+    engine.call("skills_set_main", group=1, part=values["partIndex"])
+    assert values["partDPS"] == pytest.approx(stat(engine, "TotalDPS"), abs=0.01)
+    assert values["partDPS"] != pytest.approx(before, abs=0.01)
+
+
+def test_divine_retribution_waves_add_up_as_overlapping_instances(engine):
+    engine.call("build_new", className="Templar", level=90)
+    engine.call("skills_add_group", gems=["Divine Retribution"], setMain=True)
+    values = findings(engine, "Waves")["Causes 4 Waves"]["values"]
+    assert values["count"] == 4
+    assert values["dpsIfAllHitOneTarget"] == pytest.approx(4 * stat(engine, "TotalDPS"), abs=0.05)

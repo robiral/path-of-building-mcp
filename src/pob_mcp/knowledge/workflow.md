@@ -62,7 +62,8 @@ prove claims with tool output rather than memory.
   pools, and a per-second custom mod when the build sets the rate (main skill uses and hits, warcry or guard
   cooldowns; e.g. Divinity uptime from Divine Charges on hit, Last Breath, Tawhanuku's Timing);
   minion and instance counts get the total for the main skill (a gem's `count` makes `full_dps` add them up);
-  target limits, splash and spreading ailments get the damage each extra enemy in a pack takes.
+  target limits, splash and spreading ailments get the damage each extra enemy in a pack takes; reflect
+  prevention lines get the reflect map mod's damage per hit (Map Tier in Configuration) before and after them.
   Gem lines need that gem as the main skill.
   `model.noEffect` marks a line PoB parses but turns into no number (with the custom mod that does), and
   `model.partOf` is the whole modifier when it wraps across lines.

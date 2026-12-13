@@ -7,7 +7,9 @@ local OUTSIDE = {
 		{ "[Ee]xperience", "Footprints$", "Character Size", "^Glows", "[Ff]ish", "Rarity of Items", "Quantity of Items", "Shrine",
 			"Dropped", "drop an additional", "^Found %a+ Items", "Monster Category", "[Ss]tealth", "Runesmith", "Enchanted by",
 			"Uncorrupted Support Gems", "Worm Bait$", " Lure$", "^Light Radius" } },
-	{ "not simulated", "PoB does not calculate reflected damage, so this line changes none of its numbers",
+	{ "not simulated", "PoB does not calculate reflected damage, so this line changes none of its numbers (in scope "
+		.. "'build', model.estimate gives the reflect map mods' damage per hit with the share prevented, and flat "
+		.. "reflect per hit)",
 		{ "[Rr]eflect" } },
 	{ "not simulated", "PoB has no Mercenary actor (it only reads Mercenary modifiers as item data), so lines about your "
 		.. "Mercenary change none of its numbers",
@@ -83,7 +85,8 @@ local OUTSIDE = {
 			"every third time", "^Explosion deals", "Removed life is Regenerated", "when your Totems die" } },
 	{ "limit", "sets how many instances (minions, projectiles, corpses, charges, stages) can exist; PoB calculates one instance "
 		.. "and only the counts it models (Calcs tab, Configuration counts), so scale by the count yourself or set that count "
-		.. "(a gem's count multiplies it in full_dps; model.estimate adds minions, overlapping instances and targets up)",
+		.. "(a gem's count multiplies it in full_dps; model.estimate adds minions, overlapping instances and targets up, "
+		.. "or gives the DPS of the skill part PoB counts it in)",
 		{ "^Maximum %d", "^Maximum of %d", "^%d+ Maximum ", "^Summons %d", "^Can have up to %d", "Maximum number of corpses",
 			"^Creates %d", "^%d+ Bolts$", "^Summon %d+ additional", "can Summon up to %d", "cannot Summon more than",
 			"^Causes %d+ ", "^Each wave has %d", "^Has %d+ Flames", "creates %d+ additional explosions", "^Fires %d+ secondary",

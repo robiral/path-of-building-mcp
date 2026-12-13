@@ -90,3 +90,33 @@ def test_infernal_cry_explosion_uses_the_monster_life_at_the_enemy_level(engine)
         life = float(lua_exec(engine, f"return data.monsterLifeTable[{level}] * data.mapLevelLifeMult[{level}]"))
         assert values["enemyLevel"] == level
         assert values["explosionBaseFireDamage"] == pytest.approx(0.08 * life, abs=0.01)
+
+
+REFLECT_RING = "Rarity: Rare\nReflect Test\nIron Ring\nPrevent +60% of Reflected Physical Damage\nPrevent +50% of Reflected Damage"
+
+
+def test_reflect_map_mods_return_a_share_of_the_main_hit_and_prevention_cuts_it(engine):
+    engine.call("build_new", className="Marauder", level=90)
+    engine.call("items_equip_unique", name="Hiltless")
+    engine.call("items_equip", text=REFLECT_RING)
+    engine.call("skills_add_group", gems=["Double Strike"], setMain=True)
+    hit = float(lua_exec(engine, "return POBMCP.util.output().MainHand.AverageHit"))
+    rate = stats(engine, "Speed", "HitChance")
+    hits = rate["Speed"] * rate["HitChance"] / 100 * 2
+    lines = estimates(engine, "Reflect")
+    physical = lines["Prevent +60% of Reflected Physical Damage"]["values"]["physicalReflect"]
+    assert physical["mapReflectPercent"] == 18
+    assert physical["reflectedPerHit"] == pytest.approx(0.18 * hit, abs=0.01)
+    assert physical["reflectedPerHitAfterPrevention"] == pytest.approx(0.18 * hit * 0.4, abs=0.01)
+    assert physical["reflectedPerSecondAfterPrevention"] == pytest.approx(0.18 * hit * 0.4 * hits, abs=0.05)
+    both = lines["Prevent +50% of Reflected Damage"]["values"]
+    assert both["elementalReflect"]["reflectedPerHit"] == 0
+    assert both["physicalReflect"]["reflectedPerHitAfterPrevention"] == pytest.approx(0.18 * hit * 0.5, abs=0.01)
+    hiltless = lines["Enemies you Attack Reflect 100 Physical Damage to you"]["values"]
+    assert hiltless["perSecond"] == pytest.approx(100 * hits, abs=0.5)
+    engine.call("config_set", values={"multiplierMapModTier": "LOW", "multiplierMapModEffect": 50})
+    low = estimates(engine, "Reflected Physical")["Prevent +60% of Reflected Physical Damage"]["values"]
+    assert low["physicalReflect"]["mapReflectPercent"] == 19.5
+    engine.call("skills_add_group", gems=["Fireball"], setMain=True)
+    spell = estimates(engine, "Enemies you Attack")["Enemies you Attack Reflect 100 Physical Damage to you"]
+    assert "perSecond" not in spell["values"] and "attack" in spell["how"]

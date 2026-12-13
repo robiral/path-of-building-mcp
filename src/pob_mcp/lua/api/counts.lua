@@ -47,7 +47,41 @@ local function instances(out, count)
 		how = string.format(HOW, count) .. "; all of them on one target is the upper bound" }
 end
 
+-- SAFETY: the main gem's skill part changes only for one misc calculation and is restored even when that throws.
+local function partDPS(partName)
+	return function(out)
+		local skill = U.env().player.mainSkill
+		local source = skill.activeEffect.srcInstance
+		local index
+		for i, part in ipairs(skill.activeEffect.grantedEffect.parts or {}) do
+			if part.name == partName then
+				index = i
+			end
+		end
+		if not (index and source) then
+			return { how = "PoB calculates this in the skill part '" .. partName .. "' of the skill that has it" }
+		end
+		local previous = source.skillPart
+		source.skillPart = index
+		local ok, result = pcall(function()
+			return U.build().calcsTab:GetMiscCalculator()({}, false)
+		end)
+		source.skillPart = previous
+		if not ok then
+			error(result)
+		end
+		return { values = { skillPart = partName, partIndex = index, partDPS = round(result.TotalDPS),
+				currentPartDPS = round(out.TotalDPS) },
+			how = string.format("PoB already counts this in the skill part '%s' (PoB's DPS for it here); choose it with "
+				.. "set_main_skill part=%d", partName, index) }
+	end
+end
+
 U.addGapEstimates({
+	{ "^Fires %d+ secondary Projectiles$", true, partDPS("Combined Average Projectiles") },
+	{ "^Kinetic Blast creates %d+ additional explosions$", true, partDPS("Explosions") },
+	{ "^Each Spore Pod fires %d+ Thorn Arrows$", true, partDPS("Thorn Arrows") },
+	{ "^Causes (%d+) Waves$", true, instances },
 	{ "^Maximum (%d+) Summoned (.+)$", true, minions },
 	{ "^Maximum (%d+) (Raised Zombies)$", true, minions },
 	{ "^Maximum (%d+) Ascended (Sentinels? of %a+)$", true, minions },
