@@ -80,6 +80,15 @@ async def build_info() -> str:
 
 
 @server.tool()
+async def build_audit() -> str:
+    """What the build still lacks, as 'fix' (must change: PoB warnings, uncapped elemental resistances, unspent or
+    overspent points, empty gear slots, rares that could not exist) and 'consider' (negative
+    chaos resistance, empty off-hand, flask and jewel slots, stat lines PoB does not calculate), each with the tool
+    to use. 'finished' is true when nothing needs fixing. Run it before presenting a build."""
+    return await run_text("build_audit")
+
+
+@server.tool()
 async def list_classes() -> str:
     """All classes with their ascendancies (and bloodline/secondary ascendancies where the tree has them)."""
     return await run_text("build_list_classes")

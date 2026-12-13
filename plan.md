@@ -376,6 +376,13 @@ See §8 for audit findings and fixes.
   calculator in the slot (FullDPS always included: PoB's calculator runs it in tree view); results carry gain,
   gainPercent, fits (a free prefix/suffix of that kind) and a request craft_rare reads back (hybrids as "a / b").
   Uniques and empty slots without `base` are refused. Mutants 14/14; Windows and Linux 382 passed, 2 skipped; E2E OK.
+- 2026-12-13: build_audit (audit.lua; tests/test_engine_audit.py). One call lists what a build still lacks: 'fix' =
+  PoB's warnings (attributes, reservation, gems beyond an item's sockets, missing anoints), elemental resistances
+  under their cap (worked out as CalcDefence does, so raised caps count), unspent or overspent passive and ascendancy
+  points, empty gear slots (the off-hand only when Weapon 1 is one-handed or a bow), rares that could not exist;
+  'consider' = negative chaos resistance, empty flask and allocated jewel slots, and the count of build lines PoB does
+  not calculate; 'finished' when nothing needs fixing. The workflow, prompt and instructions end with it.
+  Mutants 17/17; Windows and Linux 385 passed, 2 skipped; E2E OK.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

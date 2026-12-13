@@ -20,7 +20,8 @@ prove claims with tool output rather than memory.
    `search_bases` and `search_mods(base=...)` list the options. `compare_items` tests alternatives.
 7. Config: `search_config(only_relevant=true)` lists options that matter; set realistic ones with
    `set_config` (charges you can sustain, `enemyIsBoss`, shock/curse conditions). Unrealistic config inflates DPS.
-8. Verify: `build_info` sidebar; `explain_stat` on the DPS stat, Life/ES, resistances; `get_stats(query=...)`.
+8. Verify: `build_audit` lists what is still missing (fix everything under `fix`); `build_info` sidebar;
+   `explain_stat` on the DPS stat, Life/ES, resistances; `get_stats(query=...)`.
 9. Iterate with `what_if` (atomic multi-change test that auto-reverts), `snapshot`/`compare_snapshot`, `undo`.
 10. `export_build` → share code; `save_build` → file for the desktop app.
 

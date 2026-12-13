@@ -30,7 +30,8 @@ Typical workflow to create a build:
 5. set_config for combat conditions (charges, enemy boss type, shocked, etc.) - only 'relevant' options matter.
 6. build_info / get_stats; explain_stat shows PoB's exact breakdown math; calc_sections walks the Calcs tab
    (every intermediate value); mod_sources lists every modifier.
-7. what_if to test changes without committing; undo reverts; export_build returns the share code.
+7. what_if to test changes without committing; undo reverts; build_audit lists what is unfinished; export_build
+   returns the share code.
 Every mutating tool returns 'statChanges' (before -> after). Read the 'guide' tool for mechanics
 (damage, defences, ailments, item text format). unsupported_mechanics(scope='build') lists node/item/gem lines PoB
 ignores; research those with poedb_search/poedb_page and model them with custom_mods or set_config.

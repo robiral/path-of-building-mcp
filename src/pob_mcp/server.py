@@ -47,7 +47,8 @@ def create_build(goal: str, budget: str = "any", league: str = "current") -> str
         "(real tiers from mod requests; equip_item for hand-written text). Cap elemental resistances (75%) and meet attribute requirements.\n"
         "7. set_config for realistic conditions (search_config only_relevant=true), e.g. charges, enemy boss type.\n"
         "8. Check explain_stat for the main DPS stat and for Life/EHP; iterate with what_if and compare_items.\n"
-        "9. Finish with build_info, then export_build and present the code with a short explanation."
+        "9. Run build_audit and fix every entry under fix, then build_info, export_build and present the code with a short "
+        "explanation."
     )
 
 
