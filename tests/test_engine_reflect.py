@@ -121,3 +121,21 @@ def test_shocks_reflected_from_you_shock_the_enemy(engine):
     engine.call("config_set", values={"conditionShocked": True, "conditionPlayerShockEffect": 30})
     found = estimates(engine, "Reflect Shocks")[line]
     assert found["config"] == {"conditionEnemyShocked": True, "conditionShockEffect": 30}
+
+
+def test_life_leeched_from_damage_reflected_to_melee_attackers(engine):
+    leech = "100% of Damage you Reflect to Enemies when Hit is leeched as Life"
+    engine.call("build_new", className="Duelist", level=90)
+    engine.call("items_equip_unique", name="Crown of the Pale King")
+    engine.call("items_equip", text="Rarity: Rare\nThorn Test\nIron Ring\nVariant: Kept\nVariant: Dropped\n"
+                "Selected Variant: 1\nImplicits: 1\nReflects 5 Physical Damage to Melee Attackers\n"
+                "Reflects 10 Physical Damage to Melee Attackers\n"
+                "{variant:2}Reflects 1000 Physical Damage to Melee Attackers", slot="Ring 1")
+    engine.call("items_equip", text="Rarity: Rare\nSocket Test\nViridian Jewel\n"
+                "Reflects 1000 Physical Damage to Melee Attackers", slot="Jewel 36634")
+    values = estimates(engine, "leeched as Life")[leech]["values"]
+    assert values["reflectedPerMeleeHitTaken"] == 140 and values["lifePerMeleeHitTaken"] == 140
+    assert values["maxLifeLeechRate"] == pytest.approx(stats(engine, "MaxLifeLeechRate")["MaxLifeLeechRate"], abs=0.01)
+    engine.call("items_equip_unique", name="Crown of the Pale King", variant="Pre 3.19.0")
+    values = estimates(engine, "leeched as Life")["30% of Damage you Reflect to Enemies when Hit is leeched as Life"]["values"]
+    assert values["lifePerMeleeHitTaken"] == pytest.approx(140 * 0.3, abs=0.01)

@@ -406,6 +406,14 @@ See §8 for audit findings and fixes.
   rank_item_mods refuses cluster jewels (their mods count only through allocated passives). rank_supports marks
   trigger supports, whose DPS assumes the trigger condition at the cooldown rate.
   Mutants 24/24; Windows and Linux 396 passed, 2 skipped; E2E OK.
+- 2026-12-13: estimates for 11 more lines PoB ignores (hits.lua, reflect.lua; tests/test_engine_hits.py,
+  test_engine_reflect.py). Spell Cascade: hits per cast on one large target and the 'more' custom mod for it; Call of
+  Steel's increased reflected damage and the impale removal mastery: per-impale damage from PoB's own
+  impaleStoredHitAvg x (ImpaleModifier - 1) / ImpaleStacks, paid x n(n+1)/2 for impales staggered at 1..n hits
+  left (poedb wording); Steel Spirit: the average of the out and back hits (PoB parses only whole percents, so odd
+  values round down and say so); leech from reflect: life per melee hit taken from the flat 'Reflects ... to Melee
+  Attackers' lines on equipped items. Reason-only lines 355 -> 344 unique.
+  Mutants 23/23; Windows and Linux 401 passed, 2 skipped; E2E OK.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

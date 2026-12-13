@@ -1,6 +1,7 @@
 -- Numbers for lines about damage reflected back to you: the reflect map mods against the main skill's hits (PoB lists
 -- the Punishing and Mirrored map mods but applies nothing for them) and flat reflect from enemies you attack; ailments
--- reflected to you or from you become the Configuration options for suffering them.
+-- reflected to you or from you become the Configuration options for suffering them; life leeched from the flat damage
+-- your items reflect to melee attackers.
 local U = POBMCP.util
 local M = {}
 
@@ -102,6 +103,28 @@ local function shockBack()
 			.. "config (set_config)" }
 end
 
+local MELEE_REFLECT = { "^Reflects (%d+) to (%d+) Physical Damage to Melee Attackers$",
+	"^Reflects (%d+) Physical Damage to Melee Attackers$" }
+
+local function meleeReflect()
+	local build = U.build()
+	local items, total = build.itemsTab, 0
+	for _, slot in pairs(items.slots) do
+		local item = slot.selItemId and items.items[slot.selItemId]
+		if item and not (slot.nodeId and not build.spec.allocNodes[slot.nodeId]) then
+			for _, list in ipairs({ item.implicitModLines or {}, item.explicitModLines or {} }) do
+				for _, modLine in ipairs(list) do
+					for _, pattern in ipairs(item:CheckModLineVariant(modLine) and MELEE_REFLECT or {}) do
+						local low, high = U.clean(modLine.line):match(pattern)
+						total = total + (low and (tonumber(low) + tonumber(high or low)) / 2 or 0)
+					end
+				end
+			end
+		end
+	end
+	return total
+end
+
 U.addGapEstimates({
 	{ "^Bleeding you inflict is Reflected to you$", false, reflected({ "Bleed" }) },
 	{ "^Poison you inflict is Reflected to you if you have fewer than (%d+) Poisons on you$", false,
@@ -136,6 +159,14 @@ U.addGapEstimates({
 		prevent({ "Elemental" }) },
 	{ "^Right ring slot: you and your Minions prevent %+(%d+)%% of Reflected Physical Damage$", false,
 		prevent({ "Physical" }) },
+	{ "^(%d+)%% of Damage you Reflect to Enemies when Hit is leeched as Life$", false, function(out, percent)
+		local reflected = meleeReflect()
+		return { values = { reflectedPerMeleeHitTaken = round(reflected), lifePerMeleeHitTaken = round(reflected * percent / 100),
+			maxLifeLeechRate = round(out.MaxLifeLeechRate) },
+			how = "the flat 'Reflects ... Physical Damage to Melee Attackers' lines on equipped items (PoB parses them to "
+				.. "nothing) x this percent per melee hit you take, before the attacker's armour; it is leech, so it "
+				.. "recovers over time within maxLifeLeechRate per second" }
+	end },
 	{ "^Enemies you Attack Reflect (%d+) Physical Damage to you$", false, function(out, amount)
 		local env = U.env()
 		local skill = env and env.player and env.player.mainSkill
