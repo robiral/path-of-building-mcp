@@ -65,6 +65,9 @@ abyssal sockets on items. `list_items(include_empty=true)` shows what exists.
   each takes the best tier at the item level (`tier=2` for the next, `roll` 0-1 for the position in the range),
   within the affix limits, one mod per group, one essence mod and the bench-craft limit. `skipped` says why a
   request did not fit and lists other wordings; `equip=true` equips it.
+- `rank_item_mods(slot, stat="TotalEHP")` adds each mod family the slot's rare (or `base`) can still get at its best
+  tier and ranks them by the stat change PoB calculates; `fits` says whether a prefix/suffix of that kind is free
+  and `request` goes straight into `craft_rare`. `source="crafted"` ranks bench crafts.
 - `search_mods(base, source="natural")` lists prefixes/suffixes that can roll on the base, with `level`
   (minimum item level) and `weight` (0 = impossible). Rares have at most 3 prefixes and 3 suffixes,
   only one mod per `group`.

@@ -38,6 +38,10 @@ local function pool(item, source, level)
 	return out
 end
 
+local function shown(text)
+	return (text:gsub("\n", " / "))
+end
+
 -- WHY: a request names a family (group and wording) and the shortest wording carrying its words wins, so "maximum Life"
 -- means the flat life prefix rather than a hybrid, a conditional or a minion mod with the same words.
 local function families(item, source, query, level)
@@ -45,7 +49,7 @@ local function families(item, source, query, level)
 	local byKey, list = {}, {}
 	for _, entry in ipairs(pool(item, source, level)) do
 		local shape = U.modShape(table.concat(entry.mod, "\n"))
-		if U.matches(shape .. " " .. entry.mod.group, wanted) then
+		if U.matches(shown(shape) .. " " .. entry.mod.group, wanted) then
 			local key = entry.mod.group .. "\0" .. shape
 			local family = byKey[key]
 			if not family then
@@ -83,10 +87,6 @@ local function tierOf(family, target, tier, roll)
 		end
 	end
 	return #family.tiers, 0
-end
-
-local function shown(text)
-	return (text:gsub("\n", " / "))
 end
 
 local function others(list, shape)
@@ -225,6 +225,69 @@ function M.items_craft_rare(args)
 	end
 	result.craftCheck = U.craftCheck(new("Item"):Item(result.text))
 	return result
+end
+
+-- WHY: ranking starts from the equipped rare (or a blank base) so each gain is what one more mod adds to that item.
+local function startingItem(args, slot, level)
+	local equipped = slot.selItemId ~= 0 and U.build().itemsTab.items[slot.selItemId] or nil
+	if not args.base and equipped and equipped.rarity ~= "RARE" and equipped.rarity ~= "MAGIC" then
+		U.fail("%s in '%s' is %s; pass 'base' to rank mods for a rare", U.clean(equipped.name), slot.slotName, U.lower(equipped.rarity))
+	end
+	if args.base or not equipped then
+		if not args.base then
+			U.fail("Nothing equipped in '%s'; pass 'base'", slot.slotName)
+		end
+		local item, base = U.sampleItem(args.base, args.influences)
+		return U.makeItem(itemText(item, base, { name = "Candidate" }, { picks = {} }, level, 0.5))
+	end
+	return U.makeItem(equipped:BuildRaw())
+end
+
+function M.items_rank_mods(args)
+	local slot = U.slotFor(args.slot or "")
+	local current = startingItem(args, slot, math.floor(tonumber(args.itemLevel) or 84))
+	local level = math.floor(tonumber(args.itemLevel) or current.itemLevel or 84)
+	local source = args.source or "natural"
+	if not SOURCES[source] then
+		U.fail("source must be natural, crafted, essence or veiled")
+	end
+	U.pickSlot(current, slot.slotName)
+	local statTable = U.powerStat(args.stat or "CombinedDPS")
+	local calcFunc = U.powerCalculator()
+	local base = U.powerOf(calcFunc({ repSlotName = slot.slotName, repItem = current }), statTable)
+	local check = U.craftCheck(current) or {}
+	local taken, counts, limits = {}, { Prefix = check.prefixes or 0, Suffix = check.suffixes or 0 }, check.limits or {}
+	for _, affix in ipairs(check.affixes or {}) do
+		taken[affix.group] = true
+	end
+	local roll = math.min(1, math.max(0, tonumber(args.roll) or 0.5))
+	local deadline, results, truncated = os.clock() + (tonumber(args.timeLimitSeconds) or 45), {}, nil
+	for _, family in ipairs(families(current, source, "", level)) do
+		if os.clock() > deadline then
+			truncated = true
+			break
+		end
+		if not taken[family.group] then
+			local candidate = U.makeItem(current:BuildRaw())
+			for _, line in ipairs(family.tiers[1].mod) do
+				table.insert(candidate.explicitModLines, { line = line, range = roll })
+			end
+			candidate:BuildAndParseRaw()
+			local gain = U.powerOf(calcFunc({ repSlotName = slot.slotName, repItem = candidate }), statTable) - base
+			table.insert(results, { request = (source ~= "natural" and source .. ": " or "") .. shown(family.shape),
+				mod = shown(table.concat(family.tiers[1].mod, "\n")), group = family.group, affixType = family.affixType,
+				gain = U.round(gain, 3), gainPercent = base ~= 0 and U.round(gain / math.abs(base) * 100, 3) or nil,
+				fits = counts[family.affixType] < (limits[U.lower(family.affixType) .. "es"] or 3) })
+		end
+	end
+	table.sort(results, function(a, b)
+		return a.gain > b.gain
+	end)
+	return { stat = statTable.stat, slot = slot.slotName, base = current.baseName, itemLevel = level, baseValue = U.round(base, 3),
+		prefixes = counts.Prefix, suffixes = counts.Suffix, evaluated = #results, truncated = truncated,
+		results = U.limit(results, args.limit or 20),
+		note = "gain = the stat change from adding the mod's best tier at the item level (rolled at 'roll') to this item; "
+			.. "fits = a prefix/suffix of that kind is still free. Pass the chosen 'request' strings to craft_rare." }
 end
 
 return M

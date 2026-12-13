@@ -371,6 +371,11 @@ See §8 for audit findings and fixes.
   a second. Lines carry {range:x} so PoB rolls them; base implicits are included. Skipped requests say why and list
   other wordings; equip=true equips it and what_if accepts it. Mutants 36/36; Windows and Linux 380 passed,
   2 skipped; E2E OK.
+- 2026-12-13: rank_item_mods (rare.lua). Starting from the slot's rare (or a blank `base`), each mod family the item
+  can still get is added at its best tier (PoB's own explicitModLines + BuildAndParseRaw) and evaluated with the misc
+  calculator in the slot (FullDPS always included: PoB's calculator runs it in tree view); results carry gain,
+  gainPercent, fits (a free prefix/suffix of that kind) and a request craft_rare reads back (hybrids as "a / b").
+  Uniques and empty slots without `base` are refused. Mutants 14/14; Windows and Linux 382 passed, 2 skipped; E2E OK.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

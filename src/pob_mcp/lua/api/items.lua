@@ -347,6 +347,7 @@ end
 
 U.makeItem = makeItem
 U.pickSlot = pickSlot
+U.slotFor = slotFor
 U.findUnique = findUnique
 
 return M

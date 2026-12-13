@@ -128,6 +128,27 @@ async def craft_rare(
 
 
 @server.tool()
+async def rank_item_mods(
+    slot: Annotated[str, Field(description="Slot whose item to improve, e.g. 'Body Armour', 'Ring 1', 'Jewel 26725'")],
+    stat: Annotated[str, Field(description="Stat to optimise, as in rank_passives: CombinedDPS, FullDPS, TotalEHP, Life, ...")] = "CombinedDPS",
+    base: Annotated[str | None, Field(description="Start from a blank rare of this base instead of the equipped rare")] = None,
+    source: Annotated[str, Field(description="natural, crafted, essence or veiled")] = "natural",
+    item_level: Annotated[int | None, Field(ge=1, le=100, description="Default: the item's own, else 84")] = None,
+    influences: Annotated[list[str] | None, Field(description="Influences for a blank base")] = None,
+    roll: Annotated[float, Field(ge=0, le=1, description="Roll inside each mod's best tier")] = 0.5,
+    limit: Annotated[int, Field(ge=1, le=100)] = 20,
+    time_limit_seconds: Annotated[float, Field(ge=1, le=300)] = 45,
+) -> str:
+    """Rank the mods a slot's rare could still get by how much each raises a stat: every mod family of the base (not
+    already on the item) is added at its best tier and evaluated with PoB's calculator. Results carry 'fits' (a prefix
+    or suffix of that kind is free) and a 'request' string to pass to craft_rare."""
+    return await run_text(
+        "items_rank_mods", slot=slot, stat=stat, base=base, source=source, itemLevel=item_level, influences=influences,
+        roll=roll, limit=limit, timeLimitSeconds=time_limit_seconds,
+    )
+
+
+@server.tool()
 async def list_items(
     detail: Annotated[bool, Field(description="Include full mods, defences, weapon DPS")] = False,
     include_empty: Annotated[bool, Field(description="Also list empty slots")] = False,

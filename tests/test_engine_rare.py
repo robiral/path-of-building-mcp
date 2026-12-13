@@ -94,3 +94,40 @@ def test_refusals_and_what_if(engine):
     assert any("Life" in change for change in result["statChanges"])
     with pytest.raises(PobError, match="Nothing equipped"):
         engine.call("items_get", slot="Body Armour")
+
+
+def test_mods_are_ranked_by_their_gain_on_the_item(engine):
+    engine.call("build_new", className="Marauder", level=90)
+    text = "Rarity: Rare\nX\nVaal Regalia\nItem Level: 84\n+95 to maximum Life\n+60 to maximum Mana\n+50 to maximum Energy Shield\n+40% to Fire Resistance"
+    engine.call("items_equip", text=text, slot="Body Armour")
+    ranked = engine.call("items_rank_mods", slot="Body Armour", stat="Life", limit=100)
+    top = ranked["results"][0]
+    assert top["group"] == "LocalBaseEnergyShieldAndLife" and top["gain"] == 36 and top["fits"] is False
+    assert (ranked["prefixes"], ranked["suffixes"], ranked["itemLevel"]) == (3, 1, 84)
+    assert not {"IncreasedLife", "FireResistance"} & {entry["group"] for entry in ranked["results"]}
+    assert all(entry["fits"] for entry in ranked["results"] if entry["affixType"] == "Suffix")
+    gains = [entry["gain"] for entry in ranked["results"]]
+    assert gains == sorted(gains, reverse=True)
+    hybrid = craft(engine, "Vaal Regalia", [top["request"]])["picks"][0]
+    assert hybrid["group"] == top["group"]
+    ring = engine.call("items_rank_mods", slot="Ring 1", base="Two-Stone Ring", stat="TotalEHP", limit=5)
+    assert ring["results"][0]["group"] == "AllResistances" and ring["prefixes"] == 0 and ring["base"] == "Two-Stone Ring"
+    assert len(ring["results"]) == 5 and 0 < ring["results"][0]["gain"] < ring["baseValue"] / 5
+    crafted = engine.call("items_rank_mods", slot="Body Armour", stat="Life", source="crafted", limit=3)
+    assert all(entry["request"].startswith("crafted: ") for entry in crafted["results"])
+    blank = engine.call("items_rank_mods", slot="Body Armour", base="Vaal Regalia", stat="Life", limit=1)
+    assert blank["prefixes"] == 0 and blank["results"][0]["group"] == "IncreasedLife"
+    engine.call("items_equip_unique", name="Kaom's Heart")
+    for args, message in [({"slot": "Body Armour"}, "is unique; pass 'base'"), ({"slot": "Helmet"}, "Nothing equipped in 'Helmet'"),
+                          ({"slot": "Helmet", "base": "Two-Stone Ring"}, "cannot be equipped"),
+                          ({"slot": "Body Armour", "base": "Vaal Regalia", "source": "bench"}, "source must be")]:
+        with pytest.raises(PobError, match=message):
+            engine.call("items_rank_mods", **args)
+
+
+def test_full_dps_ranking_uses_the_full_calculation(engine):
+    engine.call("build_new", className="Marauder", level=90)
+    engine.call("items_equip", text="Rarity: Rare\nX\nVaal Axe\nItem Level: 84\n+20 to Strength", slot="Weapon 1")
+    engine.call("skills_add_group", gems=["Heavy Strike"], setMain=True, includeInFullDPS=True)
+    ranked = engine.call("items_rank_mods", slot="Weapon 1", stat="FullDPS", limit=3)
+    assert ranked["stat"] == "FullDPS" and ranked["baseValue"] > 0 and ranked["results"][0]["gain"] > 0

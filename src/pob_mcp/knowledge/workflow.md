@@ -16,7 +16,8 @@ prove claims with tool output rather than memory.
 5. Ascendancy: `search_passives(ascendancy="Elementalist")`, allocate up to `ascendancyPoints.max` (8).
 6. Gear: `equip_unique` for build-enabling uniques; rares with `equip_item` (format in guide `items`);
    fix any `craftCheck` issues so the rare could actually exist.
-   Use `search_bases` and `search_mods(base=...)` so tiers are real. `compare_items` tests options.
+   `rank_item_mods(slot, stat)` shows which mods help most, `craft_rare` writes the rare with real tiers;
+   `search_bases` and `search_mods(base=...)` list the options. `compare_items` tests alternatives.
 7. Config: `search_config(only_relevant=true)` lists options that matter; set realistic ones with
    `set_config` (charges you can sustain, `enemyIsBoss`, shock/curse conditions). Unrealistic config inflates DPS.
 8. Verify: `build_info` sidebar; `explain_stat` on the DPS stat, Life/ES, resistances; `get_stats(query=...)`.

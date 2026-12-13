@@ -22,6 +22,7 @@ end
 local function statOf(output, statTable)
 	return data.powerStatList.GetFromOutput(output, statTable)
 end
+U.powerStat, U.powerCalculator, U.powerOf = resolveStat, calculator, statOf
 
 local function nodeStats(node)
 	local out = {}
