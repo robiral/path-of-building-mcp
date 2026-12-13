@@ -97,3 +97,40 @@ def test_divine_retribution_waves_add_up_as_overlapping_instances(engine):
     values = findings(engine, "Waves")["Causes 4 Waves"]["values"]
     assert values["count"] == 4
     assert values["dpsIfAllHitOneTarget"] == pytest.approx(4 * stat(engine, "TotalDPS"), abs=0.05)
+
+
+@pytest.mark.parametrize("gem, query, line, key, factor", [
+    ("Static Strike", "maximum Beam", "6 maximum Beam Targets", "hitDPSOnAPackOfThatSize", 6),
+    ("Detonate Dead", "detonate an additional", "15% chance to detonate an additional corpse", "dpsIfAllHitOneTarget", 1.15),
+    ("Galvanic Field", "Maximum 1 Field", "Maximum 1 Field", "dpsIfAllHitOneTarget", 1),
+    ("Foulgrasp", "additional Hands", "Creates 2 additional Hands", "dpsIfAllHitOneTarget", 3),
+])
+def test_instance_and_target_limits_scale_the_main_skill_dps(engine, gem, query, line, key, factor):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("items_equip", text="Rarity: Normal\nGlass Shank", slot="Weapon 1")
+    engine.call("skills_add_group", gems=[gem], setMain=True)
+    values = findings(engine, query)[line]["values"]
+    assert values[key] == pytest.approx(factor * stat(engine, "TotalDPS"), abs=0.05)
+
+
+def test_orb_of_storms_damage_per_orb_is_its_strikes_times_the_average_hit(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=["Orb of Storms"], setMain=True)
+    values = findings(engine, "disappears after")["Orb disappears after 29 Strikes"]["values"]
+    hit = engine.call("calc_stats", stats=["AverageHit", "Speed"])["values"]
+    assert values["damagePerOrb"] == pytest.approx(29 * hit["AverageHit"], abs=0.5)
+    assert values["orbSeconds"] == pytest.approx(29 / hit["Speed"], abs=0.01)
+
+
+MAGE_LINE = "With at least 40 Intelligence in Radius, Summon Skeletons can Summon up to 5 Skeleton Mages"
+
+
+def test_skeleton_mage_limit_uses_pob_skeleton_caster(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("items_equip", text=f"Rarity: Rare\nMage Test\nIron Ring\n{MAGE_LINE}")
+    engine.call("skills_add_group", gems=["Summon Skeletons"], setMain=True)
+    assert "dpsOfAllMinions" not in findings(engine, "Skeleton Mages")[MAGE_LINE]["values"]
+    engine.call("skills_set_main", group=1, minion="Summoned Skeleton Caster")
+    values = findings(engine, "Skeleton Mages")[MAGE_LINE]["values"]
+    each = engine.call("calc_stats", stats=["TotalDPS"], actor="minion")["values"]["TotalDPS"]
+    assert values["dpsOfAllMinions"] == pytest.approx(5 * each, abs=0.05)

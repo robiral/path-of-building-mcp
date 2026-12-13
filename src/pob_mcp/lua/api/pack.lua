@@ -96,6 +96,7 @@ U.addGapEstimates({
 	{ "^Fires extra Projectiles at up to (%d+) surrounding Enemies$", true, targets },
 	{ "^Call down Holy Hammers on up to (%d+) enemies struck$", true, targets },
 	{ "^Fires up to (%d+) Arrows at different targets$", true, targets },
+	{ "^(%d+) maximum Beam Targets?$", true, targets },
 	{ "^Supported Skills deal %d+%% less Splash Damage to surrounding targets$", true, splash },
 	{ "^Supported Skills deal Splash Damage to surrounding targets$", true, splash },
 	{ "^Melee Strike Skills deal Splash Damage to surrounding targets$", false, meleeSplash },

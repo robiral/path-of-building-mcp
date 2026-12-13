@@ -288,6 +288,40 @@ U.addGapEstimates({
 		return { values = { uptimeEach = round(1 / 3), cycleSeconds = 3 * seconds },
 			how = "the three buffs take turns, so each is up a third of the time; scale its effect by that" }
 	end, static = true },
+	{ "^Gain (%d+) Valour when you Warcry, if able$", false, function(_, valour)
+		local rate, names = cooldownRate(SkillType.Warcry)
+		if #names == 0 then
+			return { values = { perWarcry = valour }, how = "add a warcry to the build (add_skill_group) to get a rate" }
+		end
+		return { values = { perWarcry = valour, warcries = names, warcriesPerSecond = round(rate),
+				valourPerSecond = round(valour * rate) },
+			how = "valour per warcry x warcries per second with every warcry used on PoB's cooldown" }
+	end },
+	{ "^Gain a Void Charge every ([%d%.]*) ?seconds?$", false, function(out, interval)
+		local charges = 1 / (tonumber(interval) or 1)
+		local values = { voidChargesPerSecond = round(charges) }
+		if mainIs(SkillType.Attack) then
+			values.attacksPerSecond, values.voidShotsPerSecond = round(out.Speed), round(math.min(out.Speed or 0, charges))
+		end
+		return { values = values, how = "each arrow fired with a non-triggered skill consumes a charge to trigger Void Shot, "
+			.. "so Void Shots per second are the main attack's rate capped by the charge rate" }
+	end },
+	{ "^Gain (%d+)%% increased Area of Effect for (%d+) seconds after Spending a total of (%d+) Mana$", false,
+		function(out, increase, seconds, mana)
+			local spent = (out.ManaCost or 0) * (out.Speed or 0)
+			local uptime = math.min(1, seconds * spent / mana)
+			return { customMod = string.format("%d%% increased Area of Effect", math.floor(increase * uptime + 0.5)),
+				values = { manaSpentPerSecond = round(spent), uptime = round(uptime) },
+				how = "the main skill's mana cost x uses per second fills the total; the buff lasts its seconds from "
+					.. "each fill, so its uptime is min(1, seconds x mana per second / total) and the custom mod averages it" }
+		end },
+	{ "^When a Minion within %d+ metres dies, gain Rotten Bulwark equal to (%d+)%% of its maximum Life$", false,
+		perEvent("MinionLife", "minionLife", "nearby minion death") },
+	{ "^Every (%d+) seconds, gain one of the following for (%d+) seconds:$", false, function(_, interval, seconds)
+		return { values = { options = 6, uptimeEach = round(seconds / interval / 6) },
+			how = "one of Bound Fate's six effects is picked for each window, so on average each is up a sixth of the "
+				.. "time; scale each effect by that" }
+	end, static = true },
 	{ "^Explosion deals Base Fire Damage equal to (%d+)%% of the Monster's maximum Life$", false, function(_, percent)
 		local level = math.min(U.env().enemyLevel, #data.monsterLifeTable)
 		local life = data.monsterLifeTable[level] * (data.mapLevelLifeMult[level] or 1)

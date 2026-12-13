@@ -120,3 +120,46 @@ def test_reflect_map_mods_return_a_share_of_the_main_hit_and_prevention_cuts_it(
     engine.call("skills_add_group", gems=["Fireball"], setMain=True)
     spell = estimates(engine, "Enemies you Attack")["Enemies you Attack Reflect 100 Physical Damage to you"]
     assert "perSecond" not in spell["values"] and "attack" in spell["how"]
+
+
+def test_kalisa_area_uptime_and_void_shots_follow_the_main_skill(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=["Arc"], setMain=True)
+    engine.call("items_equip_unique", name="Replica Kalisa's Grace")
+    line = "Gain 40% increased Area of Effect for 2 seconds after Spending a total of 800 Mana"
+    kalisa = estimates(engine, "after Spending")[line]
+    use = stats(engine, "ManaCost", "Speed")
+    uptime = min(1, 2 * use["ManaCost"] * use["Speed"] / 800)
+    assert kalisa["values"]["uptime"] == pytest.approx(uptime, abs=0.005)
+    assert kalisa["customMod"] == f"{round(40 * uptime)}% increased Area of Effect"
+    engine.call("build_new", className="Ranger", level=90)
+    engine.call("items_equip", text="Rarity: Normal\nShort Bow", slot="Weapon 1")
+    engine.call("items_equip_unique", name="Voidfletcher")
+    engine.call("skills_add_group", gems=["Lightning Arrow"], setMain=True)
+    void = estimates(engine, "Void Charge every")["Gain a Void Charge every second"]["values"]
+    assert void["voidChargesPerSecond"] == 1
+    assert void["voidShotsPerSecond"] == min(1, stats(engine, "Speed")["Speed"])
+    bound = estimates(engine, "one of the following", scope="uniques")
+    assert bound["Every 5 seconds, gain one of the following for 5 seconds:"]["values"]["uptimeEach"] == 0.17
+
+
+VALOUR_RING = ("Rarity: Rare\nValour Test\nIron Ring\nGain 5 Valour when you Warcry, if able\n"
+               "When a Minion within 4 metres dies, gain Rotten Bulwark equal to 9% of its maximum Life")
+
+
+def test_valour_per_warcry_and_rotten_bulwark_per_minion_death(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("items_equip", text=VALOUR_RING)
+    engine.call("skills_add_group", gems=["Raise Zombie"], setMain=True)
+    lines = estimates(engine, "Valour when you Warcry")
+    assert "valourPerSecond" not in lines["Gain 5 Valour when you Warcry, if able"]["values"]
+    engine.call("skills_add_group", gems=["Infernal Cry"])
+    valour = estimates(engine, "Valour when you Warcry")["Gain 5 Valour when you Warcry, if able"]["values"]
+    cooldown = float(lua_exec(engine, "for _, s in ipairs(POBMCP.util.env().player.activeSkillList) do "
+                                      "if s.skillTypes[SkillType.Warcry] then local c = calcSkillCooldown(s.skillModList, "
+                                      "s.skillCfg, s.skillData) return c end end"))
+    assert valour["valourPerSecond"] == pytest.approx(5 / cooldown, abs=0.01)
+    bulwark = estimates(engine, "Rotten Bulwark")[
+        "When a Minion within 4 metres dies, gain Rotten Bulwark equal to 9% of its maximum Life"]["values"]
+    minion_life = engine.call("calc_stats", stats=["Life"], actor="minion")["values"]["Life"]
+    assert bulwark["perEvent"] == pytest.approx(0.09 * minion_life, abs=0.01)

@@ -102,7 +102,7 @@ async def set_main_skill(
     part: Annotated[str | None, Field(description="Skill part (index or name), e.g. 'All Projectiles'")] = None,
     stages: Annotated[int | None, Field(description="Stage count for stage-based skills")] = None,
     mines: Annotated[int | None, Field(description="Active mine count")] = None,
-    minion: Annotated[str | None, Field(description="Minion type for skills that summon a choice of minions")] = None,
+    minion: Annotated[str | None, Field(description="Minion for skills that summon a choice of minions: a name from list_skills' 'minions' (e.g. 'Summoned Skeleton Caster') or a PoB minion id")] = None,
     minion_skill: Annotated[str | None, Field(description="Which minion skill to calculate")] = None,
 ) -> str:
     """Choose the main skill (and part/stages/minion) that the sidebar stats are calculated for."""

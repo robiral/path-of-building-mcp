@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from conftest import lua_exec
 from pob_mcp.engine import PobError
 
 pytestmark = pytest.mark.engine
@@ -102,3 +103,24 @@ def test_disabled_skill_names_the_support_that_excludes_the_weapon(engine):
     assert problem in engine.call("build_info")["warnings"]
     fixed = engine.call("skills_update_group", index=1, gems=["Boneshatter", "Brutality"])
     assert "mainSkillProblem" not in fixed
+
+
+MINION_TYPE = "return POBMCP.util.env().player.mainSkill.minion.type"
+
+
+@pytest.mark.parametrize("minion", ["Summoned Skeleton Caster", "Skeleton Caster", "RaisedSkeletonCaster"])
+def test_set_main_minion_accepts_name_or_id(engine, minion):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("items_equip", text="Rarity: Rare\nMage Test\nIron Ring\n"
+                "With at least 40 Intelligence in Radius, Summon Skeletons can Summon up to 5 Skeleton Mages")
+    engine.call("skills_add_group", gems=["Summon Skeletons"], setMain=True)
+    assert lua_exec(engine, MINION_TYPE) == b"RaisedSkeleton"
+    engine.call("skills_set_main", group=1, minion=minion)
+    assert lua_exec(engine, MINION_TYPE) == b"RaisedSkeletonCaster"
+
+
+def test_set_main_unknown_minion_fails(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=["Summon Skeletons"], setMain=True)
+    with pytest.raises(PobError, match="Could not find 'Zombie'"):
+        engine.call("skills_set_main", group=1, minion="Zombie")

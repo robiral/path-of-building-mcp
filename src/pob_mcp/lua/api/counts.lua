@@ -97,9 +97,38 @@ U.addGapEstimates({
 	{ "^Each wave has (%d+) Bursts$", true, instances },
 	{ "^Has (%d+) Flames$", true, instances },
 	{ "^Call down (%d+) Holy Hammers per Hammerfall$", true, instances },
-	{ "^Creates (%d+) Fissures$", true, instances },
+	{ "^Creates (%d+) [Ff]issures?$", true, instances },
 	{ "^Creates (%d+) Bone Spires$", true, instances },
 	{ "^Creates (%d+) Ashen Pillars$", true, instances },
+	{ "^Creates (%d+) additional Hands$", true, function(out, extra)
+		return instances(out, extra + 1)
+	end },
+	{ "^Ongoing effect ends after (%d+) Aftershocks$", true, instances },
+	{ "^With at least 40 Intelligence in Radius, Summon Skeletons can Summon up to (%d+) Skeleton Mages$", false,
+		function(out, count)
+			-- WHY: PoB names the Skeleton Mage minion "Summoned Skeleton Caster".
+			return minions(out, count, "Skeleton Caster")
+		end },
+	{ "^(%d+)%% chance to detonate an additional corpse$", true, function(out, chance)
+		local corpses = 1 + chance / 100
+		return { values = { corpsesPerCast = round(corpses), dpsPerCorpse = round(out.TotalDPS),
+				dpsIfAllHitOneTarget = round((out.TotalDPS or 0) * corpses) },
+			how = "each cast detonates 1 + chance corpses on average; PoB calculates one, so all on one target is the "
+				.. "upper bound" }
+	end },
+	{ "^Orb disappears after (%d+) Strikes$", true, function(out, strikes)
+		local hit = out.AverageHit or out.AverageDamage or 0
+		return { values = { strikesPerOrb = strikes, damagePerStrike = round(hit), damagePerOrb = round(hit * strikes),
+				orbSeconds = (out.Speed or 0) > 0 and round(strikes / out.Speed) or nil },
+			how = "each orb strikes at PoB's Speed until this many strikes, so one orb deals this many average hits" }
+	end },
 })
+
+local INSTANCE_NOUNS = { "Fields?", "Tornados?", "orbs", "Spikes", "Anomalies", "Bone Spires", "Hands" }
+local maximums = {}
+for _, noun in ipairs(INSTANCE_NOUNS) do
+	table.insert(maximums, { "^Maximum (%d+) " .. noun .. "$", true, instances })
+end
+U.addGapEstimates(maximums)
 
 return M

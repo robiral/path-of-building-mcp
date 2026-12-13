@@ -305,7 +305,11 @@ function M.skills_set_main(args)
 			if args.stages then src.skillStageCount = args.stages end
 			if args.mines then src.skillMineCount = args.mines end
 			if args.minion then
-				src.skillMinion = args.minion
+				local ids = activeSkill.minionList or {}
+				src.skillMinion = ids[isValueInArray(ids, args.minion) or pickIndex(ids, args.minion, function(id)
+					local minion = build.data.minions[id]
+					return minion and minion.name or id
+				end)]
 			end
 			if args.minionSkill then
 				if not activeSkill.minion then

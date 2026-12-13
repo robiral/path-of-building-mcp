@@ -247,6 +247,13 @@ See §8 for audit findings and fixes.
   skill part PoB already counts them in (part switched for one misc calculation, then restored); Divine
   Retribution's waves add up as instances. Mutants 16/16; Windows and Linux 261 passed, 2 skipped; fresh stdio
   server E2E OK. Reason-only lines left: 494 distinct.
+- 2026-12-13: Limit and rate lines (counts.lua, events.lua, pack.lua). "Maximum N Fields/Tornados/orbs/Spikes/..."
+  lines, Fissures, Hands, Aftershocks and Detonate Dead's extra-corpse chance add up as instances of the hit; Orb of
+  Storms gives damage per orb and orb lifetime; Skeleton Mages use PoB's "Summoned Skeleton Caster" minion; Beam
+  Targets join the pack-target lines. Valour per warcry, Void Charges, Kalisa's Area uptime from mana spent, Rotten
+  Bulwark per minion death, Bound Fate's 1-in-6 uptime. set_main_skill's minion now takes a minion name or id (it
+  stored the raw text, which PoB ignored). Mutants 17/17; Windows and Linux 273 passed, 2 skipped; fresh stdio
+  server E2E OK. Reason-only lines left: 466 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars
