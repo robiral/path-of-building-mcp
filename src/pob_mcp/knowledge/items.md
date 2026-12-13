@@ -66,6 +66,11 @@ abyssal sockets on items. `list_items(include_empty=true)` shows what exists.
 - `source="crafted"` = crafting bench options (count toward the affix limit, one bench craft unless
   "can have multiple crafted modifiers"); `source="essence"` = guaranteed essence mods; `source="veiled"`
   = Betrayal unveils. Influences unlock influenced mods: pass `influences=["Shaper"]`.
+- `equip_item` and `get_item` return `craftCheck` for rare and magic items: whether the explicit lines fit
+  mods the base can have (natural for its influences and item level, essence, veiled, bench crafts), the
+  prefix/suffix counts against the limits (jewels 2/2, magic 1/1), the group each line was read as, and
+  `issues` such as a value outside every tier, a fourth prefix, two mods of one group or two bench crafts.
+  Repeated lines are summed as the game shows them; without `Item Level:` every tier counts.
 - `search_enchantments(slot="Helmet")` lists lab enchants; `search_anoints` lists amulet anoints.
 - Lines that PoB cannot parse show `[NOT SUPPORTED BY POB]` and do nothing in calculations, even when only part
   of the line is unrecognised; `parse_mod` shows exactly how a line is interpreted and

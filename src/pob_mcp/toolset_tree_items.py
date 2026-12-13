@@ -88,7 +88,8 @@ async def equip_item(
     text: Annotated[str, Field(description="Item in PoB/in-game copy format: 'Rarity: Rare', name, base type, then mod lines (see guide 'items')")],
     slot: Annotated[str | None, Field(description="Slot such as 'Weapon 1', 'Body Armour', 'Ring 2', 'Flask 1' or a jewel socket node; auto-picked if omitted")] = None,
 ) -> str:
-    """Create an item from text and equip it. Lines PoB cannot calculate are flagged '[NOT SUPPORTED BY POB]'."""
+    """Create an item from text and equip it. Lines PoB cannot calculate are flagged '[NOT SUPPORTED BY POB]';
+    rare and magic items get 'craftCheck': whether their mods could exist on the base at its item level."""
     return await run_text("items_equip", text=text, slot=slot)
 
 
@@ -117,7 +118,8 @@ async def get_item(
     slot: Annotated[str | None, Field(description="Slot name")] = None,
     item_id: Annotated[int | None, Field(description="Item id from list_items")] = None,
 ) -> str:
-    """Full detail of one item: mods with support flags, influences, sockets, defences, weapon DPS, raw text."""
+    """Full detail of one item: mods with support flags, influences, sockets, defences, weapon DPS, raw text,
+    and for rares and magic items the 'craftCheck' of whether their mods could exist on the base."""
     return await run_text("items_get", slot=slot, id=item_id)
 
 

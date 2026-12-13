@@ -25,7 +25,7 @@ function modLib.mergeKeystones(env, modDB)
 	end
 end
 
-local MODULES = { "build", "tree", "items", "skills", "config", "calc", "sections", "verify", "data", "reasons", "matcher",
+local MODULES = { "build", "tree", "items", "craft", "skills", "config", "calc", "sections", "verify", "data", "reasons", "matcher",
 	"modelling", "estimates", "events", "counts", "pack", "reflect", "rules", "coverage" }
 
 for _, name in ipairs(MODULES) do

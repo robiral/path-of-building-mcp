@@ -356,6 +356,13 @@ See §8 for audit findings and fixes.
   U.allocationPath gives search, passive_info, tree_path, allocate and rank_passives a 1-point cost (they used the
   full tree path). allocated_passives lists grantedByItems (Forbidden Flame + Flesh, anoints). Mutants 16/16;
   Windows and Linux 355 passed, 2 skipped; E2E OK.
+- 2026-12-13: item legality (craft.lua, items.lua; tests/test_engine_craft.py). equip_item and get_item return
+  craftCheck for rare and magic items: each explicit line is read as one or two mod groups the base can have
+  (natural for its influences with level <= item level and weight > 0, essence, veiled, bench crafts for the base
+  type), with repeated lines summed as the game shows them, then a bounded search picks the cheapest reading and
+  reports prefix/suffix counts against the limits (rares 3/3, jewels 2/2, magic 1/1), values outside every tier, two
+  mods of one group, hybrid halves and bench crafts beyond one without the multimod craft. Mutants 21/21;
+  Windows and Linux 375 passed, 2 skipped; E2E OK.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

@@ -190,7 +190,8 @@ function M.items_equip(args)
 	return U.mutate("equip item", function()
 		local item = makeItem((args.text or ""):gsub("\r\n", "\n"))
 		local slot, previous = equip(item, args.slot)
-		return { equipped = U.itemSummary(item, true), slot = slot.slotName, replaced = previous and U.clean(previous.name) or nil }
+		return { equipped = U.itemSummary(item, true), slot = slot.slotName, replaced = previous and U.clean(previous.name) or nil,
+			craftCheck = U.craftCheck(item) }
 	end)
 end
 
@@ -297,6 +298,7 @@ function M.items_get(args)
 	local item, slot = resolveItem(args)
 	local out = U.itemSummary(item, true)
 	out.slot = slot and slot.slotName or nil
+	out.craftCheck = U.craftCheck(item)
 	return out
 end
 
