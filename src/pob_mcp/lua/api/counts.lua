@@ -30,9 +30,17 @@ local function namesMinion(noun)
 	return true
 end
 
-local function minions(out, count, noun)
+local function isMinion(noun, id)
+	if not id then
+		return namesMinion(noun)
+	end
+	local env = U.env()
+	return env ~= nil and env.minion ~= nil and env.minion.type == id
+end
+
+local function minions(out, count, noun, id)
 	local each = out.Minion and out.Minion.TotalDPS
-	if not (each and namesMinion(noun)) then
+	if not (each and isMinion(noun, id)) then
 		return { values = { count = count },
 			how = string.format(HOW, count) .. "; for its DPS make the skill main with this minion selected "
 				.. "(set_main_skill minion=..., if list_skills shows PoB has it)" }
@@ -77,7 +85,29 @@ local function partDPS(partName)
 	end
 end
 
+local function partCount(partName, countKey, totalKey)
+	local part = partDPS(partName)
+	return function(out, count)
+		local result = part(out)
+		if result.values then
+			result.values[countKey] = count
+			result.values[totalKey] = round((result.values.partDPS or 0) * count)
+		end
+		return result
+	end
+end
+
 U.addGapEstimates({
+	{ "^Lightning strikes (%d+) targets? within [%d%.]+ metres?$", true,
+		partCount("Area Hit", "lightningTargets", "partDPSOnThatManyTargets") },
+	{ "^Wave causes Shockwaves from up to (%d+) Enemies in each Area$", true,
+		partCount("Shockwaves", "shockwavesPerArea", "partDPSIfAllHitOneTarget") },
+	{ "^With 40 Intelligence in Radius, Glacial Cascade has an additional Burst$", false, partDPS("Initial Bursts") },
+	{ "^Maximum of (%d+) (Clones) that fire .+$", true, minions },
+	{ "^Summon Skeletons cannot Summon more than (%d+) Skeleton Warriors?$", false, function(out, count)
+		-- WHY: every Skeleton minion's name has "Skeleton" in it, so the warrior is told apart by PoB's id.
+		return minions(out, count, "Skeleton Warriors", "RaisedSkeleton")
+	end },
 	{ "^Fires %d+ secondary Projectiles$", true, partDPS("Combined Average Projectiles") },
 	{ "^Kinetic Blast creates %d+ additional explosions$", true, partDPS("Explosions") },
 	{ "^Each Spore Pod fires %d+ Thorn Arrows$", true, partDPS("Thorn Arrows") },
@@ -106,8 +136,8 @@ U.addGapEstimates({
 	{ "^Ongoing effect ends after (%d+) Aftershocks$", true, instances },
 	{ "^With at least 40 Intelligence in Radius, Summon Skeletons can Summon up to (%d+) Skeleton Mages$", false,
 		function(out, count)
-			-- WHY: PoB names the Skeleton Mage minion "Summoned Skeleton Caster".
-			return minions(out, count, "Skeleton Caster")
+			-- WHY: PoB's Skeleton Mage is the minion "RaisedSkeletonCaster" ("Summoned Skeleton Caster").
+			return minions(out, count, "Skeleton Mages", "RaisedSkeletonCaster")
 		end },
 	{ "^(%d+)%% chance to detonate an additional corpse$", true, function(out, chance)
 		local corpses = 1 + chance / 100

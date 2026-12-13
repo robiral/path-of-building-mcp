@@ -254,6 +254,12 @@ See §8 for audit findings and fixes.
   Bulwark per minion death, Bound Fate's 1-in-6 uptime. set_main_skill's minion now takes a minion name or id (it
   stored the raw text, which PoB ignored). Mutants 17/17; Windows and Linux 273 passed, 2 skipped; fresh stdio
   server E2E OK. Reason-only lines left: 466 distinct.
+- 2026-12-13: Part-count and minion-id lines (counts.lua). Smite's lightning targets and Sunder's shockwaves give the
+  DPS of PoB's 'Area Hit' / 'Shockwaves' part times the count; The Long Winter's extra burst gives Glacial Cascade's
+  'Initial Bursts' part; Blink Arrow clone limits add up the clone minions; skeleton lines tell Skeleton Warriors and
+  Mages apart by PoB minion id (every skeleton's name has "Skeleton"). Living Lightning stays reason-only: PoB gives
+  Summon Living Lightning no minion list. Mutants 7/7; Windows and Linux 278 passed, 2 skipped; fresh stdio
+  server E2E OK. Reason-only lines left: 457 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

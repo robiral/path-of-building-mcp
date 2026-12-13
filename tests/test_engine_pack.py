@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 pytestmark = pytest.mark.engine
@@ -134,3 +136,60 @@ def test_skeleton_mage_limit_uses_pob_skeleton_caster(engine):
     values = findings(engine, "Skeleton Mages")[MAGE_LINE]["values"]
     each = engine.call("calc_stats", stats=["TotalDPS"], actor="minion")["values"]["TotalDPS"]
     assert values["dpsOfAllMinions"] == pytest.approx(5 * each, abs=0.05)
+
+
+PART_COUNT_CASES = [
+    ("Rusted Sword", "Smite", "Lightning strikes", "Area Hit", "lightningTargets", "partDPSOnThatManyTargets"),
+    ("Driftwood Club", "Sunder", "Shockwaves from", "Shockwaves", "shockwavesPerArea", "partDPSIfAllHitOneTarget"),
+]
+
+
+@pytest.mark.parametrize("weapon, gem, query, part, count_key, total_key", PART_COUNT_CASES)
+def test_part_count_lines_multiply_that_part_dps(engine, weapon, gem, query, part, count_key, total_key):
+    engine.call("build_new", className="Marauder", level=90)
+    engine.call("items_equip", text=f"Rarity: Normal\n{weapon}", slot="Weapon 1")
+    engine.call("skills_add_group", gems=[gem], setMain=True)
+    (line, estimate), = findings(engine, query).items()
+    values = estimate["values"]
+    count = int(re.search(r"(\d+) (?:targets?|Enemies)", line).group(1))
+    engine.call("skills_set_main", group=1, part=part)
+    assert values["skillPart"] == part and values["partDPS"] == pytest.approx(stat(engine, "TotalDPS"), abs=0.01)
+    assert values[count_key] == count and values[total_key] == pytest.approx(count * values["partDPS"], abs=0.05)
+
+
+GLACIAL_LINE = "With 40 Intelligence in Radius, Glacial Cascade has an additional Burst"
+
+
+def test_glacial_cascade_burst_needs_glacial_cascade_main(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("items_equip", text=f"Rarity: Rare\nBurst Test\nIron Ring\n{GLACIAL_LINE}")
+    engine.call("skills_add_group", gems=["Glacial Cascade"])
+    engine.call("skills_add_group", gems=["Freezing Pulse"], setMain=True)
+    assert "values" not in findings(engine, "Glacial Cascade")[GLACIAL_LINE]
+    engine.call("skills_set_main", group=1)
+    values = findings(engine, "Glacial Cascade")[GLACIAL_LINE]["values"]
+    engine.call("skills_set_main", group=1, part="Initial Bursts")
+    assert values["skillPart"] == "Initial Bursts" and values["partDPS"] == pytest.approx(stat(engine, "TotalDPS"), abs=0.01)
+
+
+WARRIOR_LINE = "Summon Skeletons cannot Summon more than 1 Skeleton Warrior"
+
+
+def test_skeleton_warrior_cap_uses_the_raised_skeleton_only(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("items_equip", text=f"Rarity: Rare\nWarrior Test\nIron Ring\n{MAGE_LINE}\n{WARRIOR_LINE}")
+    engine.call("skills_add_group", gems=["Summon Skeletons"], setMain=True)
+    values = findings(engine, "Skeleton Warrior")[WARRIOR_LINE]["values"]
+    each = engine.call("calc_stats", stats=["TotalDPS"], actor="minion")["values"]["TotalDPS"]
+    assert values["dpsOfAllMinions"] == pytest.approx(each, abs=0.05)
+    engine.call("skills_set_main", group=1, minion="Summoned Skeleton Caster")
+    assert "dpsOfAllMinions" not in findings(engine, "Skeleton Warrior")[WARRIOR_LINE]["values"]
+
+
+def test_blink_arrow_clone_limit_counts_the_clones(engine):
+    engine.call("build_new", className="Ranger", level=90)
+    engine.call("items_equip", text="Rarity: Normal\nShort Bow", slot="Weapon 1")
+    engine.call("skills_add_group", gems=["Blink Arrow of Bombarding Clones"], setMain=True)
+    (line, estimate), = findings(engine, "Clones that fire").items()
+    each = engine.call("calc_stats", stats=["TotalDPS"], actor="minion")["values"]["TotalDPS"]
+    assert each > 0 and estimate["values"]["dpsOfAllMinions"] == pytest.approx(3 * each, abs=0.05)
