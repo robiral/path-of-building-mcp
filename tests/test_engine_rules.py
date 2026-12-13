@@ -90,6 +90,47 @@ def test_flask_rules_name_the_flasks_that_cannot_be_used(engine, unique, kind, b
     assert f"equipped {kind.lower()} flasks" in estimate["how"]
 
 
+def test_bane_names_the_curses_above_its_level_cap(engine):
+    line = "This Gem can only Support Skill Gems requiring Level 70 or lower"
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=[{"name": "Fireball", "level": 21}, "Controlled Destruction"], setMain=True)
+    engine.call("skills_add_group", gems=[{"name": "Despair", "level": 20}, "Bane"])
+    assert estimates(engine, line)[line]["values"] == {"followsRule": True, "skillsItCannotSupport": []}
+    engine.call("skills_add_group", gems=[{"name": "Vulnerability", "level": 21}, "Bane"])
+    assert estimates(engine, line)[line]["values"] == {"followsRule": False,
+                                                       "skillsItCannotSupport": ["Vulnerability (requires level 72)"]}
+
+
+def test_pob_already_leaves_other_supports_off_constricted_skills(engine):
+    line = "Supported Skills cannot be Supported by other Supports"
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=["Arc", "Constriction", "Controlled Destruction"], setMain=True)
+    finding = engine.call("data_coverage", scope="build", query=line, limit=5)["findings"][0]
+    assert finding["model"]["outsideCalc"]["category"] == "applied elsewhere" and "estimate" not in finding["model"]
+    group = engine.call("skills_list")["groups"][0]
+    assert [s["supportedBy"] for s in group["activeSkills"]] == [["Constriction"]]
+
+
+def test_cadigans_authority_caps_the_main_totem_skill(engine):
+    line = "You cannot have more than 2 Summoned Totems of the same type"
+    engine.call("build_new", className="Templar", level=90)
+    engine.call("items_equip_unique", name="Cadigan's Authority")
+    engine.call("skills_add_group", gems=["Freezing Pulse"], setMain=True)
+    assert estimates(engine, line)[line] == {"how": "make a totem skill the main skill (set_main_skill) to cap its totems"}
+    engine.call("skills_add_group", gems=["Freezing Pulse", "Spell Totem"], setMain=True)
+    limit = engine.call("calc_stats", stats=["ActiveTotemLimit"])["values"]["ActiveTotemLimit"]
+    estimate = estimates(engine, line)[line]
+    assert limit > 2 and estimate["values"] == {"pobTotemLimit": limit, "totemsOfThisType": 2}
+    assert estimate["config"] == {"TotemsSummoned": 2}
+    engine.call("config_set", values=estimate["config"])
+    assert engine.call("calc_stats", stats=["TotemsSummoned"])["values"]["TotemsSummoned"] == 2
+    engine.call("config_set", values={"TotemsSummoned": None})
+    for fewer, kept in ((limit - 2, 2), (1, 1)):
+        engine.call("config_custom_mods", text=f"-{fewer} to maximum number of Summoned Totems")
+        estimate = estimates(engine, line)[line]
+        assert estimate["values"] == {"pobTotemLimit": kept, "totemsOfThisType": kept} and "config" not in estimate
+
+
 def test_chaos_inoculation_conflict(engine):
     line = "Cannot be used with Chaos Inoculation"
     engine.call("build_new", className="Witch", level=90)

@@ -64,6 +64,16 @@ local function flasks(kind)
 	return names
 end
 
+-- WHY: the estimate gets the line but not its gem, so the support is found by the stat behind the line.
+local function supportedWith(skill, stat)
+	for _, effect in ipairs(skill.effectList or {}) do
+		if effect.grantedEffect.support and isValueInArray(effect.grantedEffect.stats or {}, stat) then
+			return true
+		end
+	end
+	return false
+end
+
 U.addGapEstimates({
 	{ "^Cannot have Minions other than (.+)$", false, function(_, allowed)
 		return onlyMinions({ minionKind(allowed) })
@@ -95,6 +105,31 @@ U.addGapEstimates({
 	{ "^Can't use (%a+) Flasks$", false, function(_, kind)
 		return result(flasks(kind:lower()), "flasksThatCannotBeUsed", "these equipped " .. kind:lower() .. " flasks "
 			.. "cannot be used, while PoB still counts them; remove them or turn them off (set_flask_active)")
+	end },
+	{ "^This Gem can only Support Skill Gems requiring Level (%d+) or lower$", false, function(_, level)
+		local tooHigh = {}
+		for _, entry in ipairs(enabledSkills()) do
+			local required = entry.skill.activeEffect.grantedEffectLevel.levelRequirement or 0
+			if supportedWith(entry.skill, "local_support_gem_max_skill_level_requirement_to_support") and required > level then
+				tooHigh[#tooHigh + 1] = entry.name .. " (requires level " .. required .. ")"
+			end
+		end
+		return result(tooHigh, "skillsItCannotSupport", "the support does not apply to these gems, while PoB still "
+			.. "applies it; lower their gem level or support them otherwise")
+	end },
+	{ "^You cannot have more than (%d+) Summoned Totems of the same type$", false, function(out, cap)
+		if not U.env().player.mainSkill.skillFlags.totem then
+			return { how = "make a totem skill the main skill (set_main_skill) to cap its totems" }
+		end
+		local limit = out.ActiveTotemLimit
+		local estimate = { values = { pobTotemLimit = limit, totemsOfThisType = math.min(limit, cap) },
+			how = "PoB counts the main skill's full totem limit for 'per summoned totem' modifiers and totem bleeds; this "
+				.. "line caps one totem type, so the config sets the summoned totems to the cap (add other totem types "
+				.. "back if the build also has them)" }
+		if limit > cap then
+			estimate.config = { TotemsSummoned = cap }
+		end
+		return estimate
 	end },
 })
 

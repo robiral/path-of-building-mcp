@@ -37,10 +37,10 @@ local OUTSIDE = {
 			"Recharge is not interrupted by Damage", "Recharge is not delayed by Damage", "Energy Shield starts at zero" } },
 	{ "applied elsewhere", "PoB already applies this: the gem's skill types carry the tag, the line it labels is "
 		.. "calculated, the item data already lists the changed values, Corrupted is read as an item property (it counts "
-		.. "toward corrupted-item conditions), or the trigger support PoB adds for the item already makes the spells "
-		.. "costless; nothing is missing",
+		.. "toward corrupted-item conditions), the trigger support PoB adds for the item already makes the spells "
+		.. "costless, or PoB's skill setup already leaves the other supports off (Constriction); nothing is missing",
 		{ "also count as Blessing Skills$", "^Passage$", "^Implicit Modifier magnitudes are tripled$", "^Corrupted$",
-			"^Socketed Lightning Spells have no Cost if Triggered$" } },
+			"^Socketed Lightning Spells have no Cost if Triggered$", "^Supported Skills cannot be Supported by other Supports$" } },
 	{ "grants skill", "grants or triggers a separate skill; PoB calculates a skill only as its own skill group, so add it with "
 		.. "add_skill_group when search_gems finds it (otherwise PoB cannot calculate it); a skill a support adds to its "
 		.. "group is already calculated there, and model.estimate gives its numbers when that group is the main skill",
@@ -102,11 +102,12 @@ local OUTSIDE = {
 			"^Hits up to %d+ Enemies", "Attack %d+ times before", "Offering of each type" } },
 	{ "restriction", "limits (or lifts a limit on) which items, gems, skills or minions the build can use; it changes no stat "
 		.. "of the build as it stands, and PoB does not enforce it (in scope 'build', model.estimate checks the minion, "
-		.. "herald, flask and Chaos Inoculation rules against the build and names what breaks them)",
+		.. "herald, flask, Chaos Inoculation and Bane level rules against the build and names what breaks them, and caps "
+		.. "the main skill's totems with config)",
 		{ "^This Gem can only", "Can use Items requiring", "^Cannot be used with", "Sockets cannot be modified",
 			"^Cannot have Minions other than", "^Can't use %a+ Flasks", "^Cannot Summon", "^You can only have one",
 			"^Cannot gain %a+ %a+ while", "^You cannot have ", "Quality has no effect", "^Maximum Quality is",
-			"^Has not Consumed", "cannot be Supported by other Supports", "Flasks cannot be Used", "is Disabled$",
+			"^Has not Consumed", "Flasks cannot be Used", "is Disabled$",
 			"are Disabled while", "cannot apply Auras on you unless", "Insufficient Mana doesn't prevent",
 			"Jewels Socketed in your Passive Skill Tree have no effect", "Skills cannot choose %a+$", "^You can only Socket" } },
 	{ "PoB gap", "PoB counts one hit per cast or attack for this skill and never reads this interval; hits per second on "

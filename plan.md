@@ -334,6 +334,11 @@ See §8 for audit findings and fixes.
   Chaos Inoculation via PoB's flag. Disabled skills (skillFlags.disable, e.g. "Your Spells are disabled") and repeats
   do not count. Mutants 20/20 after adding a non-minion skill, a duplicate herald and a disabled-skill case; Windows and
   Linux 344 passed, 2 skipped; E2E OK. Reason-only lines left: 363 distinct.
+- 2026-12-13: Bane and totem-count rules (rules.lua). Bane's level cap lists skills supported by the effect carrying
+  local_support_gem_max_skill_level_requirement_to_support whose gem requires a higher level; Cadigan's Authority gives
+  config TotemsSummoned = 2 when the main totem skill's ActiveTotemLimit is higher (PoB's per-totem modifiers and totem
+  bleeds read it). Constriction moved to "applied elsewhere": CalcActiveSkill already leaves the other supports off.
+  Mutants 10/10; Windows and Linux 347 passed, 2 skipped; E2E OK. Reason-only lines left: 361 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars
