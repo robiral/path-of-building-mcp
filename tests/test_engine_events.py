@@ -23,6 +23,7 @@ def test_divine_charges_give_divinity_uptime_from_the_hit_rate(engine):
     engine.call("items_equip_unique", name="Garb of the Ephemeral")
     fast = estimates(engine, "Divine Charge on Hit")["Gain a Divine Charge on Hit"]
     assert fast["config"] == {"buffDivinity": True} and fast["values"]["divinityUptime"] == 1
+    assert estimates(engine, "maximum Divine Charges")["+10 to maximum Divine Charges"] == fast
     assert fast["values"]["secondsToMaximumCharges"] == pytest.approx(10 / fast["values"]["hitsPerSecond"], abs=0.05)
     engine.call("config_custom_mods", text="78% reduced Cast Speed")
     slow = estimates(engine, "Divine Charge on Hit")["Gain a Divine Charge on Hit"]
@@ -195,3 +196,19 @@ def test_momentum_reports_pob_average_and_swiftness_rate(engine):
     assert values["swiftnessPerSecond"] == pytest.approx(speed / values["maximumMomentum"], abs=0.01)
     engine.call("config_set", values={"MomentumStacks": 1})
     assert estimates(engine, "Momentum when you Use")[MOMENTUM_LINE]["values"]["pobAverageMomentum"] == 1
+
+
+def test_bitterblood_fills_from_life_spent_and_baryatic_tension_from_life(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=["Arc"], setMain=True)
+    engine.call("items_equip_unique", name="Veil of Flesh")
+    engine.call("items_equip", text="Rarity: Rare\nTension Test\nIron Ring\n"
+                "Maximum Baryatic Tension is equal to 30% of maximum Life")
+    values = estimates(engine, "Bitterblood")["Maximum Bitterblood is equal to your Maximum Life"]["values"]
+    pob = stats(engine, "Life", "LifeCost", "Speed")
+    rate = pob["LifeCost"] * pob["Speed"]
+    assert rate > 0 and values["maximumBitterblood"] == pytest.approx(pob["Life"], abs=0.01)
+    assert values["bitterbloodPerSecond"] == pytest.approx(rate, abs=0.01)
+    assert values["secondsToMaximum"] == pytest.approx(pob["Life"] / rate, abs=0.01)
+    tension = estimates(engine, "Baryatic")["Maximum Baryatic Tension is equal to 30% of maximum Life"]["values"]
+    assert tension["maximumBaryaticTension"] == pytest.approx(0.3 * pob["Life"], abs=0.01)

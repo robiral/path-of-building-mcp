@@ -129,9 +129,34 @@ local function bladeTrap(out, rotations)
 			.. "per throw" }
 end
 
+local function barrageEnds(out, extra)
+	local skill = U.env().player.mainSkill
+	local added = 2 * extra
+	if not (out.ProjectileCount and skill.activeEffect.grantedEffect.name:find("^Barrage")) then
+		return { values = { extraProjectilesPerSequence = added },
+			how = "make Barrage the main skill (set_main_skill) for the sequence's damage" }
+	end
+	local each = (out.TotalDPS or 0) / (skill.skillData.dpsMultiplier or 1)
+	return { values = { projectilesPerSequence = out.ProjectileCount, extraProjectilesPerSequence = added,
+			dpsPerProjectile = round(each), dpsIfAllHitOneTarget = round(each * (out.ProjectileCount + added)) },
+		how = "the first and final shots each fire this many more projectiles, so a sequence fires PoB's projectile "
+			.. "count + 2 x this; PoB's 'All Projectiles' part counts every projectile of the sequence hitting" }
+end
+
 U.addGapEstimates({
 	{ "^(%d+)%% Chance to Summon a Normal Sentinel of Dominance on Hitting$", true, dominatedSentinels },
+	{ "^The first and final shots of the sequence fire (%d+) additional Projectiles simultaneously$", true, barrageEnds },
+	{ "^With at least 40 Dexterity in Radius, Barrage fires an additional (%d+) projectiles simultaneously on the first "
+		.. "and final attacks$", false, barrageEnds },
 	{ "^Rotates (%d+) times?$", true, bladeTrap },
+	{ "^Rotates %+(%d+) times? if Dual Wielding$", true, function(out, extra)
+		if not U.env().player.modDB.conditions.DualWielding then
+			return { values = { extraRotations = 0 }, how = "applies only while dual wielding, which this build is not" }
+		end
+		local result = bladeTrap(out, extra)
+		result.how = "while dual wielding, each extra rotation adds 2 hits per trap: " .. result.how
+		return result
+	end },
 	{ "^Lightning strikes (%d+) targets? within [%d%.]+ metres?$", true,
 		partCount("Area Hit", "lightningTargets", "partDPSOnThatManyTargets") },
 	{ "^Wave causes Shockwaves from up to (%d+) Enemies in each Area$", true,

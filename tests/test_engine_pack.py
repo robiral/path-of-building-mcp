@@ -200,13 +200,19 @@ def test_blade_trap_rotations_give_two_hits_per_rotation(engine):
     engine.call("build_new", className="Shadow", level=90)
     engine.call("items_equip", text="Rarity: Normal\nGlass Shank", slot="Weapon 1")
     engine.call("skills_add_group", gems=["Blade Trap"], setMain=True)
-    (line, estimate), = [(text, model) for text, model in findings(engine, "Rotates").items() if model]
+    (line, estimate), = [(text, model) for text, model in findings(engine, "Rotates").items() if "Dual" not in text]
     rotations = int(re.search(r"Rotates (\d+) times?$", line).group(1))
     pob = engine.call("calc_stats", stats=["AverageDamage", "TotalDPS"])["values"]
     values = estimate["values"]
     assert values["hitsPerTrap"] == 2 * rotations
     assert values["damagePerTrap"] == pytest.approx(2 * rotations * pob["AverageDamage"], abs=0.01)
     assert values["dpsAtThrowRate"] == pytest.approx(2 * rotations * pob["TotalDPS"], abs=0.01)
+    dual = "Rotates +1 times if Dual Wielding"
+    assert findings(engine, "Dual Wielding")[dual]["values"] == {"extraRotations": 0}
+    engine.call("items_equip", text="Rarity: Normal\nGlass Shank", slot="Weapon 2")
+    extra = findings(engine, "Dual Wielding")[dual]["values"]
+    damage = engine.call("calc_stats", stats=["AverageDamage"])["values"]["AverageDamage"]
+    assert extra["hitsPerTrap"] == 2 and extra["damagePerTrap"] == pytest.approx(2 * damage, abs=0.01)
 
 
 def test_boneshatter_pulse_area_follows_pob_stun_duration(engine):
@@ -226,6 +232,38 @@ def test_boneshatter_pulse_area_follows_pob_stun_duration(engine):
     assert doubled["pulseAreaIncrease"] == min(int(cap), int(increase) * round(2 * seconds / float(step)))
     engine.call("config_custom_mods", text="1000% increased Stun Duration on Enemies")
     assert findings(engine, "Pulse has")[line]["values"]["pulseAreaIncrease"] == int(cap)
+
+
+VOLLEY_LINE = ("With at least 40 Dexterity in Radius, Barrage fires an additional 6 projectiles simultaneously on the "
+               "first and final attacks")
+
+
+@pytest.mark.parametrize("part", ["1 Projectile", "All Projectiles"])
+def test_barrage_volley_fire_adds_projectiles_at_both_ends(engine, part):
+    engine.call("build_new", className="Ranger", level=90)
+    engine.call("items_equip", text="Rarity: Normal\nShort Bow", slot="Weapon 1")
+    engine.call("items_equip", text=f"Rarity: Rare\nVolley Test\nIron Ring\n{VOLLEY_LINE}")
+    engine.call("skills_add_group", gems=["Fireball"], setMain=True)
+    assert findings(engine, "Barrage fires")[VOLLEY_LINE]["values"] == {"extraProjectilesPerSequence": 12}
+    engine.call("skills_add_group", gems=["Barrage"], setMain=True)
+    engine.call("skills_set_main", group=2, part=part)
+    values = findings(engine, "Barrage fires")[VOLLEY_LINE]["values"]
+    pob = engine.call("calc_stats", stats=["ProjectileCount", "TotalDPS"])["values"]
+    each = pob["TotalDPS"] / (pob["ProjectileCount"] if part == "All Projectiles" else 1)
+    assert values["projectilesPerSequence"] == pob["ProjectileCount"]
+    assert values["dpsPerProjectile"] == pytest.approx(each, abs=0.01)
+    assert values["dpsIfAllHitOneTarget"] == pytest.approx(each * (pob["ProjectileCount"] + 12), abs=0.05)
+
+
+def test_barrage_of_volley_fire_gem_line_adds_its_projectiles(engine):
+    engine.call("build_new", className="Ranger", level=90)
+    engine.call("items_equip", text="Rarity: Normal\nShort Bow", slot="Weapon 1")
+    engine.call("skills_add_group", gems=["Barrage of Volley Fire"], setMain=True)
+    (line, estimate), = findings(engine, "first and final shots").items()
+    extra = int(re.search(r"fire (\d+) additional", line).group(1))
+    count = engine.call("calc_stats", stats=["ProjectileCount"])["values"]["ProjectileCount"]
+    values = estimate["values"]
+    assert values["extraProjectilesPerSequence"] == 2 * extra and values["projectilesPerSequence"] == count
 
 
 SENTINEL_LINE = "25% Chance to Summon a Normal Sentinel of Dominance on Hitting"

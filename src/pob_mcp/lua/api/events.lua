@@ -271,6 +271,18 @@ U.addGapEstimates({
 					.. "the custom mod adds it as regeneration", interval, step) }
 		end },
 	{ "^Gain a Divine Charge on Hit$", false, divineCharges },
+	{ "^%+%d+ to maximum Divine Charges$", false, divineCharges },
+	{ "^Maximum Bitterblood is equal to your Maximum Life$", false, function(out)
+		local perSecond = (out.LifeCost or 0) * (out.Speed or 0)
+		return { values = { maximumBitterblood = round(out.Life), bitterbloodPerSecond = round(perSecond),
+				secondsToMaximum = perSecond > 0 and round(out.Life / perSecond) or nil },
+			how = "Bitterblood is gained equal to Life spent (poedb), so the main skill's Life cost x uses per second fills "
+				.. "it up to maximum Life" }
+	end },
+	{ "^Maximum Baryatic Tension is equal to (%d+)%% of maximum Life$", false, function(out, percent)
+		return { values = { maximumBaryaticTension = round(out.Life * percent / 100) },
+			how = "this share of PoB's maximum Life" }
+	end },
 	{ "^Grants Last Breath when you Use a Skill during Effect, for (%d+)%% of Mana Cost$", false, lastBreath },
 	{ "^Spells cause you to gain Energy Shield equal to their Upfront$", false, upfrontShield },
 	{ "^Cost every third time you Pay it$", false, upfrontShield },

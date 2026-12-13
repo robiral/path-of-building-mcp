@@ -272,6 +272,12 @@ See §8 for audit findings and fixes.
   adds the line's increase, up to its cap; an epsilon keeps exact multiples (0.7 s / 0.1 s) from flooring a step
   short. Mutants 4/4; Windows and Linux 284 passed, 2 skipped; fresh stdio server E2E OK. Reason-only lines left:
   448 distinct.
+- 2026-12-13: Barrage ends and pools (counts.lua, events.lua). Volley Fire's jewel line and Barrage of Volley Fire add
+  2 x N projectiles to PoB's sequence count, at the per-projectile DPS of either skill part (TotalDPS / dpsMultiplier);
+  Garb's "+10 to maximum Divine Charges" shares the Divine Charge estimate; Veil of Flesh's maximum Bitterblood is
+  PoB's Life, filled at Life cost x uses per second (poedb: gained equal to Life spent); Baryatic Tension's maximum
+  is its share of Life; Blade Trap's extra rotation applies only under PoB's DualWielding condition. Mutants 11/11;
+  Windows and Linux 288 passed, 2 skipped; fresh stdio server E2E OK. Reason-only lines left: 441 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars
