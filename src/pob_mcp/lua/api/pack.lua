@@ -97,6 +97,15 @@ U.addGapEstimates({
 	{ "^Call down Holy Hammers on up to (%d+) enemies struck$", true, targets },
 	{ "^Fires up to (%d+) Arrows at different targets$", true, targets },
 	{ "^(%d+) maximum Beam Targets?$", true, targets },
+	{ "^Pulse has (%d+)%% increased Area of Effect per ([%d%.]+)s of Stun Duration, up to (%d+)%%$", true,
+		function(out, increase, step, cap)
+			local seconds = out.EnemyStunDuration or (out.MainHand and out.MainHand.EnemyStunDuration) or 0
+			-- WHY: the epsilon keeps a duration that is an exact multiple of the step from flooring one step short.
+			local area = math.min(cap, increase * math.floor(seconds / step + 1e-9))
+			return { values = { enemyStunSeconds = round(seconds), pulseAreaIncrease = area },
+				how = "the pulse comes when the hit stuns; each whole step of PoB's enemy stun duration (EnemyStunDuration) "
+					.. "adds this increase, up to the cap, which widens the 'Pulse' part's area and changes no damage number" }
+		end },
 	{ "^Supported Skills deal %d+%% less Splash Damage to surrounding targets$", true, splash },
 	{ "^Supported Skills deal Splash Damage to surrounding targets$", true, splash },
 	{ "^Melee Strike Skills deal Splash Damage to surrounding targets$", false, meleeSplash },

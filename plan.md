@@ -268,6 +268,10 @@ See §8 for audit findings and fixes.
   Blade Trap's "Rotates N times" gives 2 blades x rotations hits per trap (poedb: each blade hits enemies it spins
   through) x PoB's average damage, and that per second at PoB's throw rate. Mutants 18/18; Windows and Linux 283 passed,
   2 skipped; fresh stdio server E2E OK. Reason-only lines left: 450 distinct.
+- 2026-12-13: Boneshatter's pulse area (pack.lua): each whole step of PoB's enemy stun duration (MainHand for attacks)
+  adds the line's increase, up to its cap; an epsilon keeps exact multiples (0.7 s / 0.1 s) from flooring a step
+  short. Mutants 4/4; Windows and Linux 284 passed, 2 skipped; fresh stdio server E2E OK. Reason-only lines left:
+  448 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 import pytest
+from conftest import lua_exec
 
 pytestmark = pytest.mark.engine
 
@@ -208,7 +209,26 @@ def test_blade_trap_rotations_give_two_hits_per_rotation(engine):
     assert values["dpsAtThrowRate"] == pytest.approx(2 * rotations * pob["TotalDPS"], abs=0.01)
 
 
-SENTINEL_LINE ="25% Chance to Summon a Normal Sentinel of Dominance on Hitting"
+def test_boneshatter_pulse_area_follows_pob_stun_duration(engine):
+    engine.call("build_new", className="Marauder", level=90)
+    engine.call("items_equip", text="Rarity: Normal\nDriftwood Club", slot="Weapon 1")
+    engine.call("skills_add_group", gems=["Boneshatter"], setMain=True)
+    (line, estimate), = findings(engine, "Pulse has").items()
+    increase, step, cap = re.search(r"(\d+)% increased Area of Effect per ([\d.]+)s of Stun Duration, up to (\d+)%",
+                                    line).groups()
+    seconds = float(lua_exec(engine, "return POBMCP.util.output().MainHand.EnemyStunDuration"))
+    values = estimate["values"]
+    assert values["enemyStunSeconds"] == pytest.approx(seconds, abs=0.01)
+    assert values["pulseAreaIncrease"] == min(int(cap), int(increase) * int(seconds / float(step) + 1e-9))
+    engine.call("config_custom_mods", text="100% more Stun Duration on Enemies")
+    doubled = findings(engine, "Pulse has")[line]["values"]
+    assert doubled["enemyStunSeconds"] == pytest.approx(2 * seconds, abs=0.001)
+    assert doubled["pulseAreaIncrease"] == min(int(cap), int(increase) * round(2 * seconds / float(step)))
+    engine.call("config_custom_mods", text="1000% increased Stun Duration on Enemies")
+    assert findings(engine, "Pulse has")[line]["values"]["pulseAreaIncrease"] == int(cap)
+
+
+SENTINEL_LINE = "25% Chance to Summon a Normal Sentinel of Dominance on Hitting"
 
 
 def test_dominating_blow_sentinels_from_hit_rate_and_duration(engine):
