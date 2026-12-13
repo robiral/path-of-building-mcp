@@ -1,7 +1,7 @@
 -- Uptime of buffs that hits grant for a base duration (Cruelty from the skill's own hits, Feeding Frenzy from its
 -- minions' hits) from PoB's hit rates, and the Configuration values that stand in for it; the phantasms Summon Phantasm
--- keeps up from hits on a rare or unique enemy; Corrupting Fever refreshed by the life the main skill spends, and
--- tincture effects lingering for the Mana Burn set in Configuration.
+-- keeps up from hits on a rare or unique enemy; life recovered as held Fortification expires; Corrupting Fever
+-- refreshed by the life the main skill spends, and tincture effects lingering for the Mana Burn set in Configuration.
 local U = POBMCP.util
 local M = {}
 
@@ -144,7 +144,25 @@ local function tincture(_, perStack, most)
 			.. "tincture as active, and its effects stay lingerSeconds after you deactivate it" }
 end
 
+-- WHY: poedb: "Fortification lasts 6 seconds" from the hit that grants it (PoB's FortifyDuration), so the stacks you
+-- hold turn over once per duration: on average held / duration are lost each second (Little's law).
+local function fortificationLost(out, life)
+	local held, seconds = out.RemovableFortification, out.FortifyDuration
+	if not held or not seconds or seconds <= 0 then
+		return { how = "PoB has you without Fortification: set buffFortification (and overrideFortification for fewer "
+			.. "than the maximum stacks) in Configuration" }
+	end
+	local perSecond = held / seconds * life
+	return { customMod = string.format("Regenerate %.1f Life per second", perSecond),
+		values = { fortificationHeld = held, fortificationSeconds = round(seconds),
+			fortificationLostPerSecond = round(held / seconds), lifePerSecond = round(perSecond) },
+		how = "each Fortification lasts fortificationSeconds, so holding fortificationHeld stacks above any minimum (which "
+			.. "is never lost) loses them at fortificationHeld / fortificationSeconds per second, each recovering the "
+			.. "line's Life; the custom mod adds it as regeneration, so PoB also applies regeneration rate modifiers to it" }
+end
+
 U.addGapEstimates({
+	{ "^Recover (%d+) Life for each Fortification lost$", false, fortificationLost },
 	{ "^Cruelty has a Base Duration of ([%d%.]+) seconds$", true, cruelty },
 	{ "^Feeding Frenzy base Duration is ([%d%.]+) seconds$", true, feedingFrenzy },
 	{ "^Buff Duration is refreshed after you spend a total of (%d+) Life$", false, corruptingFever },

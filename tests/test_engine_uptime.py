@@ -136,3 +136,24 @@ def test_phantasms_from_a_spell_set_pobs_phantasm_count(engine):
     engine.call("config_custom_mods", mode="clear")
     engine.call("config_custom_mods", text="100% less Cast Speed")
     assert "no hit rate" in estimate(engine, PHANTASM)["how"]
+
+
+FORTIFY = "Recover 100 Life for each Fortification lost"
+
+
+def test_life_recovered_as_held_fortification_expires(engine):
+    engine.call("build_new", className="Duelist", level=90)
+    node = engine.call("tree_search", query=FORTIFY, limit=1)["nodes"][0]["id"]
+    engine.call("tree_allocate", nodes=[node])
+    engine.call("tree_set_mastery", node=node, effect=FORTIFY)
+    assert "without Fortification" in estimate(engine, FORTIFY)["how"]
+    engine.call("config_set", values={"buffFortification": True, "overrideFortification": 12})
+    found = estimate(engine, FORTIFY)
+    assert found["values"]["fortificationHeld"] == 12 and found["values"]["fortificationSeconds"] == 6
+    assert found["values"]["lifePerSecond"] == pytest.approx(200) and found["customMod"] == (
+        "Regenerate 200.0 Life per second")
+    engine.call("config_custom_mods", text="You have 5 Fortification\n100% increased Fortification Duration")
+    assert lua_exec(engine, "return POBMCP.util.output().MinimumFortification") == 5
+    found = estimate(engine, FORTIFY)
+    assert found["values"]["fortificationHeld"] == 7 and found["values"]["fortificationSeconds"] == 12
+    assert found["values"]["lifePerSecond"] == pytest.approx(7 / 12 * 100, abs=0.01)

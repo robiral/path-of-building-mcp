@@ -437,6 +437,11 @@ See §8 for audit findings and fixes.
   their maximum with the seconds to reach it, Retaliation added damage rewritten to PoB's wording, Lucky enemy
   lightning hits. Reason-only lines 324 -> 387 unique: the rise is the removed false matches, not lost models.
   Mutants 37/37 (5 survivors killed by new checks); Windows and Linux 421 passed, 2 skipped; E2E OK.
+- 2026-12-13: life recovered as Fortification expires (uptime.lua; tests/test_engine_uptime.py). poedb: Fortification
+  lasts 6 seconds, so the stacks held above PoB's minimum (RemovableFortification) are lost at held / FortifyDuration
+  per second; the Fortify mastery's life per stack lost is added as regeneration (PoB then applies regeneration rate
+  modifiers, which the how text says). Reason-only lines 387 -> 386 unique.
+  Mutants 5/5; Windows and Linux 422 passed, 2 skipped.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars
