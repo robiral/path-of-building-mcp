@@ -30,6 +30,15 @@ local function isMain(name)
 	return false
 end
 
+-- An entry's needsMain is true (the line's source must be the main skill) or "gem" (only when the source is an active
+-- skill gem: the same text on a passive or an item applies to whichever main skill it can).
+local function needsMain(entry, name)
+	if entry[2] == "gem" then
+		return not isMain(name) and U.build().data.gemForBaseName[name:lower()] ~= nil
+	end
+	return entry[2] and not isMain(name)
+end
+
 local function hitDamage(out)
 	return out.AverageDamage or out.AverageHit or 0
 end
@@ -356,7 +365,7 @@ function U.gapEstimate(line, name, live)
 			if not (live or entry.static) then
 				return nil
 			end
-			if entry[2] and not isMain(name) then
+			if needsMain(entry, name) then
 				return { how = "make " .. name .. " (or, for a support, a skill it supports) the main skill (set_main_skill) "
 					.. "to get numbers for this line" }
 			end

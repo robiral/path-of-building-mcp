@@ -1,5 +1,5 @@
--- Numbers for lines that carry a skill's damage to more enemies (several targets, splash, spreading ailments) and for
--- totem life lines, from the main skill's single-target output.
+-- Numbers for lines that carry a skill's damage to more enemies (several targets, splash, spreading ailments, extra
+-- projectiles) and for totem life lines, from the main skill's single-target output.
 local U = POBMCP.util
 local M = {}
 
@@ -93,9 +93,18 @@ local function minionSplash(less)
 	end
 end
 
-local function spread(ignite, shock)
+local function spread(ignite, shock, freeze)
 	return function(out)
 		local values, missing = {}, {}
+		if freeze then
+			local chance = out.FreezeChance or 0
+			if chance > 0 and (U.env().player.mainSkill.skillFlags or {}).freeze then
+				values.freezeChanceOnHit = round(chance)
+				values.freezeDurationMultiplier = round(out.FreezeDurationMod)
+			else
+				missing[#missing + 1] = "freeze (give the main skill a chance to freeze)"
+			end
+		end
 		if ignite then
 			local dps = out.IgniteDPS or 0
 			if dps > 0 then
@@ -202,6 +211,35 @@ U.addGapEstimates({
 	{ "^Shocks you inflict spread to other Enemies", false, spread(false, true) },
 	{ "^Shocks you inflict during Effect spread to other Enemies", false, spread(false, true) },
 	{ "^Elemental Ailments inflicted by Supported Skills spread to other enemies", true, spread(true, true) },
+	{ "^Freezes you inflict spread to other Enemies within [%d%.]+ metres$", false, spread(false, false, true) },
+	{ "^Spreads when affected Enemy (.+)$", true, function(out, trigger)
+		return { values = { dotDPSOnEachSpreadEnemy = round(out.TotalDot or 0) },
+			how = "PoB calculates the debuff on one enemy; when the affected enemy " .. trigger .. " it spreads to the "
+				.. "enemies around it, each taking PoB's damage over time DPS" }
+	end },
+	{ "^Projectiles have (%d+)%% chance for an additional Projectile when Forking$", "gem", function(out, chance)
+		local each, forks, fired = round(2 + chance / 100), out.ForkCountMax or 0, out.ProjectileCount or 1
+		return { values = { projectilesPerFork = each, forksPerProjectile = forks,
+				projectilesAfterEveryFork = round(fired * each ^ forks), withoutThisLine = fired * 2 ^ forks },
+			how = "PoB hits one target and counts no forks; each fork makes 2 projectiles, or 3 at this chance, so a "
+				.. "pack can meet this many projectiles per use when every projectile forks on a hit" }
+	end },
+	{ "^Fires an additional Projectile for every (%d+) prior Mines in Detonation Sequence$", true, function(out, every)
+		local mines = U.env().player.mainSkill.activeMineCount or 0
+		local source = "the gem's active mines (set_main_skill mines)"
+		if mines <= 0 then
+			mines, source = out.ActiveMineLimit, "PoB's mine limit (ActiveMineLimit)"
+		end
+		local fired, extra = out.ProjectileCount, 0
+		for prior = 0, mines - 1 do
+			extra = extra + math.floor(prior / every)
+		end
+		return { values = { minesInSequence = mines, projectilesFromFirstMine = fired,
+				projectilesFromLastMine = fired + math.floor((mines - 1) / every),
+				averageProjectilesPerMine = round(fired + extra / mines) },
+			how = "PoB counts each mine's projectiles alone; with " .. source .. " detonated in one sequence, each mine "
+				.. "fires one more projectile for every " .. every .. " mines before it" }
+	end },
 	{ "^Totems Regenerate ([%d%.]+)%% of Life per second$", false, function(out, percent)
 		return totems(out, function(life)
 			return { values = { totemLife = round(life), totemLifeRegenPerSecond = round(life * percent / 100) },

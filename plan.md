@@ -321,6 +321,12 @@ See §8 for audit findings and fixes.
   takes the main strike's hit DPS times PoB's AncestralUpTimeRatio (set for melee single-target main skills with
   Ancestral Cry in the build). Mutants 4/4; Windows and Linux 323 passed, 2 skipped; E2E OK. Reason-only lines left:
   395 distinct.
+- 2026-12-13: spreads, forks and mine sequences (pack.lua, estimates.lua). Spreading freezes take PoB's FreezeChance and
+  FreezeDurationMod only when the main skill can freeze (Fireball still shows a 5% chance); Contagion's spread takes
+  TotalDot. Extra fork projectiles multiply over ForkCountMax per fired projectile; needsMain "gem" asks for the main
+  skill only when the line comes from a skill gem, so the Split Shot notable applies to any main skill. Icicle and
+  Pyroclast Mine add one projectile per N prior mines across the gem's active mines, else ActiveMineLimit. Mutants
+  7/7, 14/14 and 6/6; Windows and Linux 329 passed, 2 skipped; E2E OK. Reason-only lines left: 386 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars
