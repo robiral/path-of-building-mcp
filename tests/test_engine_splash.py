@@ -179,3 +179,44 @@ def test_mines_fire_more_projectiles_later_in_the_detonation_sequence(engine, ge
         assert setting in estimate["how"] and estimate["values"] == pytest.approx({
             "minesInSequence": mines, "projectilesFromFirstMine": fired, "projectilesFromLastMine": fired + extra[-1],
             "averageProjectilesPerMine": fired + sum(extra) / mines}, abs=0.01)
+
+
+CHANCE_LINE = "Projectiles have 50% chance to Return to you"
+SUPPORT_LINE = "Projectiles from Supported Skills Return to you"
+
+
+def return_values(dps, chance, factor):
+    return pytest.approx({"returnChance": chance, "returnHitDamageMultiplier": factor,
+                          "returnHitDPSOnOneTarget": dps * factor * chance,
+                          "hitDPSIfTheReturnHits": dps * (1 + factor * chance)}, abs=0.02)
+
+
+def test_returning_projectiles_hit_the_target_again(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("items_equip", text=f"Rarity: Rare\nReturn Test\nIron Ring\n{CHANCE_LINE}")
+    engine.call("skills_add_group", gems=["Arc"], setMain=True)
+    assert "values" not in estimates(engine, "Return to you")[CHANCE_LINE]
+    engine.call("skills_add_group", gems=["Fireball"], setMain=True)
+    dps = engine.call("calc_stats", stats=["TotalDPS"])["values"]["TotalDPS"]
+    assert estimates(engine, "Return to you")[CHANCE_LINE]["values"] == return_values(dps, 0.5, 1)
+    engine.call("skills_add_group", gems=[{"name": "Fireball"}, {"name": "Returning Projectiles", "level": 1}],
+                setMain=True)
+    found = estimates(engine, "Return to you")
+    assert dps == engine.call("calc_stats", stats=["TotalDPS"])["values"]["TotalDPS"]
+    assert found[SUPPORT_LINE]["values"] == return_values(dps, 1, 0.3)
+    assert found[CHANCE_LINE]["values"] == return_values(dps, 0.5, 0.3)
+
+
+def test_item_returns_apply_to_any_projectile_skill_and_gem_returns_to_their_own(engine):
+    relic, gyre = "Projectiles Return to you from final target", "Projectiles Return to you"
+    engine.call("build_new", className="Ranger", level=90)
+    engine.call("items_equip_unique", name="Relic of the Cycle")
+    engine.call("skills_add_group", gems=["Vaal Venom Gyre"])
+    engine.call("skills_add_group", gems=["Fireball"], setMain=True)
+    found = estimates(engine, "Return to you")
+    dps = engine.call("calc_stats", stats=["TotalDPS"])["values"]["TotalDPS"]
+    assert found[relic]["values"] == return_values(dps, 1, 1) and "values" not in found[gyre]
+    engine.call("items_equip", text="Rarity: Normal\nNailed Fist", slot="Weapon 1")
+    engine.call("skills_set_main", group=1)
+    dps = engine.call("calc_stats", stats=["TotalDPS"])["values"]["TotalDPS"]
+    assert dps > 0 and estimates(engine, "Return to you")[gyre]["values"] == return_values(dps, 1, 1)

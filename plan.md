@@ -339,6 +339,11 @@ See §8 for audit findings and fixes.
   config TotemsSummoned = 2 when the main totem skill's ActiveTotemLimit is higher (PoB's per-totem modifiers and totem
   bleeds read it). Constriction moved to "applied elsewhere": CalcActiveSkill already leaves the other supports off.
   Mutants 10/10; Windows and Linux 347 passed, 2 skipped; E2E OK. Reason-only lines left: 361 distinct.
+- 2026-12-13: returning projectiles (pack.lua). PoB counts the outgoing hit only; the estimate adds the return hit on
+  one target at the multiplier of any support carrying support_return_returning_projectiles_damage_+%_final (read from
+  grantedEffect.levels, since supports have no grantedEffectLevel), scaled by the line's return chance. Item and tree
+  lines apply to any projectile main skill, gem lines (Vaal Venom Gyre) need their gem as main. Mutants 12/12;
+  Windows and Linux 349 passed, 2 skipped; E2E OK. Reason-only lines left: 357 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

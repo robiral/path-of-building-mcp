@@ -129,6 +129,31 @@ local function spread(ignite, shock, freeze)
 	end
 end
 
+-- WHY: PoB counts a returning projectile's outgoing hit only; on its way back it can hit the same enemy again, at the
+-- returning-damage multiplier of a support such as Returning Projectiles.
+local RETURN_DAMAGE_STAT = "support_return_returning_projectiles_damage_+%_final"
+
+local function returning(share)
+	return function(out)
+		local skill = U.env().player.mainSkill
+		if not skill.skillFlags.projectile then
+			return { how = "make a projectile skill the main skill (set_main_skill) for its return hits" }
+		end
+		local factor = 1
+		for _, effect in ipairs(skill.effectList or {}) do
+			local index = isValueInArray(effect.grantedEffect.stats or {}, RETURN_DAMAGE_STAT)
+			if index then
+				factor = factor * (1 + effect.grantedEffect.levels[effect.level][index] / 100)
+			end
+		end
+		local dps = out.TotalDPS or 0
+		return { values = { returnChance = share, returnHitDamageMultiplier = round(factor),
+				returnHitDPSOnOneTarget = round(dps * factor * share), hitDPSIfTheReturnHits = round(dps * (1 + factor * share)) },
+			how = "PoB counts the outgoing hit only; a returning projectile can hit the same enemy again on its way back "
+				.. "(at the support's less damage while returning), so this adds to PoB's hit DPS on one target" }
+	end
+end
+
 local function totems(out, fn)
 	if not out.TotemLife then
 		return { how = "make a totem skill the main skill (set_main_skill) to get its totems' life" }
@@ -239,6 +264,12 @@ U.addGapEstimates({
 				averageProjectilesPerMine = round(fired + extra / mines) },
 			how = "PoB counts each mine's projectiles alone; with " .. source .. " detonated in one sequence, each mine "
 				.. "fires one more projectile for every " .. every .. " mines before it" }
+	end },
+	{ "^Projectiles from Supported Skills Return to you$", true, returning(1) },
+	{ "^Projectiles Return to you$", "gem", returning(1) },
+	{ "^Projectiles Return to you from final target$", false, returning(1) },
+	{ "^Projectiles have (%d+)%% chance to Return to you$", false, function(out, chance)
+		return returning(chance / 100)(out)
 	end },
 	{ "^Totems Regenerate ([%d%.]+)%% of Life per second$", false, function(out, percent)
 		return totems(out, function(life)

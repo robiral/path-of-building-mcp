@@ -49,8 +49,9 @@ local OUTSIDE = {
 			"Triggered by this Item", "^Trigger Summon " } },
 	{ "not simulated", "changes movement, targeting, projectile paths or shape, which PoB does not simulate; it calculates per-hit "
 		.. "and per-second values, so estimate extra hits with Configuration options or custom mods (in scope 'build', "
-		.. "model.estimate gives splash damage and spread ailments per extra enemy for the main skill, projectiles after "
-		.. "forks and per mine in a detonation sequence, Blade Trap's hits per trap and Boneshatter's pulse area)",
+		.. "model.estimate gives splash damage and spread ailments per extra enemy for the main skill, returning "
+		.. "projectiles' second hit, projectiles after forks and per mine in a detonation sequence, Blade Trap's hits per "
+		.. "trap and Boneshatter's pulse area)",
 		{ "angle$", "[Rr]otation", "[Ss]piral", "in a circle", "random directions", "[Kk]nockback", "Knock %a+ Back",
 			"Attachment Range", "[Cc]haining range", "[Rr]eturn to you", "Projectiles Return", "Size$", "to Flee", "increased Range$",
 			"Fork", "[Cc]hain when", "[Cc]an Chain", "can Split", "[Ss]pread$", "no spread", "Deceleration", "Pierce",

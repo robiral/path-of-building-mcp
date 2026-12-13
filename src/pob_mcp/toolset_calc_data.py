@@ -259,8 +259,9 @@ async def unsupported_mechanics(
     Plague Bearer, impact rates, Akoya's Gaze exert-only DPS, Shared Suffering ailments, averaged Pact Boons, life or
     mana per skill use, hit, warcry or flask (Divinity uptime, Last Breath), reflected damage (including the
     reflect map mods against your hits and what prevention lines stop), Lucky or Unlucky
-    enemy hits, minion, overlapping-instance and target counts, splash and spread ailments per extra enemy, totem
-    regeneration).
+    enemy hits, minion, overlapping-instance and target counts, splash and spread ailments per extra enemy, return
+    hits, fork and mine projectile counts, totem regeneration) and checks restriction lines against the build
+    (values.followsRule plus what breaks it).
     Confirm the real effect with poedb_page."""
     return await run_text("data_coverage", query=query, scope=scope, limit=limit)
 
