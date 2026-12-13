@@ -46,7 +46,8 @@ e.g. `Allocates Whispers of Doom` (anoint) or `{enchant}...`.
   `2 Added Passive Skills are Jewel Sockets`, `Added Small Passive Skills grant: 12% increased Fire Damage`,
   `1 Added Passive Skill is <Notable>`. Socket into an outer jewel socket; PoB builds the subgraph, then
   allocate the generated nodes by name.
-- Timeless jewels: `Glorious Vanity`, `Lethal Pride`, etc. with the seed/conqueror line from the item;
+- Timeless jewels: `Glorious Vanity`, `Lethal Pride`, etc. with the seed/conqueror line from the item (e.g.
+  `Commanded leadership over 10000 warriors under Kaom`, then `Passives in radius are Conquered by the Karui`);
   PoB transforms nodes in radius.
 
 ## Flasks and tinctures

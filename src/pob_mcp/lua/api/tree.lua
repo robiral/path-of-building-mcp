@@ -18,7 +18,10 @@ end
 local function nodeStats(node)
 	local out = {}
 	for _, line in ipairs(node.sd or {}) do
-		table.insert(out, U.clean(line))
+		line = U.clean(line)
+		if line:find("%S") then
+			table.insert(out, line)
+		end
 	end
 	return out
 end
@@ -41,6 +44,15 @@ local function masteryOptions(node)
 	return options
 end
 
+-- WHY: PoB allocates a node that a radius jewel lets you take unconnected (Thread of Hope, Impossible Escape,
+-- Intuitive Leap) on its own, without the rest of its path.
+function U.allocationPath(node)
+	if node.path and node.intuitiveLeapLikesAffecting and #node.intuitiveLeapLikesAffecting > 0 then
+		return { node }
+	end
+	return node.path
+end
+
 function U.nodeSummary(node, withStats)
 	local entry = {
 		id = node.id,
@@ -50,8 +62,9 @@ function U.nodeSummary(node, withStats)
 		allocated = node.alloc or false,
 	}
 	if not node.alloc then
-		entry.pointsToAllocate = node.path and #node.path or nil
-		entry.reachable = node.path ~= nil
+		local path = U.allocationPath(node)
+		entry.pointsToAllocate = path and #path or nil
+		entry.reachable = path ~= nil
 	end
 	if withStats ~= false then
 		entry.stats = nodeStats(node)
@@ -59,14 +72,14 @@ function U.nodeSummary(node, withStats)
 	if node.type == "Mastery" and spec().masterySelections[node.id] then
 		entry.masteryEffectId = spec().masterySelections[node.id]
 	end
+	if node.conqueredBy then
+		entry.conqueredBy = { conqueror = node.conqueredBy.conqueror.type, seed = node.conqueredBy.id }
+	end
 	return entry
 end
 
 local function nodeKind(node)
-	if node.ascendancyName then
-		return "ascendancy"
-	end
-	return node.type
+	return node.ascendancyName and "ascendancy" or node.type
 end
 
 local function candidatesByName(name)
@@ -154,16 +167,17 @@ end
 function M.tree_node(args)
 	local node = U.findNode(args.node, args.preferAllocated)
 	local info = U.nodeSummary(node)
-	info.reminderText = node.reminderText and U.splitLines(table.concat(node.reminderText, "\n")) or nil
+	info.reminderText = node.reminderText and node.reminderText[1] and U.splitLines(table.concat(node.reminderText, "\n")) or nil
 	info.flavourText = node.flavourText and U.clean(type(node.flavourText) == "table" and table.concat(node.flavourText, " ") or node.flavourText) or nil
 	info.linked = {}
 	for _, other in ipairs(node.linked or {}) do
 		table.insert(info.linked, { id = other.id, name = nodeName(other), type = other.type, allocated = other.alloc or false })
 	end
-	if node.path and not node.alloc then
+	local path = U.allocationPath(node)
+	if path and not node.alloc then
 		info.path = {}
-		for i = #node.path, 1, -1 do
-			table.insert(info.path, { id = node.path[i].id, name = nodeName(node.path[i]) })
+		for i = #path, 1, -1 do
+			table.insert(info.path, { id = path[i].id, name = nodeName(path[i]) })
 		end
 	end
 	if node.alloc and node.depends and #node.depends > 1 then
@@ -235,7 +249,7 @@ function M.tree_allocate(args)
 				if not node.path and not node.alloc then
 					U.fail("'%s' cannot be connected to the current tree (wrong ascendancy or unreachable)", nodeName(node))
 				end
-				local cost = node.alloc and 0 or #node.path
+				local cost = node.alloc and 0 or #U.allocationPath(node)
 				if node.type == "Mastery" then
 					if not effectRef then
 						U.fail("'%s' is a mastery: pass an effect (id or text). Options: use passive_info.", nodeName(node))
@@ -318,6 +332,12 @@ function M.tree_allocated(args)
 			table.insert(out[kind], detail and U.nodeSummary(node) or nodeName(node))
 		end
 	end
+	local granted = {}
+	for id in pairs(U.build().calcsTab.mainEnv.grantedPassives or {}) do
+		table.insert(granted, spec().nodes[id] and nodeName(spec().nodes[id]) or tostring(id))
+	end
+	table.sort(granted)
+	out.grantedByItems = granted[1] and granted or nil
 	local used, ascUsed = spec():CountAllocNodes()
 	out.passivePointsUsed, out.ascendancyPointsUsed = used, ascUsed
 	return out
@@ -366,14 +386,15 @@ function M.tree_path(args)
 	if node.alloc then
 		return { node = nodeName(node), allocated = true, cost = 0 }
 	end
-	if not node.path then
+	local path = U.allocationPath(node)
+	if not path then
 		return { node = nodeName(node), reachable = false }
 	end
 	local steps = {}
-	for i = #node.path, 1, -1 do
-		table.insert(steps, U.nodeSummary(node.path[i]))
+	for i = #path, 1, -1 do
+		table.insert(steps, U.nodeSummary(path[i]))
 	end
-	return { node = nodeName(node), cost = #node.path, path = steps }
+	return { node = nodeName(node), cost = #path, path = steps }
 end
 
 return M

@@ -34,7 +34,7 @@ async def search_passives(
 
 @server.tool()
 async def passive_info(node: NodeRef, prefer_allocated: bool = False) -> str:
-    """Full detail for one passive: stats, reminder text, links, path from the tree, what removing it would also remove, mastery options, jewel socket contents."""
+    """Full detail for one passive: stats, reminder text, links, path from the tree, what removing it would also remove, mastery options, jewel socket contents, and conqueredBy (timeless jewel conqueror and seed) when a jewel transforms it."""
     return await run_text("tree_node", node=node, preferAllocated=prefer_allocated or None)
 
 
@@ -61,7 +61,7 @@ async def set_mastery(node: NodeRef, effect: Annotated[str, Field(description="M
 
 @server.tool()
 async def allocated_passives(detail: Annotated[bool, Field(description="Include stats for small passives too")] = False) -> str:
-    """List allocated keystones, notables, masteries, sockets, ascendancy nodes and small passives, with point totals."""
+    """List allocated keystones, notables, masteries, sockets, ascendancy nodes and small passives, with point totals, plus grantedByItems (passives anoints and Forbidden jewel pairs grant)."""
     return await run_text("tree_allocated", detail=detail or None)
 
 

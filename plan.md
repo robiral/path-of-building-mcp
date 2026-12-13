@@ -349,6 +349,13 @@ See §8 for audit findings and fixes.
   Rigwald's Quills "Arrows Fork" becomes "Projectiles from Attacks Fork" (PoB parses only the old variant's wording),
   routed past the "Fork" not-simulated reason by a PoB-gap entry. Mutants 6/6; Windows and Linux 351 passed,
   2 skipped; E2E OK. Reason-only lines left: 355 distinct.
+- 2026-12-13: jewels that change the tree (tree.lua, items.lua, power.lua; tests/test_engine_jewels.py). Cluster
+  notables are found and allocated; timeless jewels show conqueredBy (conqueror, seed) on each conquered node with
+  PoB's blank separator line dropped, and the conquest line is no longer tagged "no calculation effect". PoB
+  allocates a passive that Thread of Hope, Impossible Escape or Intuitive Leap frees on its own, so
+  U.allocationPath gives search, passive_info, tree_path, allocate and rank_passives a 1-point cost (they used the
+  full tree path). allocated_passives lists grantedByItems (Forbidden Flame + Flesh, anoints). Mutants 16/16;
+  Windows and Linux 355 passed, 2 skipped; E2E OK.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

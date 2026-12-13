@@ -6,6 +6,10 @@ local function itemsTab()
 	return U.build().itemsTab
 end
 
+-- WHY: PoB parses a timeless jewel's conquest line to no modifiers on purpose; the jewel's seed line rewrites the
+-- passives in its radius instead.
+local CONQUEST = "^Passives [%a ]+ are Conquered by "
+
 local function modLines(item, list, tag)
 	local out = {}
 	for _, modLine in ipairs(list or {}) do
@@ -23,6 +27,8 @@ local function modLines(item, list, tag)
 				end
 				if modLine.extra then
 					line = line .. " [NOT SUPPORTED BY POB: '" .. U.clean(modLine.extra) .. "']"
+				elseif modLine.modList and #modLine.modList == 0 and line:find(CONQUEST) then
+					line = line .. " [applied to the passives in radius: tree_node shows conqueredBy and their new stats]"
 				elseif modLine.modList and #modLine.modList == 0 then
 					line = line .. " [no calculation effect]"
 				end

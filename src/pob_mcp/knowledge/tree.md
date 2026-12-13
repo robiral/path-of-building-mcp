@@ -33,7 +33,12 @@ line PoB parses. Every parsed modifier of every node reaches the calculation (te
 - Socket a jewel by equipping it with `slot` = the socket node id/name after allocating the socket.
 - Cluster jewels in outer sockets generate new nodes; allocate them by name afterwards.
 - Timeless jewels (Glorious Vanity, Lethal Pride, Brutal Restraint, Militant Faith, Elegant Hubris)
-  transform notables/keystones within radius according to seed and conqueror.
+  transform notables/keystones within radius according to seed and conqueror; `passive_info` shows each conquered
+  node's `conqueredBy` (conqueror, seed) and its new stats, and `search_passives` finds them.
+- Thread of Hope, Impossible Escape and Intuitive Leap let you take passives in their radius unconnected: those cost
+  1 point (`pointsToAllocate`, `rank_passives` and `allocate_passives` count only the passive itself).
+- Passives granted by items (Forbidden Flame + Flesh pairs, anoints) are not allocated nodes; `allocated_passives`
+  lists them under `grantedByItems`.
 
 ## Anoints
 Amulets (and some other items with Blight enchants) can "Allocate <Notable>": add the line to the item or use

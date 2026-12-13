@@ -104,7 +104,7 @@ local function rankAdd(args, statTable, calcFunc, base, budget)
 		table.insert(candidates, entry)
 	end
 	for nodeId, node in pairs(spec.nodes) do
-		local dist = node.pathDist or 1000
+		local dist = node.path and U.allocationPath(node) ~= node.path and 1 or node.pathDist or 1000
 		if not node.alloc and node.modKey ~= "" and not granted[nodeId] and dist <= maxDistance
 			and wantedType(args.types, node) and inAscendancy(spec, node)
 			and U.matches((node.dn or "") .. " " .. table.concat(nodeStats(node), " "), args.query) then
