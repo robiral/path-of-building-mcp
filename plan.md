@@ -413,7 +413,7 @@ See §8 for audit findings and fixes.
   left (poedb wording); Steel Spirit: the average of the out and back hits (PoB parses only whole percents, so odd
   values round down and say so); leech from reflect: life per melee hit taken from the flat 'Reflects ... to Melee
   Attackers' lines on equipped items. Reason-only lines 355 -> 344 unique.
-  Mutants 23/23; Windows and Linux 401 passed, 2 skipped; E2E OK.
+  Mutants 21/21 (2 survivors were redundant checks, removed); Windows and Linux 401 passed, 2 skipped; E2E OK.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars
