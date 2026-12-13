@@ -5,6 +5,30 @@ local M = {}
 
 local GEAR = { "Weapon 1", "Weapon 2", "Helmet", "Body Armour", "Gloves", "Boots", "Amulet", "Ring 1", "Ring 2", "Belt" }
 local FLASKS = { "Flask 1", "Flask 2", "Flask 3", "Flask 4", "Flask 5" }
+local ATTRIBUTES = { Strength = "Str", Dexterity = "Dex", Intelligence = "Int", Omniscience = "Omni" }
+local RESERVED = "disable an aura with update_skill_group(index, enabled=false) or add reservation efficiency (search_passives('reservation efficiency'))"
+local HINTS = {
+	{ "^You do not meet the (%a+) requirement", function(attribute)
+		local stat = ATTRIBUTES[attribute]
+		return string.format("rank_passives(stat='%s') or rank_item_mods(slot, stat='%s') then craft_rare; a base or gem with a lower requirement also works", stat, stat)
+	end },
+	{ "missing an anoint", "craft_rare(base, mods, enchants=['Allocates <notable>'], equip=true); search_anoints lists the notables" },
+	{ "too many gems in your", "an item holds only its sockets (up to 6 on body armours and two-handers, 4 on helmets, gloves and boots, 3 on one-handers and shields): write a longer 'Sockets:' line or move gems with update_skill_group(index, slot=...)" },
+	{ "^You do not have enough Unreserved", RESERVED },
+	{ "^Your unreserved %a+ is", RESERVED },
+	{ "^You do not have enough", "raise the pool (rank_passives(stat='Mana') or stat='Life') or lower the cost with fewer or cheaper supports" },
+	{ "^Main skill disabled", "set_main_skill to a usable skill, or equip a weapon the skill accepts" },
+}
+
+local function hint(warning)
+	for _, entry in ipairs(HINTS) do
+		local found = warning:match(entry[1])
+		if found then
+			return type(entry[2]) == "function" and entry[2](found) or entry[2]
+		end
+	end
+	return "PoB's own warning"
+end
 
 local function equipped(slotName)
 	local tab = U.build().itemsTab
@@ -83,7 +107,7 @@ function M.build_audit()
 		table.insert(found[kind], { area = area, issue = issue, how = how })
 	end
 	for _, warning in ipairs(U.warnings()) do
-		add("fix", "warnings", warning, "PoB's own warning")
+		add("fix", "warnings", warning, hint(warning))
 	end
 	if not U.build().skillsTab.socketGroupList[1] then
 		add("fix", "skills", "the build has no skills", "add_skill_group(gems, set_main=true)")

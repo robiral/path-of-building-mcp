@@ -11,6 +11,10 @@ def issues(audit, kind):
     return [entry["issue"] for entry in audit[kind]]
 
 
+def how(audit, prefix):
+    return next(entry["how"] for entry in audit["fix"] if entry["issue"].startswith(prefix))
+
+
 def test_an_empty_build_lists_every_gap(engine):
     engine.call("build_new", className="Marauder", level=90)
     audit = engine.call("build_audit")
@@ -30,6 +34,7 @@ def test_gear_sockets_points_and_coverage(engine):
     engine.call("items_equip_unique", name="Headhunter")
     engine.call("skills_add_group", gems=["Cyclone", "Melee Physical Damage", "Brutality"], setMain=True, slot="Weapon 1")
     engine.call("tree_allocate", nodes=["Heart of the Warrior", 36634])
+    engine.call("items_equip", text="Rarity: Normal\nCoral Amulet", slot="Amulet")
     audit = engine.call("build_audit")
     fix, consider = issues(audit, "fix"), issues(audit, "consider")
     assert any(line.startswith("Weapon 1: 'X, Vaal Axe' could not exist:") and "range 80-780" in line for line in fix)
@@ -38,6 +43,22 @@ def test_gear_sockets_points_and_coverage(engine):
     assert "Weapon 2 is empty" not in consider + fix
     assert any("not calculated by PoB" in line for line in consider) and "Jewel 36634 is allocated but empty" in consider
     assert any("Dexterity requirement" in line for line in fix)
+    assert how(audit, "You do not meet the Dexterity").startswith("rank_passives(stat='Dex') or rank_item_mods(slot, stat='Dex')") and "update_skill_group" in how(audit, "You have too many gems")
+    assert "enchants=" in how(audit, "You have eligible items missing an anoint")
+
+
+def test_warnings_carry_a_fix(engine):
+    engine.call("build_new", className="Marauder", level=1)
+    engine.call("skills_add_group", gems=["Cyclone", "Melee Physical Damage", "Brutality", "Pulverise"], setMain=True)
+    for aura in ["Hatred", "Anger", "Wrath"]:
+        engine.call("skills_add_group", gems=[aura])
+    audit = engine.call("build_audit")
+    assert how(audit, "Your unreserved Mana is negative") == how(audit, "You do not have enough Unreserved Mana%")
+    assert "enabled=false" in how(audit, "Your unreserved Mana") and "stat='Int'" in how(audit, "You do not meet the Intelligence")
+    assert how(audit, "You do not have enough Mana to use: Cyclone").startswith("raise the pool")
+    engine.call("items_equip", text="Rarity: Normal\nStone Axe", slot="Weapon 1")
+    engine.call("skills_add_group", gems=["Split Arrow"], setMain=True)
+    assert how(engine.call("build_audit"), "Main skill disabled").startswith("set_main_skill")
 
 
 def test_a_complete_build_is_finished(engine):

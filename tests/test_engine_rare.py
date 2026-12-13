@@ -150,3 +150,14 @@ def test_magic_items_and_flasks(engine):
     for base, rarity, message in [("Quicksilver Flask", "rare", "can be magic at most"), ("Vaal Regalia", "unique", "rarity must be")]:
         with pytest.raises(PobError, match=message):
             craft(engine, base, ["Life"], rarity=rarity)
+
+
+def test_enchants_count_as_implicit_lines(engine):
+    engine.call("build_new", className="Witch", level=90)
+    amulet = craft(engine, "Onyx Amulet", ["maximum Life"], enchants=["Allocates Constitution"], equip=True)
+    assert "Implicits: 2\n{enchant}Allocates Constitution\n{range:0.5}+(10-16) to all Attributes\n" in amulet["text"]
+    assert engine.call("items_get", slot="Amulet")["enchants"] == ["Allocates Constitution (enchant)"]
+    assert amulet["craftCheck"]["legal"]
+    assert not [w for w in engine.call("build_info")["warnings"] if "anoint" in w]
+    tagged = craft(engine, "Onyx Amulet", ["maximum Life"], enchants=["{enchant}Allocates Constitution"])["text"]
+    assert "Implicits: 2\n{enchant}Allocates Constitution\n" in tagged

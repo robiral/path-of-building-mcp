@@ -115,6 +115,7 @@ async def craft_rare(
     rarity: Annotated[str, Field(description="rare, or magic: one prefix and one suffix (the only choice for flasks and tinctures)")] = "rare",
     quality: Annotated[int | None, Field(ge=0, le=30, description="Default 20 on weapons, armour and flasks")] = None,
     name: Annotated[str | None, Field(description="Item name")] = None,
+    enchants: Annotated[list[str] | None, Field(description="Anoint or lab enchant lines, e.g. 'Allocates Constitution' (search_anoints, search_enchantments)")] = None,
     equip: Annotated[bool, Field(description="Also equip it (returns statChanges)")] = False,
     slot: Annotated[str | None, Field(description="Slot when equipping; auto-picked if omitted")] = None,
 ) -> str:
@@ -124,7 +125,7 @@ async def craft_rare(
     alternatives, and the requests that did not fit with the reason; edit the text and pass it to equip_item if needed."""
     return await run_text(
         "items_craft_rare", base=base, mods=mods, itemLevel=item_level, influences=influences, roll=roll, tier=tier,
-        rarity=rarity, quality=quality, name=name, equip=equip or None, slot=slot,
+        rarity=rarity, quality=quality, name=name, enchants=enchants, equip=equip or None, slot=slot,
     )
 
 

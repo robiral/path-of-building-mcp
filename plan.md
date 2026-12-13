@@ -387,6 +387,12 @@ See §8 for audit findings and fixes.
   craft (no multimod) and is the only choice for flasks and tinctures, which get Quality 20; rank_item_mods ranks a
   blank flask as magic and reports the item's limits; build_audit's flask hint uses it. README lists build_audit,
   craftCheck, craft_rare and rank_item_mods. Mutants 10/10; Windows and Linux 386 passed, 2 skipped; E2E OK.
+- 2026-12-13: enchants in craft_rare and fixes in build_audit (rare.lua, audit.lua). enchants=[...] writes anoint or
+  lab enchant lines before the base implicits and counts them in 'Implicits:'. build_audit maps PoB's warnings to a
+  'how': attribute requirements -> rank_passives/rank_item_mods on Str/Dex/Int/Omni, missing anoint -> enchants,
+  gems beyond sockets -> a longer Sockets line or another slot, reservation -> disable an aura or reservation
+  efficiency, cost -> raise the pool or cheaper supports, disabled main skill -> set_main_skill or another weapon.
+  Mutants 12/12; Windows and Linux 388 passed, 2 skipped; E2E OK.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

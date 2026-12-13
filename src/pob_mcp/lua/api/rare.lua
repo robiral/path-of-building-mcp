@@ -168,6 +168,9 @@ local function itemText(item, base, args, state, level, roll)
 		text[#text + 1] = "Quality: " .. math.floor(quality)
 	end
 	local implicits = {}
+	for _, line in ipairs(type(args.enchants) == "table" and args.enchants or {}) do
+		implicits[#implicits + 1] = "{enchant}" .. tostring(line):gsub("^{enchant}", "")
+	end
 	for line in (base.implicit or ""):gmatch("[^\n]+") do
 		implicits[#implicits + 1] = (line:find(RANGE) and string.format("{range:%g}", roll) or "") .. line
 	end
