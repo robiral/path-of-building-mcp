@@ -70,7 +70,8 @@ local OUTSIDE = {
 			"^Gains no Charges during", "^Loses all Charges when", "^Consumes Maximum Charges to use", "without removing Charges",
 			"Counts total Power", "^Consumes %d+ Charges? per", "Gathering Lightning on", "increased Damage each time it Hits$" } },
 	{ "event", "happens on an event (using a skill or flask, being hit, a kill, a death or a timer); PoB calculates sustained "
-		.. "per-hit and per-second values and does not simulate event procs, so add an averaged custom mod if it matters",
+		.. "per-hit and per-second values and does not simulate event procs, so add an averaged custom mod if it matters "
+		.. "(in scope 'build', model.estimate gives the amount per event and, where the build sets the rate, that mod)",
 		{ "when you [Uu]se", "when you [Ww]arcry", "[Ww]hen you [Dd]ie", "on Minion Death", "when [Hh]it", "[Ww]hen you [Tt]ake",
 			"after each Hit you take", "on Kill", "when you [Kk]ill", "dies$", "^Every %d+ seconds", "when you [Cc]onsume",
 			"when you [Pp]lace", "[Ww]hen you leave", "on Hit$", "on Hitting$", "Cull", "^Gain %d+ %a+ Souls? per second",
@@ -79,7 +80,8 @@ local OUTSIDE = {
 			"^Buff is removed", "is removed when", "remove a Hex after", "inflict Malignant Madness", "in sequence$",
 			"every third time", "^Explosion deals", "Removed life is Regenerated", "when your Totems die" } },
 	{ "limit", "sets how many instances (minions, projectiles, corpses, charges, stages) can exist; PoB calculates one instance "
-		.. "and only the counts it models (Calcs tab, Configuration counts), so scale by the count yourself or set that count",
+		.. "and only the counts it models (Calcs tab, Configuration counts), so scale by the count yourself or set that count "
+		.. "(a gem's count multiplies it in full_dps; model.estimate adds minions and overlapping instances up)",
 		{ "^Maximum %d", "^Maximum of %d", "^%d+ Maximum ", "^Summons %d", "^Can have up to %d", "Maximum number of corpses",
 			"^Creates %d", "^%d+ Bolts$", "^Summon %d+ additional", "can Summon up to %d", "cannot Summon more than",
 			"^Causes %d+ ", "^Each wave has %d", "^Has %d+ Flames", "creates %d+ additional explosions", "^Fires %d+ secondary",

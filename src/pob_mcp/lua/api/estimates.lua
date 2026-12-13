@@ -333,6 +333,13 @@ local ESTIMATES = {
 	{ "^Plague Bearer has %d+%% increased Maximum Plague Value", false, plague },
 }
 
+--- Adds estimate entries (same shape as ESTIMATES) from another module.
+function U.addGapEstimates(entries)
+	for _, entry in ipairs(entries) do
+		table.insert(ESTIMATES, entry)
+	end
+end
+
 --- Build-specific numbers for a line PoB leaves out, or nil when no estimate is known for it. name is the finding's
 --- source (a gem name for gem lines); live is true when the line belongs to the current build.
 function U.gapEstimate(line, name, live)

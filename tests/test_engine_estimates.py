@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
+from conftest import lua_exec
 
 pytestmark = pytest.mark.engine
 
@@ -165,3 +168,157 @@ def test_pact_boons_are_parseable_and_averaged_over_the_build_pact_rate(engine):
     before = stats(engine, "FireResist")["FireResist"]
     engine.call("config_custom_mods", text=result["customMod"])
     assert stats(engine, "FireResist")["FireResist"] == before + round(20 * active / 12)
+
+
+def test_mana_lost_on_every_skill_use_becomes_a_flat_cost(engine):
+    engine.call("build_new", className="Witch", level=90)
+    findings = engine.call("data_coverage", scope="uniques", query="Voidbringer", limit=20)["findings"]
+    static = next(f["model"]["estimate"] for f in findings if f["line"].startswith("Lose"))
+    assert static["customMod"] == "Skills Cost +80 Mana"
+    engine.call("skills_add_group", gems=["Fireball"], setMain=True)
+    engine.call("items_equip_unique", name="Voidbringer")
+    result = estimate(engine, "when you use a Skill")
+    before = stats(engine, "ManaCost", "Speed")
+    lost = result["values"]["perUse"]
+    assert result["values"]["perSecond"] == pytest.approx(lost * before["Speed"], abs=0.01)
+    engine.call("config_custom_mods", text=result["customMod"])
+    assert stats(engine, "ManaCost")["ManaCost"] == before["ManaCost"] + lost
+
+
+def test_life_sacrificed_per_spell_becomes_a_life_cost(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=["Fireball"], setMain=True)
+    engine.call("items_equip_unique", name="Rathpith Globe")
+    result = estimate(engine, "Sacrifice")
+    life = stats(engine, "Life")["Life"]
+    assert result["values"]["perUse"] == pytest.approx(0.1 * life, abs=0.01)
+    engine.call("config_custom_mods", text=result["customMod"])
+    assert stats(engine, "LifeCost")["LifeCost"] == round(0.1 * life)
+
+
+def test_mana_lost_per_attack_becomes_degeneration_at_the_attack_rate(engine):
+    engine.call("build_new", className="Marauder", level=90)
+    engine.call("items_equip_unique", name="Varunastra")
+    engine.call("skills_add_group", gems=["Fireball"], setMain=True)
+    engine.call("items_equip_unique", name="Mind of the Council")
+    spell = estimate(engine, "when you use an Attack Skill")
+    assert "customMod" not in spell and "set_main_skill" in spell["how"]
+    engine.call("skills_add_group", gems=["Double Strike"], setMain=True)
+    result = estimate(engine, "when you use an Attack Skill")
+    before = stats(engine, "Mana", "Speed", "ManaDegen")
+    assert result["values"]["perSecond"] == pytest.approx(0.03 * before["Mana"] * before["Speed"], abs=0.01)
+    engine.call("config_custom_mods", text=result["customMod"])
+    after = stats(engine, "ManaDegen")["ManaDegen"]
+    assert after - before["ManaDegen"] == pytest.approx(result["values"]["perSecond"], abs=0.06)
+
+
+def test_life_recovered_per_warcry_uses_the_warcry_cooldown(engine):
+    engine.call("build_new", className="Marauder", level=90)
+    engine.call("tree_allocate", nodes=[8460])
+    engine.call("tree_set_mastery", node=8460, effect="Recover 15% of Life when you use a Warcry")
+    assert "add_skill_group" in estimate(engine, "when you use a Warcry")["how"]
+    engine.call("skills_add_group", gems=["Infernal Cry"], setMain=True)
+    cooldown = stats(engine, "Cooldown")["Cooldown"]
+    life = stats(engine, "Life")["Life"]
+    result = estimate(engine, "when you use a Warcry")
+    assert result["values"]["skills"] == ["Infernal Cry"]
+    assert result["values"]["perSecond"] == pytest.approx(0.15 * life / cooldown, abs=0.01)
+    before = stats(engine, "LifeRegenRecovery")["LifeRegenRecovery"]
+    engine.call("config_custom_mods", text=result["customMod"])
+    after = stats(engine, "LifeRegenRecovery")["LifeRegenRecovery"]
+    assert after - before == pytest.approx(result["values"]["perSecond"], abs=0.06)
+
+
+def test_flask_use_lines_give_amounts_from_the_build_pools(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("items_equip_unique", name="Doedre's Elixir", slot="Flask 1")
+    findings = engine.call("data_coverage", scope="build", query="Doedre's Elixir", limit=20)["findings"]
+    pools = stats(engine, "Life", "EnergyShield")
+    checked = 0
+    for finding in findings:
+        match = re.match(r"(?:You take|Removes) (\d+)% of your maximum (Life|Energy Shield)", finding["line"])
+        if match:
+            pool = pools["Life" if match[2] == "Life" else "EnergyShield"]
+            assert finding["model"]["estimate"]["values"]["perEvent"] == pytest.approx(int(match[1]) / 100 * pool, abs=0.01)
+            checked += 1
+    assert checked == 2
+
+
+def test_minion_count_lines_multiply_the_minion_pob_calculates(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=["Vaal Summon Skeletons"], setMain=True)
+    findings = engine.call("data_coverage", scope="build", query="Skeleton", limit=20)["findings"]
+    by_line = {f["line"]: f["model"]["estimate"] for f in findings if "estimate" in (f.get("model") or {})}
+    soldiers = by_line["Summons 21 Skeleton Soldiers"]["values"]
+    each = stats(engine, "TotalDPS", actor="minion")["TotalDPS"]
+    assert soldiers["dpsOfAllMinions"] == pytest.approx(21 * each, abs=0.05)
+    assert "dpsPerMinion" not in by_line["Summons 1 Skeleton General"]["values"]
+    engine.call("skills_update_group", index=1, gems=[{"name": "Vaal Summon Skeletons", "count": 21}], includeInFullDPS=True)
+    assert engine.call("skills_full_dps")["fullDPS"] == pytest.approx(soldiers["dpsOfAllMinions"], rel=1e-3)
+
+
+def test_overlapping_instances_give_the_one_target_upper_bound(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=["Fireball"], setMain=True)
+    engine.call("skills_add_group", gems=["Vaal Firestorm"])
+    assert "set_main_skill" in estimate(engine, "Firestorms at a time")["how"]
+    engine.call("skills_set_main", group=2)
+    values = estimate(engine, "Firestorms at a time")["values"]
+    assert values["dpsIfAllHitOneTarget"] == pytest.approx(3 * stats(engine, "TotalDPS")["TotalDPS"], abs=0.05)
+
+
+def test_reflected_damage_per_hit_taken(engine):
+    engine.call("build_new", className="Marauder", level=90)
+    findings = engine.call("data_coverage", scope="uniques", query="Reflects", limit=100)["findings"]
+    by_line = {f["line"]: f["model"]["estimate"]["values"] for f in findings if "estimate" in (f.get("model") or {})}
+    assert by_line["Reflects 1 to 250 Lightning Damage to Melee Attackers"]["perEvent"] == 125.5
+    assert by_line["Reflects 100 Fire Damage to Melee Attackers"]["perEvent"] == 100
+    engine.call("items_equip_unique", name="Bramblejack")
+    result = estimate(engine, "reflected to Attacker")
+    taken = stats(engine, "PhysicalTakenHit")["PhysicalTakenHit"]
+    assert taken > 0
+    percent = int(re.match(r"(\d+)%", next(
+        f["line"] for f in engine.call("data_coverage", scope="build", query="reflected to Attacker")["findings"]))[1])
+    assert result["values"]["perHit"] == pytest.approx(percent / 100 * taken, abs=0.01)
+
+
+EVERY_LINE_ESTIMATE = """
+local errors, checked = {}, 0
+for _, scope in ipairs({ "all", "gems" }) do
+	for _, finding in ipairs(POBMCP.handlers.data_coverage({ scope = scope, limit = 100000 }).findings) do
+		for _, live in ipairs({ true, false }) do
+			local ok, err = pcall(POBMCP.util.gapEstimate, finding.line, finding.name, live)
+			checked = checked + 1
+			if not ok then
+				table.insert(errors, finding.line .. " | " .. tostring(err))
+			end
+		end
+		local estimate = finding.model and finding.model.estimate
+		if estimate and estimate.error then
+			table.insert(errors, finding.line .. " | " .. estimate.error)
+		end
+	end
+end
+return checked .. "\\n" .. table.concat(errors, "\\n")
+"""
+
+
+def test_no_estimate_fails_on_any_line_in_the_game_data(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=["Raise Zombie"], setMain=True)
+    checked, *errors = lua_exec(engine, EVERY_LINE_ESTIMATE).decode().split("\n")
+    assert int(checked) > 4000
+    assert [error for error in errors if error] == []
+
+
+def test_recovery_every_few_seconds_from_regeneration_averages_into_regeneration(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("config_custom_mods", text="Regenerate 40 Life per second")
+    node = engine.call("tree_search", query="Recover 1 Life for every 0.1 Life Recovery", limit=1)["nodes"][0]["id"]
+    engine.call("tree_allocate", nodes=[node])
+    engine.call("tree_set_mastery", node=node, effect="Every 4 seconds, Recover 1 Life for every 0.1 Life Recovery per second from Regeneration")
+    result = estimate(engine, "Every 4 seconds, Recover")
+    regen = stats(engine, "LifeRegen")["LifeRegen"]
+    assert result["values"]["perSecond"] == pytest.approx(regen / 0.1 / 4, abs=0.01)
+    engine.call("config_custom_mods", text=result["customMod"])
+    assert stats(engine, "LifeRegen")["LifeRegen"] - regen == pytest.approx(result["values"]["perSecond"], abs=0.06)

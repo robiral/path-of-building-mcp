@@ -26,7 +26,7 @@ function modLib.mergeKeystones(env, modDB)
 end
 
 local MODULES = { "build", "tree", "items", "skills", "config", "calc", "sections", "verify", "data", "reasons", "matcher",
-	"modelling", "estimates", "coverage" }
+	"modelling", "estimates", "events", "counts", "coverage" }
 
 for _, name in ipairs(MODULES) do
 	local module = dofile(dir .. "/" .. name .. ".lua")

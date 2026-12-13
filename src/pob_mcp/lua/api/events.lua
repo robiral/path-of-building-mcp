@@ -1,0 +1,156 @@
+-- Numbers for lines that act when you use a skill, warcry, guard skill or flask, or are hit, from the build's pools,
+-- use rates and the damage it takes.
+local U = POBMCP.util
+local M = {}
+
+local function round(value)
+	return value and U.round(value, 2)
+end
+
+local function mainIs(skillType)
+	local env = U.env()
+	local skill = env and env.player and env.player.mainSkill
+	return skill ~= nil and skill.skillTypes[skillType] == true
+end
+
+-- WHY: PoB's Speed output is the main skill's uses (attacks or casts) per second, the only use rate it calculates.
+local function perSecond(out, perUse, skillType, kind, lines)
+	local values = { perUse = round(perUse) }
+	if skillType and not mainIs(skillType) then
+		return { values = values, how = "make " .. kind .. " skill the main skill (set_main_skill) to get a rate per second" }
+	end
+	local rate = perUse * (out.Speed or 0)
+	values.usesPerSecond, values.perSecond = round(out.Speed), round(rate)
+	local mods = {}
+	for _, line in ipairs(lines) do
+		table.insert(mods, string.format(line, rate))
+	end
+	return { customMod = table.concat(mods, "\n"), values = values,
+		how = "amount per use x the main skill's uses per second (PoB's Speed); add the custom mod while that skill is "
+			.. "used continuously" }
+end
+
+local function cooldownRate(skillType)
+	local rate, names = 0, {}
+	for _, skill in ipairs(U.env().player.activeSkillList) do
+		local cooldown = skill.skillTypes[skillType] and calcSkillCooldown(skill.skillModList, skill.skillCfg, skill.skillData)
+		if cooldown and cooldown > 0 then
+			rate = rate + 1 / cooldown
+			table.insert(names, skill.activeEffect.grantedEffect.name)
+		end
+	end
+	return rate, names
+end
+
+local function onCooldown(perUse, skillType, kind, line)
+	local rate, names = cooldownRate(skillType)
+	if #names == 0 then
+		return { values = { perUse = round(perUse) }, how = "add a " .. kind .. " to the build (add_skill_group) to get a rate" }
+	end
+	return { customMod = string.format(line, perUse * rate),
+		values = { perUse = round(perUse), skills = names, usesPerSecond = round(rate), perSecond = round(perUse * rate) },
+		how = "amount per use x uses per second when every " .. kind .. " in the build is used on cooldown (PoB's own "
+			.. "cooldowns)" }
+end
+
+local function perEvent(pool, poolName, event)
+	return function(out, percent)
+		local maximum = (pool == "MinionLife" and (out.Minion and out.Minion.Life) or out[pool]) or 0
+		return { values = { perEvent = round(percent / 100 * maximum), [poolName] = round(maximum) },
+			how = string.format("%g%% of this build's maximum %s each %s; PoB has no rate for that event, so multiply by "
+				.. "how often it happens for a rate", percent, poolName, event) }
+	end
+end
+
+local REFLECT = "PoB calculates no reflected damage; this is dealt to the attacker each time the line's event happens, "
+	.. "before the attacker's mitigation"
+
+local function reflected(_, low, high, damageType)
+	return { values = { perEvent = round((low + high) / 2), minimum = low, maximum = high, damageType = damageType },
+		how = REFLECT }
+end
+
+U.addGapEstimates({
+	{ "^Reflects (%d+) (%a+) Damage to [%a ]*Attackers", false, function(_, amount, damageType)
+		return reflected(nil, amount, amount, damageType)
+	end, static = true },
+	{ "^Reflects (%d+) to (%d+) (%a+) Damage to [%a ]*Attackers", false, reflected, static = true },
+	{ "^(%d+)%% of Melee Physical Damage taken reflected to Attacker$", false, function(out, percent)
+		local taken = out.PhysicalTakenHit or 0
+		return { values = { physicalTakenPerHit = round(taken), perHit = round(percent / 100 * taken) },
+			how = REFLECT .. "; the share of the physical damage PoB says you take from the configured enemy hit "
+				.. "(Configuration enemy damage)" }
+	end },
+	{ "^Lose (%d+) Mana when you use a Skill$", false, function(out, mana)
+		local result = { customMod = string.format("Skills Cost +%d Mana", mana), values = { perUse = mana },
+			how = "a flat loss on every skill use that cost modifiers do not change; PoB counts 'Skills Cost +N Mana' the "
+				.. "same way (added after cost multipliers), though a real cost also stops a skill you cannot pay for" }
+		if out then
+			result.values.usesPerSecond, result.values.perSecond = round(out.Speed), round(mana * (out.Speed or 0))
+		end
+		return result
+	end, static = true },
+	{ "^Lose (%d+)%% of Mana when you use an Attack Skill$", false, function(out, percent)
+		return perSecond(out, percent / 100 * (out.Mana or 0), SkillType.Attack, "an attack", { "Lose %.1f Mana per second" })
+	end },
+	{ "^Lose (%d+)%% of Life and Energy Shield when you use a Chaos Skill$", false, function(out, percent)
+		local result = perSecond(out, percent / 100 * (out.Life or 0), SkillType.Chaos, "a chaos",
+			{ "Lose %.1f Life per second" })
+		local shield = percent / 100 * (out.EnergyShield or 0) * (out.Speed or 0)
+		if result.customMod and shield > 0 then
+			result.customMod = result.customMod .. string.format("\nLose %.1f Energy Shield per second", shield)
+			result.values.energyShieldPerSecond = round(shield)
+		end
+		return result
+	end },
+	{ "^Sacrifice (%d+)%% of your Life when you Use or Trigger a Spell Skill$", false, function(out, percent)
+		local life = percent / 100 * (out.Life or 0)
+		local result = perSecond(out, life, SkillType.Spell, "a spell", { "Lose %.1f Life per second" })
+		result.customMod = string.format("Spell Skills Cost +%d Life", math.floor(life + 0.5))
+		result.how = "a share of current Life (of maximum Life when full) on every spell use; PoB counts it as a life cost "
+			.. "added after cost multipliers ('Spell Skills Cost +N Life'), and perSecond is that x the main spell's uses"
+		return result
+	end },
+	{ "^(%d+)%% chance to Recover (%d+)%% of Mana when you use a Skill", false, function(out, chance, percent)
+		return perSecond(out, chance / 100 * percent / 100 * (out.Mana or 0), nil, "a",
+			{ "Regenerate %.1f Mana per second" })
+	end },
+	{ "^Recover (%d+)%% of Life when you use a Warcry$", false, function(out, percent)
+		return onCooldown(percent / 100 * (out.Life or 0), SkillType.Warcry, "warcry", "Regenerate %.1f Life per second")
+	end },
+	{ "^Recover (%d+)%% of Mana over %d+ seconds? when you use a Guard Skill$", false, function(out, percent)
+		return onCooldown(percent / 100 * (out.Mana or 0), SkillType.Guard, "guard skill", "Regenerate %.1f Mana per second")
+	end },
+	{ "^Recover (%d+)%% of Life on use$", false, perEvent("Life", "life", "flask use") },
+	{ "^Recover (%d+)%% of Life when you use a [%a ]*Flask$", false, perEvent("Life", "life", "flask use") },
+	{ "^Removes (%d+)%% of Life when Used$", false, perEvent("Life", "life", "flask use") },
+	{ "^You take (%d+)%% of your maximum Life as Chaos Damage on use$", false, perEvent("Life", "life", "flask use") },
+	{ "^Removes (%d+)%% of your maximum Energy Shield on use$", false,
+		perEvent("EnergyShield", "energyShield", "flask use") },
+	{ "^Recover (%d+)%% of Life when Supported Skills Cull an Enemy$", false, perEvent("Life", "life", "cull") },
+	{ "^Recover (%d+)%% of Energy Shield over %d+ seconds? when you take Physical Damage from an Enemy Hit$", false,
+		perEvent("EnergyShield", "energyShield", "enemy hit that deals physical damage") },
+	{ "^Regenerate (%d+)%% Life over one second when hit", false, perEvent("Life", "life", "hit taken") },
+	{ "^Minions Recover (%d+)%% of Life on Minion Death$", false, perEvent("MinionLife", "minionLife", "minion death") },
+	{ "^Allies within [%d%.]+ metres Recover (%d+)%% of your Maximum Life when you Die$", false,
+		perEvent("Life", "life", "death, for each ally") },
+	{ "^Supported Skills Sacrifice all but (%d+)%% of your maximum Life and Energy Shield on Use$", false,
+		function(out, kept)
+			local share = 1 - kept / 100
+			return { values = { lifePerUse = round(share * (out.Life or 0)),
+					energyShieldPerUse = round(share * (out.EnergyShield or 0)) },
+				how = string.format("each use takes you down to %d%% of maximum Life and Energy Shield, losing up to "
+					.. "these amounts from full", kept) }
+		end },
+	{ "^Every ([%d%.]+) seconds, Recover 1 Life for every ([%d%.]+) Life Recovery per second from Regeneration$", false,
+		function(out, interval, step)
+			local regen = out.LifeRegen or 0
+			local perSecond = regen / step / interval
+			return { customMod = string.format("Regenerate %.1f Life per second", perSecond),
+				values = { lifeRegenPerSecond = round(regen), perEvent = round(regen / step), perSecond = round(perSecond) },
+				how = string.format("every %g seconds you recover (regeneration per second / %g) Life, averaged per second; "
+					.. "the custom mod adds it as regeneration", interval, step) }
+		end },
+})
+
+return M

@@ -57,7 +57,10 @@ prove claims with tool output rather than memory.
   build's numbers: values (e.g. Firestorm DPS at its real impact rate, Plague Bearer's infecting DPS, Akoya's
   Gaze DPS when only exerted attacks deal damage) and a `customMod`, `itemLine` or `config` (set_config values)
   PoB parses (Essence Drain regeneration, Lucky minion hits, Fleshcrafter conversion, Shared Suffering's enemy
-  ailments, Pact Boons averaged over the build's Pact rate); gem lines need that gem as the main skill.
+  ailments, Pact Boons averaged over the build's Pact rate). Event lines get the amount per event from the build's
+  pools, and a per-second custom mod when the build sets the rate (main skill uses, warcry or guard cooldowns);
+  minion and instance counts get the total for the main skill (a gem's `count` makes `full_dps` add them up).
+  Gem lines need that gem as the main skill.
   `model.noEffect` marks a line PoB parses but turns into no number (with the custom mod that does), and
   `model.partOf` is the whole modifier when it wraps across lines.
 - `rank_passives` and `compare_items` use PoB's misc calculator (the same engine as the tree power tooltip).

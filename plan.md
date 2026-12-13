@@ -209,6 +209,16 @@ See §8 for audit findings and fixes.
   lines PoB parses in every scope, and in scope 'build' averaged over the build's Pact rate (PoB's own cooldown) as
   whole-number custom mods (PoB parses 'increased' values as integers) plus the enemy crit chance config. Mutants
   15/15; Windows and Linux 237 passed, 2 skipped; fresh stdio server E2E OK.
+- 2026-12-13: Event, limit and reflect lines get numbers where the build sets them (events.lua, counts.lua). Per
+  skill use (Voidbringer/Apep's 'Skills Cost +N Mana', Rathpith 'Spell Skills Cost +N Life', Mind of the Council and
+  chaos-skill losses, Watcher's Eye mana) at the main skill's Speed; per warcry/guard use at PoB's own cooldowns;
+  the regeneration-based recovery mastery as regeneration; per flask use, cull, hit taken, minion death and
+  Penance from the build's pools; reflected damage per hit (Bramblejack from PoB's PhysicalTakenHit); minion and
+  overlapping-instance counts summed for the selected minion (PoB's Full DPS with that gem count matches). An
+  estimate that throws no longer breaks data_coverage (pcall, reported as estimate.error), and a test runs every
+  line of the game data through every estimate. Left as reasons only: 565 distinct lines of geometry, AI,
+  non-combat, restrictions, lines PoB applies elsewhere, enemy damage luck (monster damage spread unpublished) and
+  events with no rate in the build. Mutants 15/15 (plus the pcall net); Windows and Linux 247 passed, 2 skipped.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

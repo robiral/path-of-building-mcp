@@ -46,7 +46,10 @@ local function addFinding(state, kind, name, line, status, previous, following)
 		local text = U.clean(line):gsub("%s*%(Not supported in PoB yet%)$", "")
 		local model = U.modelHints(text, kind == "gem" and name or nil, previous and U.clean(previous),
 			following and U.clean(following))
-		local estimate = U.gapEstimate(text, name, state.live)
+		local ok, estimate = pcall(U.gapEstimate, text, name, state.live)
+		if not ok then
+			estimate = { error = tostring(type(estimate) == "table" and estimate.message or estimate) }
+		end
 		if estimate then
 			model = model or {}
 			model.estimate = estimate
