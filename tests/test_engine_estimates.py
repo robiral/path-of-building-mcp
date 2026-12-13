@@ -92,3 +92,76 @@ def test_build_scope_lists_the_build_gems_and_clean_item_lines(engine):
     lines = [f["line"] for f in engine.call("data_coverage", scope="build", limit=50)["findings"]]
     assert "Damage with Hits of Allies within 5 metres is Lucky" in lines
     assert not any("Not supported" in line for line in lines)
+
+
+def test_non_exerted_attacks_dealing_nothing_leave_uptime_times_the_exerted_dps(engine):
+    engine.call("build_new", className="Marauder", ascendancy="Berserker", level=90)
+    engine.call("items_equip_unique", name="Varunastra")
+    engine.call("skills_add_group", gems=["Double Strike"], setMain=True)
+    engine.call("skills_add_group", gems=["Infernal Cry"])
+    engine.call("items_equip_unique", name="Akoya's Gaze")
+    engine.call("config_custom_mods", text="Exerted Attacks deal 100% increased Damage")
+    before = stats(engine, "TotalDPS", "ExertedAttackUptimeRatio")
+    assert 0 < before["ExertedAttackUptimeRatio"] < 100
+    result = estimate(engine, "Non-Exerted Attacks")
+    values = result["values"]
+    engine.call("skills_set_main", group=1)
+    assert stats(engine, "TotalDPS")["TotalDPS"] == pytest.approx(before["TotalDPS"])
+    engine.call("config_custom_mods", text="Warcries Exert 1000 additional Attacks")
+    exerted = stats(engine, "TotalDPS")["TotalDPS"]
+    assert exerted > before["TotalDPS"]
+    assert values["everyAttackExertedDPS"] == pytest.approx(exerted, rel=1e-3)
+    only = before["ExertedAttackUptimeRatio"] / 100 * exerted
+    assert values["dpsWithOnlyExertedAttacksDealingDamage"] == pytest.approx(only, rel=1e-3)
+    engine.call("config_custom_mods", mode="remove", index=2)
+    engine.call("config_custom_mods", text=result["customMod"])
+    assert stats(engine, "TotalDPS")["TotalDPS"] == pytest.approx(only, rel=0.01)
+
+
+def test_shared_suffering_passes_the_ailments_you_suffer_to_the_enemy(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=["Fireball"], setMain=True)
+    engine.call("items_equip_unique", name="Leper's Alms")
+    assert "config" not in estimate(engine, "Shared Suffering")
+    engine.call("config_set", values={"conditionShocked": True, "conditionPlayerShockEffect": 20, "conditionChilled": True})
+    result = estimate(engine, "Shared Suffering")
+    assert result["config"] == {"conditionEnemyChilled": True, "conditionEnemyShocked": True, "conditionShockEffect": 20}
+    assert result["values"]["sufferingFrom"] == ["Chilled", "Shocked"]
+    before = stats(engine, "TotalDPS")["TotalDPS"]
+    engine.call("config_set", values=result["config"])
+    assert stats(engine, "TotalDPS")["TotalDPS"] > before
+
+
+def test_petrified_lasts_the_flask_effect(engine):
+    engine.call("build_new", className="Marauder", level=90)
+    engine.call("items_equip_unique", name="Replica Rumi's Concoction", slot="Flask 1")
+    values = estimate(engine, "Petrified")["values"]
+    assert values["effectSeconds"] == pytest.approx(0.6)
+    assert values["actionSpeedDuringEffect"] == 0
+    assert values["chargesPerUse"] == 30
+
+
+def test_pact_boons_are_parseable_and_averaged_over_the_build_pact_rate(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("items_equip_unique", name="Unholy Accomplice")
+    assert "add_skill_group" in estimate(engine, "Boons instead")["how"]
+    engine.call("skills_add_group", gems=["Pact of Ghorr"], setMain=True)
+    findings = engine.call("data_coverage", scope="uniques", query="Boons instead", limit=5)["findings"]
+    static = findings[0]["model"]["estimate"]
+    parsed = engine.call("calc_parse_mod", text=static["values"]["boons"])["results"]
+    assert len(parsed) == 11 and all(entry["supported"] for entry in parsed)
+    assert "customMod" not in static and "scope 'build'" in static["how"]
+    cooldown = stats(engine, "Cooldown")["Cooldown"]
+    result = estimate(engine, "Boons instead")
+    values = result["values"]
+    assert values["pactSkills"] == ["Pact of Ghorr"]
+    assert values["pactUsesPer10Seconds"] == pytest.approx(10 / cooldown, abs=0.01)
+    active = min(5, 10 / cooldown)
+    assert values["averageActiveBoons"] == pytest.approx(active, abs=0.01)
+    assert result["config"]["enemyCritChance"] == pytest.approx(5 * (1 - active / 12), abs=0.01)
+    lines = result["customMod"].split("\n")
+    assert lines[3] == f"{round(50 * active / 12)}% increased Damage"
+    assert all(entry["supported"] for entry in engine.call("calc_parse_mod", text=lines)["results"])
+    before = stats(engine, "FireResist")["FireResist"]
+    engine.call("config_custom_mods", text=result["customMod"])
+    assert stats(engine, "FireResist")["FireResist"] == before + round(20 * active / 12)

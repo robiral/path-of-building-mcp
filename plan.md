@@ -200,6 +200,15 @@ See §8 for audit findings and fixes.
   suffix (it stopped rewordings from matching). Verified by applying each suggested custom mod: Essence Drain regen
   rises by exactly the estimate, Lucky minion hits by the stated more multiplier; also through a fresh stdio server.
   Mutants 11/11; Windows and Linux 233 passed, 2 skipped.
+- 2026-12-13: The last four PoB gaps get numbers too, so all 27 PoB-gap lines in the game data have an estimate
+  (numbers, or the exact build step that yields them). Akoya's Gaze: exert uptime x PoB's DPS with every attack
+  exerted (misc calculator with 'Warcries Exert 1000 additional Attacks' in the config mod list, rebuilt afterwards;
+  warcry buffs stay averaged, unlike calc mode Max Hit) plus a 'less Damage' custom mod. Shared Suffering: the
+  ailments (and shock/chill effect) you suffer become enemy config values. Petrified: the flask's effect duration
+  from PoB's flask data (0.6 s on its 6 s Granite Flask). Pact Boons (poedb: 12 Boons, 10 s, at most 5): the 11
+  lines PoB parses in every scope, and in scope 'build' averaged over the build's Pact rate (PoB's own cooldown) as
+  whole-number custom mods (PoB parses 'increased' values as integers) plus the enemy crit chance config. Mutants
+  15/15; Windows and Linux 237 passed, 2 skipped; fresh stdio server E2E OK.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

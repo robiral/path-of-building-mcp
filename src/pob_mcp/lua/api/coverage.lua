@@ -46,7 +46,7 @@ local function addFinding(state, kind, name, line, status, previous, following)
 		local text = U.clean(line):gsub("%s*%(Not supported in PoB yet%)$", "")
 		local model = U.modelHints(text, kind == "gem" and name or nil, previous and U.clean(previous),
 			following and U.clean(following))
-		local estimate = state.live and U.gapEstimate(text, name)
+		local estimate = U.gapEstimate(text, name, state.live)
 		if estimate then
 			model = model or {}
 			model.estimate = estimate
@@ -223,8 +223,9 @@ function M.data_coverage(args)
 			.. "count PoB does not track. model.outsideCalc says why a line is outside PoB's calculations (event, limit, "
 			.. "build-up, grants skill, PoB gap with the manual calculation, not simulated, non-combat, restriction, "
 			.. "applied elsewhere; the last four replace config and custom mod suggestions). model.partOf is the whole "
-			.. "modifier when it wraps across lines. In scope 'build', model.estimate works a line out from this build's "
-			.. "own numbers (main skill and its minion): values, plus a customMod or itemLine PoB parses when one exists. "
+			.. "modifier when it wraps across lines. model.estimate works a PoB gap out from this build's own numbers "
+			.. "(scope 'build'; main skill and its minion; a few build-independent ones in every scope): values, plus a "
+			.. "customMod, itemLine or config (set_config values) PoB parses when one exists. "
 			.. "Check the real effect with poedb_search/poedb_page.",
 	}
 end

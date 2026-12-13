@@ -112,7 +112,8 @@ local OUTSIDE = {
 		{ "^Call of Steel has .- increased Use Speed" } },
 	{ "PoB gap", "PoB counts exerted attacks from the warcry's exert count and averages them with normal attacks "
 		.. "(Configuration 'Exerted/Boosted calc mode'); a chance not to use up an exertion makes each warcry exert "
-		.. "1/(1-chance) times as many attacks, and attacks that deal no damage unexerted leave only the exerted numbers",
+		.. "1/(1-chance) times as many attacks, and when non-exerted attacks deal no damage the DPS is the exert uptime "
+		.. "x the DPS with every attack exerted",
 		{ "to not count that Attack$", "^Non%-Exerted Attacks deal no Damage$" } },
 	{ "PoB gap", "PoB gives Brand Recall no share of the recalled Brands' cost; add this share of each recalled Brand's "
 		.. "cost to the Recall cost yourself",
@@ -123,10 +124,11 @@ local OUTSIDE = {
 	{ "PoB gap", "allies include your minions, and PoB has no modifier for Lucky minion or ally hits; Lucky damage rolls "
 		.. "twice and keeps the higher roll, so a hit's average becomes min + (max-min) x 2/3 instead of the midpoint",
 		{ "^Damage with Hits of Allies within" } },
-	{ "PoB gap", "PoB does not model these mechanics: Shared Suffering (your hits can inflict the elemental ailments you "
-		.. "are suffering, which are then removed from you), Petrified (you cannot act for the flask's short duration and "
-		.. "gain physical damage reduction poedb gives no value for) and Pact Boons; set the matching Configuration "
-		.. "options (enemy ailments, buffs) by hand while they apply",
+	{ "PoB gap", "PoB does not model these mechanics: Shared Suffering (all damage from hits causes the elemental "
+		.. "ailments you are suffering, which are then removed from you), Petrified (no actions for the flask's short "
+		.. "effect, plus physical damage reduction poedb lists without a value) and Pact Boons (each Pact use grants one "
+		.. "of 12 Boons for 10 seconds, at most 5 at once); set the matching Configuration options or custom mods while "
+		.. "they apply (model.estimate gives them for the build)",
 		{ "^Shared Suffering$", "^Petrified during Effect$", "grant Boons instead of Afflictions$" } },
 	{ "PoB gap", "PoB counts one hit per use for this skill; these extra hits or eruptions can strike the same target, so "
 		.. "single-target hits per use are up to 1 + N: multiply PoB's average hit (AverageHit) by the hits that reach one "

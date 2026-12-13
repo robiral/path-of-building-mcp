@@ -6,6 +6,11 @@ local function round(value)
 	return value and U.round(value, 2)
 end
 
+-- WHY: PoB parses 'increased', 'reduced', 'more' and 'less' values as whole numbers only.
+local function whole(value)
+	return math.floor(value + 0.5)
+end
+
 local function mainEffect()
 	local env = U.env()
 	local skill = env and env.player and env.player.mainSkill
@@ -90,9 +95,159 @@ local function plague(out)
 	}
 end
 
+local function configInput()
+	local tab = U.build().configTab
+	return tab.configSets[tab.activeConfigSetId].input, tab
+end
+
+-- SAFETY: the extra modifier lives only in the Configuration's modifier list, which is rebuilt from its inputs before
+-- returning (even when calculate fails), so the build and its main output stay as they were.
+local function withConfigMod(name, kind, value, calculate)
+	local tab = U.build().configTab
+	tab.modList:NewMod(name, kind, value, "pob-mcp estimate")
+	local ok, result = pcall(calculate)
+	tab:BuildModList()
+	return ok and result or nil
+end
+
+local function exertedOnly(out)
+	local uptime, pob = out.ExertedAttackUptimeRatio or 0, out.TotalDPS or 0
+	if uptime <= 0 then
+		return { how = "no attack of this build is exerted, so its attacks deal no damage: add a warcry that exerts "
+			.. "attacks (add_skill_group) next to the main attack" }
+	end
+	local exerted = withConfigMod("ExtraExertedAttacks", "BASE", 1000, function()
+		return U.build().calcsTab:GetMiscCalculator()({}, false)
+	end)
+	if not exerted then
+		return { how = "add 'Warcries Exert 1000 additional Attacks' (custom_mods), read TotalDPS, remove it and "
+			.. "multiply that DPS by ExertedAttackUptimeRatio / 100" }
+	end
+	local actual = uptime / 100 * (exerted.TotalDPS or 0)
+	local less = pob > 0 and whole((1 - actual / pob) * 100) or 0
+	return { customMod = less > 0 and string.format("%d%% less Damage", less) or nil,
+		values = { exertedAttackUptimePercent = round(uptime), pobAverageDPS = round(pob),
+			everyAttackExertedDPS = round(exerted.TotalDPS), dpsWithOnlyExertedAttacksDealingDamage = round(actual) },
+		how = "PoB averages exerted and normal attacks by exert uptime; with non-exerted attacks dealing nothing the DPS "
+			.. "is that uptime x the DPS with every attack exerted (PoB's own result with warcries exerting 1000 more "
+			.. "attacks, warcry buffs still averaged); the custom mod scales PoB's average DPS to that" }
+end
+
+-- Each entry: the ailment, then the Configuration options for its effect on you and on the enemy, when PoB has them.
+local SUFFERED = { { "Ignited" }, { "Scorched" }, { "Chilled", "conditionChilledEffect", "conditionEnemyChilledEffect" },
+	{ "Frozen" }, { "Brittle" }, { "Shocked", "conditionPlayerShockEffect", "conditionShockEffect" }, { "Sapped" } }
+
+local function sharedSuffering()
+	local input = configInput()
+	local suffering, config = {}, {}
+	for _, entry in ipairs(SUFFERED) do
+		local ailment, yours, theirs = entry[1], entry[2], entry[3]
+		if input["condition" .. ailment] then
+			table.insert(suffering, ailment)
+			config["conditionEnemy" .. ailment] = true
+			if yours and input[yours] then
+				config[theirs] = input[yours]
+			end
+		end
+	end
+	if #suffering == 0 then
+		return { how = "set the elemental ailments you suffer (set_config conditionShocked, conditionChilled, ...): your "
+			.. "hits then inflict them on the enemy" }
+	end
+	return { config = config, values = { sufferingFrom = suffering },
+		how = "poedb: all damage from hits causes the elemental ailments you are suffering, and the ones you inflict are "
+			.. "removed from you; apply config (set_config) for the enemy and clear your own once they are shared" }
+end
+
+local function equippedFlaskWith(line)
+	local itemsTab = U.build().itemsTab
+	for name, slot in pairs(itemsTab.slots) do
+		local item = name:find("^Flask") and itemsTab.items[slot.selItemId]
+		for _, mod in ipairs(item and item.flaskData and item.explicitModLines or {}) do
+			if U.clean(mod.line) == line then
+				return item
+			end
+		end
+	end
+end
+
+local function petrified()
+	local flask = equippedFlaskWith("Petrified during Effect")
+	if not flask then
+		return { how = "equip the flask (equip_unique) to get its effect duration" }
+	end
+	return { values = { effectSeconds = flask.flaskData.duration, actionSpeedDuringEffect = 0,
+			chargesPerUse = flask.flaskData.chargesUsed, maximumCharges = flask.flaskData.chargesMax },
+		how = "poedb: while Petrified your action speed is zero and you gain physical damage reduction it lists without a "
+			.. "value; the flask's block lines are calculated by PoB while the flask is active (set_flask_active), for "
+			.. "effectSeconds after each use" }
+end
+
+local BOON_TYPES, MAXIMUM_BOONS, BOON_SECONDS = 12, 5, 10
+local BOONS = { { 15, "%s%% increased Action Speed" }, { 20, "%s%% increased Cast Speed" },
+	{ 100, "%s%% increased Critical Strike Chance" }, { 50, "%s%% increased Damage" }, { 20, "%s%% reduced Damage taken" },
+	{ 50, "%s%% increased Global Defences" }, { 25, "%s%% increased Life Recovery rate" },
+	{ 25, "%s%% increased Mana Recovery rate" }, { 20, "%s%% increased Movement Speed" },
+	{ 20, "+%s%% to all Resistances" }, { 80, "%s%% increased Light Radius" } }
+
+local function pactUses()
+	local uses, pacts = 0, {}
+	for _, skill in ipairs(U.env().player.activeSkillList) do
+		local name = skill.activeEffect.grantedEffect.name
+		local cooldown = name:find("^Pact of ") and calcSkillCooldown(skill.skillModList, skill.skillCfg, skill.skillData)
+		if cooldown and cooldown > 0 then
+			uses = uses + BOON_SECONDS / cooldown
+			table.insert(pacts, name)
+		end
+	end
+	return uses, pacts
+end
+
+local function boonLines(scale)
+	local lines = {}
+	for _, boon in ipairs(BOONS) do
+		table.insert(lines, string.format(boon[2], whole(boon[1] * scale)))
+	end
+	return lines
+end
+
+-- WHY: each Pact use grants one of BOON_TYPES Boons for BOON_SECONDS, at most MAXIMUM_BOONS at once and never two of a
+-- type, so with k Boons kept up each type is active k / BOON_TYPES of the time; 'increased' values add, so on average
+-- each Boon counts at that fraction of its value.
+local function pactBoons(out)
+	local result = { values = { boons = boonLines(1), boonTypes = BOON_TYPES, maximumBoons = MAXIMUM_BOONS,
+			boonSeconds = BOON_SECONDS, unparsedBoon = "Enemies have 100% reduced Critical Strike Chance against you" },
+		how = "poedb: each Pact use grants a Boon instead of an Affliction (10 seconds, at most 5, one per type); the "
+			.. "boons lines are the ones PoB parses (the critical strike one is the Configuration's enemy crit chance)" }
+	if not out then
+		result.how = result.how .. "; with the item equipped, scope 'build' averages them over the build's Pact rate"
+		return result
+	end
+	local uses, pacts = pactUses()
+	if #pacts == 0 then
+		result.how = result.how .. "; add a Pact skill to the build (add_skill_group) to average them for its cast rate"
+		return result
+	end
+	local active = math.min(MAXIMUM_BOONS, uses)
+	local input = configInput()
+	local critChance = tonumber(input.enemyCritChance) or U.build().configTab.placeholder.enemyCritChance or 5
+	result.customMod = table.concat(boonLines(active / BOON_TYPES), "\n")
+	result.config = { enemyCritChance = round(critChance * (1 - active / BOON_TYPES)) }
+	result.values.pactSkills, result.values.pactUsesPer10Seconds = pacts, round(uses)
+	result.values.averageActiveBoons = round(active)
+	result.how = result.how .. string.format("; casting the build's Pacts on cooldown keeps %.2f Boons up, so customMod "
+		.. "and config hold every Boon at %.2f / 12 of its value", active, active)
+	return result
+end
+
 -- Each entry: a pattern, whether the line's gem must be the main skill, and a function of the main output and the
--- pattern's captures (as numbers) returning values, an optional customMod or itemLine, and how they were worked out.
+-- pattern's captures (as numbers) returning values, an optional customMod, itemLine or config, and how they were
+-- worked out. A static entry also answers outside scope 'build', with nil for the output.
 local ESTIMATES = {
+	{ "^Non%-Exerted Attacks deal no Damage$", false, exertedOnly },
+	{ "^Shared Suffering$", false, sharedSuffering },
+	{ "^Petrified during Effect$", false, petrified },
+	{ "grant Boons instead of Afflictions$", false, pactBoons, static = true },
 	{ "^One impact every ([%d%.]+) seconds?$", true, rate },
 	{ "^Strikes an Enemy every ([%d%.]+) seconds?$", true, rate },
 	{ "^Hammerfalls occur once every ([%d%.]+) seconds?$", true, rate },
@@ -179,19 +334,22 @@ local ESTIMATES = {
 }
 
 --- Build-specific numbers for a line PoB leaves out, or nil when no estimate is known for it. name is the finding's
---- source (a gem name for gem lines).
-function U.gapEstimate(line, name)
+--- source (a gem name for gem lines); live is true when the line belongs to the current build.
+function U.gapEstimate(line, name, live)
 	local text = line:gsub("%((%-?[%d%.]+)%-(%-?[%d%.]+)%)", "%2")
 	for _, entry in ipairs(ESTIMATES) do
 		local captures = { text:match(entry[1]) }
 		if #captures > 0 or text:find(entry[1]) then
+			if not (live or entry.static) then
+				return nil
+			end
 			if entry[2] and not isMain(name) then
 				return { how = "make " .. name .. " the main skill (set_main_skill) to get numbers for this line" }
 			end
 			for i, value in ipairs(captures) do
 				captures[i] = tonumber(value) or value
 			end
-			return entry[3](U.output(), unpack(captures))
+			return entry[3](live and U.output() or nil, unpack(captures))
 		end
 	end
 end
