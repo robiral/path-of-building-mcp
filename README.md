@@ -43,10 +43,10 @@ Or point `command` at the environment's interpreter with `"args": ["-m", "pob_mc
 
 | Area | Tools |
 |---|---|
-| Build lifecycle | `new_build`, `load_build` (code, XML, pobb.in / pob.codes / poe.ninja / maxroll / pastebin / rentry / poedb URL or `pob://` link, saved build), `export_build`, `save_build`, `list_saved_builds`, `set_character`, `loadouts`, `notes`, `import_character_json`, `build_info`, `list_classes` |
+| Build lifecycle | `new_build`, `load_build` (code, XML, pobb.in / pob.codes / poe.ninja / maxroll / pastebin / rentry / poedb URL or `pob://` link, saved build), `export_build`, `save_build`, `list_saved_builds`, `set_character`, `loadouts`, `notes`, `import_character_json`, `build_info`, `build_audit` (what is still missing: resistances, points, gear, warnings), `list_classes` |
 | History | `undo`, `history`, `snapshot`, `restore_snapshot`, `compare_snapshot` |
 | Passive tree | `search_passives`, `passive_info`, `allocate_passives` (shortest path), `deallocate_passives`, `set_mastery`, `allocated_passives`, `reset_tree`, `export_tree_url`, `import_tree_url` |
-| Items | `equip_item` (PoB or in-game text, jewels into tree sockets, cluster jewels), `equip_unique`, `list_items`, `get_item`, `remove_item`, `set_flask_active` |
+| Items | `equip_item` (PoB or in-game text, jewels into tree sockets, cluster jewels; rares and magic items get a `craftCheck` of whether their mods could exist), `craft_rare` (rares, magic items and flasks from mod requests with real tiers), `rank_item_mods` (which mods raise a stat most in a slot), `equip_unique`, `list_items`, `get_item`, `remove_item`, `set_flask_active` |
 | Skills | `list_skills`, `search_gems`, `gem_info`, `add_skill_group`, `update_skill_group`, `remove_skill_group`, `set_main_skill` (parts, stages, minions), `add_spectre`, `full_dps` |
 | Configuration | `search_config` (with relevance to the current build), `set_config`, `custom_mods` |
 | Math | `get_stats`, `explain_stat` (PoB's hover breakdown, plus composed breakdowns for summed stats, with a `check` that the shown math reproduces the value), `calc_sections` (every Calcs-tab row, value and cell breakdown, also checked), `mod_sources`, `parse_mod`, `what_if` (apply + measure + revert), `rank_passives` (per-point node value), `compare_items` |

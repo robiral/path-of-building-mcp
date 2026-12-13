@@ -85,8 +85,8 @@ def test_groups_wordings_and_influences(engine):
 
 def test_refusals_and_what_if(engine):
     engine.call("build_new", className="Witch", level=90)
-    for base, mods, message in [("Large Cluster Jewel", ["Life"], "cannot be a rare"), ("Nope", ["Life"], "Unknown item base"),
-                                ("Vaal Regalia", [], "Provide 'mods'"), ("Quicksilver Flask", ["Life"], "cannot be a rare")]:
+    for base, mods, message in [("Large Cluster Jewel", ["Life"], "cannot have rolled"), ("Nope", ["Life"], "Unknown item base"),
+                                ("Vaal Regalia", [], "Provide 'mods'"), ("Quicksilver Flask", ["Life"], "can be magic at most")]:
         with pytest.raises(PobError, match=message):
             craft(engine, base, mods)
     operation = {"method": "items_craft_rare", "args": {"base": "Vaal Regalia", "mods": ["maximum Life"], "equip": True}}
@@ -131,3 +131,22 @@ def test_full_dps_ranking_uses_the_full_calculation(engine):
     engine.call("skills_add_group", gems=["Heavy Strike"], setMain=True, includeInFullDPS=True)
     ranked = engine.call("items_rank_mods", slot="Weapon 1", stat="FullDPS", limit=3)
     assert ranked["stat"] == "FullDPS" and ranked["baseValue"] > 0 and ranked["results"][0]["gain"] > 0
+
+
+def test_magic_items_and_flasks(engine):
+    engine.call("build_new", className="Witch", level=90)
+    flask = craft(engine, "Quicksilver Flask", ["Movement Speed during Effect", "increased Duration", "Charges used"],
+                  rarity="magic", equip=True, slot="Flask 1")
+    assert flask["text"].startswith("Rarity: Magic\nQuicksilver Flask\nItem Level: 84\nQuality: 20\n")
+    assert (flask["prefixes"], flask["suffixes"], flask["limit"]) == (1, 1, 1) and flask["craftCheck"]["legal"]
+    assert "no free prefix left" in skipped(flask)["Charges used"] and flask["slot"] == "Flask 1"
+    named = craft(engine, "Vaal Regalia", ["maximum Life", "crafted: Fire Resistance", "crafted: Cold Resistance"], rarity="magic",
+                  name="Healthy Vaal Regalia")
+    assert named["text"].startswith("Rarity: Magic\nHealthy Vaal Regalia\nVaal Regalia\n") and named["craftCheck"]["legal"]
+    assert "a magic item takes one bench craft" in skipped(named)["crafted: Cold Resistance"]
+    assert all(pick["mod"] != "Can have up to 3 Crafted Modifiers" for pick in named["picks"])
+    ranked = engine.call("items_rank_mods", slot="Flask 2", base="Quicksilver Flask", stat="Speed", limit=3)
+    assert ranked["base"] == "Quicksilver Flask" and ranked["results"] and ranked["limits"] == {"prefixes": 1, "suffixes": 1}
+    for base, rarity, message in [("Quicksilver Flask", "rare", "can be magic at most"), ("Vaal Regalia", "unique", "rarity must be")]:
+        with pytest.raises(PobError, match=message):
+            craft(engine, base, ["Life"], rarity=rarity)

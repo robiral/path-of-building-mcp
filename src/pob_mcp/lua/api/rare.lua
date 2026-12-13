@@ -1,5 +1,5 @@
--- Rare item text written from mod requests: each request takes a tier of the mod family it names on the base, within
--- the item level, the prefix/suffix limits, one mod per group, one essence mod and the bench's crafted-mod limit.
+-- Rare or magic item text written from mod requests: each request takes a tier of the mod family it names on the base,
+-- within the item level, the prefix/suffix limits, one mod per group, one essence mod and the bench's crafted-mod limit.
 local U = POBMCP.util
 local M = {}
 
@@ -100,7 +100,7 @@ local function others(list, shape)
 	return out[1] and out or nil
 end
 
-local function chooser(item, args, limit, level)
+local function chooser(item, args, limit, level, magic)
 	local state = { used = {}, counts = { Prefix = 0, Suffix = 0 }, picks = {}, skipped = {}, crafted = 0, essence = 0 }
 	local roll = math.min(1, math.max(0, tonumber(args.roll) or 0.5))
 	local tier = math.max(1, math.floor(tonumber(args.tier) or 1))
@@ -121,8 +121,8 @@ local function chooser(item, args, limit, level)
 			return string.format("no %s mod on %s at item level %d matches", source, item.baseName, level)
 		elseif source == "essence" and state.essence > 0 then
 			return "an item has only one essence mod"
-		elseif source == "crafted" and state.crafted >= 2 then
-			return "at most two bench crafts besides '" .. MULTIMOD .. "'"
+		elseif source == "crafted" and state.crafted >= (magic and 1 or 2) then
+			return magic and "a magic item takes one bench craft" or "at most two bench crafts besides '" .. MULTIMOD .. "'"
 		end
 		local multimod = source == "crafted" and state.crafted == 1 and families(item, "crafted", MULTIMOD, level)[1]
 		local best = list[1]
@@ -151,14 +151,19 @@ local function chooser(item, args, limit, level)
 end
 
 local function itemText(item, base, args, state, level, roll)
-	local text = { "Rarity: Rare", args.name or "New Item", item.baseName }
+	local magic = U.lower(args.rarity or "") == "magic"
+	local text = { magic and "Rarity: Magic" or "Rarity: Rare" }
+	if args.name or not magic then
+		text[#text + 1] = args.name or "New Item"
+	end
+	text[#text + 1] = item.baseName
 	for _, info in ipairs(itemLib.influenceInfo.all) do
 		if item[info.key] then
 			text[#text + 1] = info.display .. " Item"
 		end
 	end
 	text[#text + 1] = "Item Level: " .. level
-	local quality = tonumber(args.quality) or ((base.armour or base.weapon) and 20 or 0)
+	local quality = tonumber(args.quality) or ((base.armour or base.weapon or base.flask) and 20 or 0)
 	if quality > 0 then
 		text[#text + 1] = "Quality: " .. math.floor(quality)
 	end
@@ -187,13 +192,19 @@ function M.items_craft_rare(args)
 	if type(args.mods) ~= "table" or not args.mods[1] then
 		U.fail("Provide 'mods': requests such as 'maximum Life', '+40% to Fire Resistance' or 'crafted: Cold Resistance'")
 	end
+	local rarity = U.lower(args.rarity or "rare")
+	if rarity ~= "rare" and rarity ~= "magic" then
+		U.fail("rarity must be rare or magic")
+	end
 	local item, base = U.sampleItem(args.base or "", args.influences)
-	if base.type == "Flask" or base.type == "Tincture" or item.clusterJewel or not item.affixes then
-		U.fail("%s cannot be a rare with rolled prefixes and suffixes; write it with equip_item", item.baseName)
+	if item.clusterJewel or not item.affixes then
+		U.fail("%s cannot have rolled prefixes and suffixes; write it with equip_item", item.baseName)
+	elseif (base.type == "Flask" or base.type == "Tincture") and rarity ~= "magic" then
+		U.fail("%s can be magic at most; pass rarity='magic'", item.baseName)
 	end
 	local level = math.max(1, math.floor(tonumber(args.itemLevel) or 84))
-	local limit = (base.type == "Jewel" or base.type == "Graft") and 2 or 3
-	local state, place = chooser(item, args, limit, level)
+	local limit = rarity == "magic" and 1 or (base.type == "Jewel" or base.type == "Graft") and 2 or 3
+	local state, place = chooser(item, args, limit, level, rarity == "magic")
 	local wishes = {}
 	for _, request in ipairs(args.mods) do
 		local source, query = tostring(request):match("^%s*(%a+)%s*:%s*(.-)%s*$")
@@ -238,7 +249,8 @@ local function startingItem(args, slot, level)
 			U.fail("Nothing equipped in '%s'; pass 'base'", slot.slotName)
 		end
 		local item, base = U.sampleItem(args.base, args.influences)
-		return U.makeItem(itemText(item, base, { name = "Candidate" }, { picks = {} }, level, 0.5))
+		local rarity = (base.type == "Flask" or base.type == "Tincture") and "magic" or nil
+		return U.makeItem(itemText(item, base, { name = "Candidate", rarity = rarity }, { picks = {} }, level, 0.5))
 	end
 	return U.makeItem(equipped:BuildRaw())
 end
@@ -284,7 +296,7 @@ function M.items_rank_mods(args)
 		return a.gain > b.gain
 	end)
 	return { stat = statTable.stat, slot = slot.slotName, base = current.baseName, itemLevel = level, baseValue = U.round(base, 3),
-		prefixes = counts.Prefix, suffixes = counts.Suffix, evaluated = #results, truncated = truncated,
+		prefixes = counts.Prefix, suffixes = counts.Suffix, limits = check.limits, evaluated = #results, truncated = truncated,
 		results = U.limit(results, args.limit or 20),
 		note = "gain = the stat change from adding the mod's best tier at the item level (rolled at 'roll') to this item; "
 			.. "fits = a prefix/suffix of that kind is still free. Pass the chosen 'request' strings to craft_rare." }

@@ -112,18 +112,19 @@ async def craft_rare(
     influences: Annotated[list[str] | None, Field(description="Shaper, Elder, Crusader, Redeemer, Hunter, Warlord")] = None,
     roll: Annotated[float, Field(ge=0, le=1, description="Where in each tier's range requests without a number roll (0 = min, 1 = max)")] = 0.5,
     tier: Annotated[int, Field(ge=1, le=30, description="1 = best tier at the item level, 2 = the one below, ...")] = 1,
-    quality: Annotated[int | None, Field(ge=0, le=30, description="Default 20 on weapons and armour")] = None,
+    rarity: Annotated[str, Field(description="rare, or magic: one prefix and one suffix (the only choice for flasks and tinctures)")] = "rare",
+    quality: Annotated[int | None, Field(ge=0, le=30, description="Default 20 on weapons, armour and flasks")] = None,
     name: Annotated[str | None, Field(description="Item name")] = None,
     equip: Annotated[bool, Field(description="Also equip it (returns statChanges)")] = False,
     slot: Annotated[str | None, Field(description="Slot when equipping; auto-picked if omitted")] = None,
 ) -> str:
-    """Write a rare that could exist from mod requests: each takes a real tier on the base within the item level, the
-    3 prefix / 3 suffix limits (2/2 on jewels), one mod per group, one essence mod and the bench-craft limit (adds
+    """Write a rare (or magic item) that could exist from mod requests: each takes a real tier on the base within the
+    item level, the 3 prefix / 3 suffix limits (2/2 on jewels, 1/1 magic), one mod per group, one essence mod and the bench-craft limit (adds
     'Can have up to 3 Crafted Modifiers' for a second craft). Returns the item text, each pick with its group, tier and
     alternatives, and the requests that did not fit with the reason; edit the text and pass it to equip_item if needed."""
     return await run_text(
         "items_craft_rare", base=base, mods=mods, itemLevel=item_level, influences=influences, roll=roll, tier=tier,
-        quality=quality, name=name, equip=equip or None, slot=slot,
+        rarity=rarity, quality=quality, name=name, equip=equip or None, slot=slot,
     )
 
 

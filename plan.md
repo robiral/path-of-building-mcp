@@ -383,6 +383,10 @@ See §8 for audit findings and fixes.
   'consider' = negative chaos resistance, empty flask and allocated jewel slots, and the count of build lines PoB does
   not calculate; 'finished' when nothing needs fixing. The workflow, prompt and instructions end with it.
   Mutants 17/17; Windows and Linux 385 passed, 2 skipped; E2E OK.
+- 2026-12-13: magic items in craft_rare (rare.lua). rarity="magic" writes one prefix and one suffix with one bench
+  craft (no multimod) and is the only choice for flasks and tinctures, which get Quality 20; rank_item_mods ranks a
+  blank flask as magic and reports the item's limits; build_audit's flask hint uses it. README lists build_audit,
+  craftCheck, craft_rare and rank_item_mods. Mutants 10/10; Windows and Linux 386 passed, 2 skipped; E2E OK.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

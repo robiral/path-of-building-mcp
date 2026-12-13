@@ -61,7 +61,7 @@ local function gear(add)
 	end
 	if empty[1] then
 		add("consider", "items", table.concat(empty, ", ") .. (empty[2] and " are" or " is") .. " empty",
-			"equip_item with a magic flask, e.g. 'Rarity: Magic\\nQuicksilver Flask of Adrenaline'")
+			"craft_rare(base='Quicksilver Flask', mods=[...], rarity='magic', equip=true) or equip_unique")
 	end
 	local tab, spec = U.build().itemsTab, U.build().spec
 	for _, slot in ipairs(tab.orderedSlots) do
