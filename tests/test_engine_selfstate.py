@@ -159,3 +159,18 @@ def test_lingering_blades_count_once_animate_weapon_can_animate_them(engine):
     found = estimates(engine, "Blade")
     assert found[bows]["config"] == expected
     assert found["Each Projectile fired remains in the ground as a Lingering Blade"]["config"] == expected
+
+
+def test_socketed_curse_auras_also_curse_you(engine):
+    aura_line = "Curse Auras from Socketed Skills also affect you"
+    rotblood = "Rarity: Unique\nRotblood Promise\nUnset Ring\nSockets: B\n"
+    engine.call("build_new", className="Templar", level=90)
+    engine.call("items_equip", text=rotblood + aura_line, slot="Ring 1")
+    engine.call("skills_add_group", gems=["Fireball"], setMain=True)
+    engine.call("skills_add_group", gems=["Despair"], slot="Ring 1")
+    found = estimates(engine, "Curse Auras")[aura_line]
+    assert "config" not in found and "no curse aura" in found["how"]
+    engine.call("items_equip", slot="Ring 1",
+                text=rotblood + "Socketed Gems are Supported by Level 20 Blasphemy Support\n" + aura_line)
+    found = estimates(engine, "Curse Auras")[aura_line]
+    assert found["config"] == {"playerCursedWithDespair": 20} and found["values"]["hexesOnYou"] == ["Despair"]

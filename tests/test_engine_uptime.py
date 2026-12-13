@@ -88,3 +88,51 @@ def test_tincture_effects_linger_for_the_configured_mana_burn(engine):
     assert estimate(engine, line)["values"]["lingerSeconds"] == 2.5
     engine.call("config_set", values={"multiplierManaBurnStacks": 20})
     assert estimate(engine, line)["values"]["lingerSeconds"] == 6
+
+
+PHANTASM = "20% chance to Summon a Phantasm when Supported Skills, or Non-Phantasm Minions"
+
+
+def capped_poisson_mean(mean, cap):
+    p = [math.exp(-mean) * mean ** k / math.factorial(k) for k in range(cap)]
+    return sum(k * pk for k, pk in enumerate(p)) + cap * (1 - sum(p))
+
+
+def test_phantasms_alive_from_minion_hits_on_a_rare_or_unique_enemy(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=["Raise Zombie", "Summon Phantasm"], setMain=True)
+    found = estimate(engine, PHANTASM)
+    assert found["values"]["maximumPhantasms"] == 10 and found["values"]["averagePhantasms"] > 9.9
+    assert "customMod" not in found
+    others = engine.call("data_coverage", scope="build", query="Summon a Phantasm", limit=20)["findings"]
+    assert all("estimate" not in f["model"] for f in others if f["line"] != PHANTASM)
+    engine.call("config_custom_mods", text="Minions have 95% reduced Attack Speed")
+    rate = lua_exec(engine, "local o = POBMCP.util.output(); "
+                            "return o.Minion.Speed * o.Minion.HitChance / 100 * o.ActiveMinionLimit")
+    found = estimate(engine, PHANTASM)
+    average = capped_poisson_mean(rate * 0.2 * 15, 10)
+    assert found["values"]["summonedPerDuration"] == pytest.approx(rate * 3, abs=0.01)
+    assert found["values"]["averagePhantasms"] == pytest.approx(average, abs=0.01) and 0.5 < average % 1
+    assert found["customMod"] == f"Maximum number of Summoned Phantasms is {math.floor(average + 0.5)}"
+    engine.call("config_set", values={"enemyBlockChance": 50})
+    blocked = lua_exec(engine, "local o = POBMCP.util.output(); return o.Minion.HitChance")
+    assert blocked < 100
+    found = estimate(engine, PHANTASM)
+    assert found["values"]["summonedPerDuration"] == pytest.approx(rate * blocked / 100 * 3, abs=0.01)
+    engine.call("skills_set_main", group=1, minion="SummonedPhantasm")
+    assert "select the supported skill's own minion" in estimate(engine, PHANTASM)["how"]
+
+
+def test_phantasms_from_a_spell_set_pobs_phantasm_count(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=["Fireball", "Summon Phantasm"], setMain=True)
+    hits = lua_exec(engine, "return POBMCP.util.hitsPerSecond(POBMCP.util.output())")
+    found = estimate(engine, PHANTASM)
+    count = math.floor(capped_poisson_mean(hits * 3, 10) + 0.5)
+    assert found["values"]["hitsPerSecond"] == pytest.approx(hits, abs=0.01) and 0 < count < 10
+    assert found["customMod"] == f"Maximum number of Summoned Phantasms is {count}"
+    engine.call("config_custom_mods", text=found["customMod"])
+    assert engine.call("calc_stats", stats=["ActivePhantasmLimit"])["values"]["ActivePhantasmLimit"] == count
+    engine.call("config_custom_mods", mode="clear")
+    engine.call("config_custom_mods", text="100% less Cast Speed")
+    assert "no hit rate" in estimate(engine, PHANTASM)["how"]

@@ -18,7 +18,7 @@ local MIN_COVERAGE = 0.6
 
 local function stem(word)
 	for _, suffix in ipairs(SUFFIXES) do
-		if #word - #suffix >= 4 and word:sub(-#suffix) == suffix then
+		if #word - #suffix >= 4 and word:sub(-#suffix) == suffix and not (suffix == "s" and word:sub(-2) == "ss") then
 			word = word:sub(1, -#suffix - 1)
 			break
 		end
@@ -28,13 +28,33 @@ end
 
 local function stems(text)
 	local out = {}
-	local spaced = tostring(text or ""):gsub("(%l)(%u)", "%1 %2")
+	-- WHY: Mana Burn is its own debuff, not Burning, so its two words stay one stem.
+	local spaced = tostring(text or ""):gsub("[Mm]ana [Bb]urn", "Manaburn"):gsub("(%l)(%u)", "%1 %2")
 	for word in spaced:lower():gmatch("%a+") do
 		if #word >= 3 and not STOP[word] then
 			out[stem(word)] = true
 		end
 	end
 	return out
+end
+
+-- WHY: these words only qualify an option's mechanic (when, how many, how it is set), so a line naming the mechanic
+-- need not repeat them.
+local QUALIFIERS = stems("recently maximum last seconds past stacks active always override mode affecting")
+
+local SELF_PHRASES = { " on you[%s%p]", " to you[%s%p]", " from you[%s%p]", " affect you[%s%p]", " against you[%s%p]" }
+
+local function aboutYouOnly(line)
+	local padded = " " .. line:lower() .. " "
+	if padded:find("enem") or padded:find("monster") or padded:find("target") then
+		return false
+	end
+	for _, phrase in ipairs(SELF_PHRASES) do
+		if padded:find(phrase) then
+			return true
+		end
+	end
+	return false
 end
 
 local function countStems(df, text)
@@ -78,7 +98,7 @@ local function optionIndex()
 			local skill = data.ifSkill and table.concat(skills, ", ")
 			local own = stems(U.clean(data.label))
 			local label = U.clean(data.label) .. (skill and (" (" .. skill .. ")") or "")
-			local entry = { var = var, label = label, stems = stems(label), aboutEnemy = var:find("^enemy") ~= nil,
+			local entry = { var = var, label = label, stems = stems(label), own = own, aboutEnemy = var:find("^enemy") ~= nil,
 				enemySkill = U.clean(data.label):find("^Enemy Skill") ~= nil }
 			if skill then
 				entry.skills, entry.skillOnly, entry.shared = {}, {}, {}
@@ -130,14 +150,26 @@ local function namesSkill(skills, wanted)
 	return false
 end
 
+local function namesMechanic(option, own, wanted)
+	for s in pairs(option.own) do
+		if not (QUALIFIERS[s] or own[s] or option.shared and option.shared[s] and wanted[s]) then
+			return false
+		end
+	end
+	return true
+end
+
 -- INVARIANT: an option tied to skills needs one of them named in full, or a skill word its own label repeats (the other
--- skills do not count against it); an enemy option needs the line to be about enemies (and an enemy-skill option about
--- their hits on you); and the option's most distinctive word must be one of the matched ones. Otherwise one shared word
--- decides the match.
-local function scoreOption(option, wanted, weight, line)
+-- skills do not count against it); the line itself names every word of the option's label but qualifiers (the gem name
+-- may supply the skill's words); an enemy option needs the line to be about enemies (and an enemy-skill option about
+-- their hits on you), and a line only about you rules out options about the enemy; and the option's most distinctive
+-- word must be one of the matched ones. Otherwise one shared word decides the match.
+local function scoreOption(option, wanted, weight, line, own)
 	if option.skills and not namesSkill(option.skills, wanted) and not anyWanted(option.shared, wanted)
+		or not namesMechanic(option, own, wanted)
 		or option.aboutEnemy and not line:find("[Ee]nem")
-		or option.enemySkill and not line:find("[Yy]ou") then
+		or option.enemySkill and not line:find("[Yy]ou")
+		or option.label:find("[Ee]nem") and aboutYouOnly(line) then
 		return nil
 	end
 	local total, matched, best, bestLabel, missing = 0, 0, 0, 0, 0
@@ -163,11 +195,12 @@ end
 --- the line.
 function U.configMatches(line, context)
 	local index = optionIndex()
+	local own = stems(line)
 	local wanted = stems(line .. " " .. (context or ""))
 	local enemyLine = line:find("[Ee]nem") ~= nil
 	local scored = {}
 	for _, option in ipairs(index.list) do
-		local score = scoreOption(option, wanted, index.weight, line)
+		local score = scoreOption(option, wanted, index.weight, line, own)
 		if score and (option.label:find("[Ee]nemy") ~= nil) == enemyLine then
 			score = score * 1.05
 		end

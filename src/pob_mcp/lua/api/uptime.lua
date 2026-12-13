@@ -1,6 +1,7 @@
 -- Uptime of buffs that hits grant for a base duration (Cruelty from the skill's own hits, Feeding Frenzy from its
--- minions' hits) from PoB's hit rates, and the Configuration values that stand in for it; Corrupting Fever refreshed by
--- the life the main skill spends, and tincture effects lingering for the Mana Burn set in Configuration.
+-- minions' hits) from PoB's hit rates, and the Configuration values that stand in for it; the phantasms Summon Phantasm
+-- keeps up from hits on a rare or unique enemy; Corrupting Fever refreshed by the life the main skill spends, and
+-- tincture effects lingering for the Mana Burn set in Configuration.
 local U = POBMCP.util
 local M = {}
 
@@ -58,6 +59,64 @@ local function feedingFrenzy(out, base)
 			.. "turns it on from 90% uptime" }
 end
 
+-- poedb: "Phantasms last 15 seconds" (Summon Phantasm Support).
+local PHANTASM_SECONDS = 15
+
+local function cappedPoissonMean(mean, cap)
+	local p, below, expected = math.exp(-mean), 0, 0
+	for k = 0, cap - 1 do
+		expected = expected + k * p
+		below = below + p
+		p = p * mean / (k + 1)
+	end
+	return expected + cap * (1 - below)
+end
+
+local function constantStat(stat)
+	for _, effect in ipairs(U.env().player.mainSkill.effectList) do
+		for _, pair in ipairs(effect.grantedEffect.constantStats or {}) do
+			if pair[1] == stat then
+				return pair[2]
+			end
+		end
+	end
+end
+
+-- WHY: PoB shows only the first half of the gem's two summon lines, which reads the same for kills and for hits on rare
+-- or unique enemies; the hit line is the one carrying the gem's constant hit chance.
+local function phantasms(out, chance)
+	if chance ~= constantStat("chance_to_summon_support_ghost_on_hitting_rare_or_unique_%") then
+		return nil
+	end
+	local skill = U.env().player.mainSkill
+	local minion = skill.minion
+	local ownMinion = minion and minion.type ~= "SummonedPhantasm"
+	if not ownMinion and #(skill.minionList or {}) > 1 then
+		return { how = "select the supported skill's own minion (set_main_skill minion=...) for its hit rate" }
+	end
+	local own = skill.skillFlags.hit and U.hitsPerSecond(out) or 0
+	local minions = ownMinion and out.Minion
+		and (out.Minion.Speed or 0) * (out.Minion.HitChance or 100) / 100 * (out.ActiveMinionLimit or 1) or 0
+	local cap = out.ActivePhantasmLimit or 0
+	if own + minions <= 0 then
+		return { how = "PoB gives the supported skill and its minions no hit rate, so the phantasm count is unknown" }
+	end
+	local summoned = (own + minions) * chance / 100 * PHANTASM_SECONDS
+	local average = cappedPoissonMean(summoned, cap)
+	local result = { values = { hitsPerSecond = round(own + minions), phantasmSeconds = PHANTASM_SECONDS,
+			summonedPerDuration = round(summoned), maximumPhantasms = cap, averagePhantasms = round(average) },
+		how = "against one rare or unique enemy each hit of the skill or its minions summons a phantasm with this chance, "
+			.. "and a phantasm lasts phantasmSeconds (duration modifiers that reach it in game would raise the count), so "
+			.. "the phantasms alive are a Poisson count with mean summonedPerDuration capped at the maximum, assuming new "
+			.. "ones replace the oldest; PoB counts the maximum" }
+	local count = math.floor(average + 0.5)
+	if count < cap then
+		result.customMod = string.format("Maximum number of Summoned Phantasms is %d", count)
+		result.how = result.how .. ", so the custom mod sets PoB's count to the rounded average"
+	end
+	return result
+end
+
 local function corruptingFever(out, life)
 	local fever
 	for _, skill in ipairs(U.env().player.activeSkillList) do
@@ -89,6 +148,7 @@ U.addGapEstimates({
 	{ "^Cruelty has a Base Duration of ([%d%.]+) seconds$", true, cruelty },
 	{ "^Feeding Frenzy base Duration is ([%d%.]+) seconds$", true, feedingFrenzy },
 	{ "^Buff Duration is refreshed after you spend a total of (%d+) Life$", false, corruptingFever },
+	{ "^(%d+)%% chance to Summon a Phantasm when Supported Skills, or Non%-Phantasm Minions$", true, phantasms },
 	{ "^Tincture Effects Linger on you for ([%d%.]+) seconds per Mana Burn on you when the Tincture was deactivated, up "
 		.. "to a maximum of ([%d%.]+) seconds$", false, tincture },
 })

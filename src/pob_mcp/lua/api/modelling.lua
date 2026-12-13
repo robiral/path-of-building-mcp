@@ -46,11 +46,25 @@ local REWRITES = {
 	{ "^Ignore Stuns while Casting$", "100%% chance to Avoid being Stunned while Casting" },
 	{ " with this Weapon$", "" },
 	{ "^Take (%d+)%% less Damage over Time if .+$", "%1%% less Damage over Time taken" },
+	{ "^Adds (%d+) to (%d+) (%a+) Damage to Retaliation Skills$", "Retaliation Skills deal %1 to %2 Added %3 Damage" },
 }
+
+local function aliveRamp(verb)
+	return function(perSecond, most)
+		return string.format("Minions %s %d%% increased Damage", verb, most),
+			string.format("%d%% per second alive reaches the %d%% maximum after %g seconds; PoB has no time-alive count, so "
+				.. "this is the value for minions alive that long (persistent minions soon after you summon them); minions "
+				.. "that cannot be damaged do not get it", perSecond, most, most / perSecond)
+	end
+end
 
 -- Lines whose effect needs arithmetic before PoB can carry it: a pattern and a function of its captures returning the
 -- custom mod and how it was derived.
 local FORMULAS = {
+	{ "^Damageable Minions deal (%d+)%% increased Damage for each second they have been alive, up to a maximum of "
+		.. "(%d+)%%$", aliveRamp("deal") },
+	{ "^Damageable Minions take (%d+)%% increased Damage for each second they have been alive, up to a maximum of "
+		.. "(%d+)%%$", aliveRamp("take") },
 	{ "^(%d+)%% increased Effect of Cruelty", function(inc)
 		local cruelty = 40 * (1 + inc / 100)
 		local more = ((100 + cruelty) / 140 - 1) * 100

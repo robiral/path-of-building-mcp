@@ -425,6 +425,18 @@ See §8 for audit findings and fixes.
   main skill's LifePerSecondCost, tincture linger from Mana Burn stacks. The Shackles line is dropped by PoB's
   unique data but kept from imported item text. Reason-only lines 344 -> 324 unique.
   Mutants 49/49 (redundant checks removed); Windows and Linux 415 passed, 2 skipped; E2E OK.
+- 2026-12-13: config matcher precision, phantasms and curse auras (matcher.lua, reasons.lua, modelling.lua, events.lua,
+  selfstate.lua, uptime.lua; tests/test_engine_matcher.py, test_engine_selfstate.py, test_engine_uptime.py). The
+  matcher had counted lines as modelled by options sharing one word ('Have you used a Skill Recently?' for Spectral
+  Totems, Burning for Mana Burn, enemy options for lines only about you): an option now needs every word of its label
+  in the line itself (qualifiers such as recently/maximum excepted, skill words from the gem name allowed), enemy
+  options are refused for lines only about you, 'ss' words keep their s, Mana Burn is one stem. Those lines now show
+  their reason category. New models: Summon Phantasm's phantasms alive as a Poisson count capped at PoB's maximum
+  from the skill's or its minions' hits (custom mod sets PoB's count to the rounded average), curse auras from
+  socketed skills on you (Blasphemy-supported hexes -> playerCursedWith<Hex>), Damageable Minions deal/take ramps at
+  their maximum with the seconds to reach it, Retaliation added damage rewritten to PoB's wording, Lucky enemy
+  lightning hits. Reason-only lines 324 -> 387 unique: the rise is the removed false matches, not lost models.
+  Mutants 37/37 (5 survivors killed by new checks); Windows and Linux 421 passed, 2 skipped; E2E OK.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

@@ -190,6 +190,7 @@ U.addGapEstimates({
 	{ "^Damage of Enemies Hitting you is Unlucky", false, enemyLuck(-1, ENEMY_DAMAGE_TYPES), static = true },
 	{ "^Physical Damage of Enemies Hitting you is Unlucky", false, enemyLuck(-1, { "Physical" }), static = true },
 	{ "^Damage of Hits against you is Lucky$", false, enemyLuck(1, ENEMY_DAMAGE_TYPES), static = true },
+	{ "^Lightning Damage of Enemies Hitting you is Lucky$", false, enemyLuck(1, { "Lightning" }), static = true },
 	{ "^Reflects (%d+) (%a+) Damage to [%a ]*Attackers", false, function(_, amount, damageType)
 		return reflected(nil, amount, amount, damageType)
 	end, static = true },

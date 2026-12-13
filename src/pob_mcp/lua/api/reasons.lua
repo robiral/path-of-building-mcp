@@ -10,6 +10,14 @@ local OUTSIDE = {
 		{ "[Ee]xperience", "Footprints$", "Character Size", "^Glows", "[Ff]ish", "Rarity of Items", "Quantity of Items", "Shrine",
 			"Dropped", "drop an additional", "^Found %a+ Items", "Monster Category", "increased Stealth", "Runesmith", "Enchanted by",
 			"Uncorrupted Support Gems", "Worm Bait$", " Lure$", "^Light Radius" } },
+	{ "not simulated", "PoB puts hexes on you only from Configuration (its 'Cursed with' options), so a line deciding which "
+		.. "hexes are on you changes none of its numbers until you set them (in scope 'build', model.estimate gives those "
+		.. "config values from the build's curse skills)",
+		{ "^Hex Reflection$", "^Curse Auras from Socketed Skills also affect you$",
+			"^Hexes applied by Socketed Curse Skills are Reflected back to you$" } },
+	{ "not simulated", "PoB has no Spectral Totem state (a totem that survives being killed for a few seconds); it "
+		.. "calculates each totem as alive, so lines about Spectral Totems change none of its numbers",
+		{ "Spectral Totem" } },
 	{ "not simulated", "PoB does not calculate reflected damage, so this line changes none of its numbers (in scope "
 		.. "'build', model.estimate gives the reflect map mods' damage per hit with the share prevented, and flat "
 		.. "reflect per hit)",
@@ -20,12 +28,13 @@ local OUTSIDE = {
 	{ "not simulated", "PoB takes the enemy's hit from Configuration as a fixed value and does not roll enemy damage, so the "
 		.. "luck of enemy damage changes none of its numbers (model.estimate gives the average multiplier from PoB's "
 		.. "monster damage spread and, in scope 'build', the enemy hit damage config scaled by it)",
-		{ "Hitting you is Unlucky", "Hits against you is Lucky" } },
+		{ "Hitting you is Unlucky", "Hits against you is Lucky", "Hitting you is Lucky$" } },
 	{ "not simulated", "changes minion behaviour or corpse availability, which PoB does not simulate; it calculates each minion's "
 		.. "and skill's values as if it is always in use",
 		{ "are Aggressive$", "do not require a [Cc]orpse", "does not require a [Cc]orpse", "count as corpses",
 			"do not travel between Areas", "cannot be Damaged$", "cannot be Re%-armed", "Effects do not Queue", "randomly chosen",
-			"are Defensive$", "Movement Speed is Capped", "^Doubles have .- Movement Speed", "^Illusion moves at" } },
+			"are Defensive$", "Movement Speed is Capped", "^Doubles have .- Movement Speed", "^Illusion moves at",
+			"^Summoned Raging Spirits take %d+%% of their Maximum Life per second" } },
 	{ "not simulated", "changes enemies, allies, shells or ailments on you over time (enemy regeneration, spawned "
 		.. "enemies, Somatic Shell's shells, allies' action speed, Desecrated Ground, ailment stacking), which PoB "
 		.. "does not simulate; it models you, your minions and one enemy set in Configuration",
@@ -66,13 +75,19 @@ local OUTSIDE = {
 			"Hex Transfer range", "points on each side", "in a smaller Area", "^Pulse has", "have Chained", "be able to Chain",
 			"Projectile Speed per second", "Split into", "[Aa]ttachment [Rr]ange", "Chain on impacting", "charge distance",
 			"Placement range", "Orb Movement Speed", "[Ss]trikes? %+?%d+ targets?", "changes? direction %d+ times",
-			"maximum Direct Flight", "also affect areas in front of", "cascade up to %d+ times", "^Rotates %+?%d+ times?" } },
+			"maximum Direct Flight", "also affect areas in front of", "cascade up to %d+ times", "^Rotates %+?%d+ times?",
+			"travel distance$", "further away$", "cannot target additional Enemies", "additional enemies near the target",
+			"always target", "thrown randomly around", "already having Split", "^Central wave has",
+			"Area of Effect cannot be modified", "to length per", "chance for an additional$", "are Crab Totems$",
+			"target the previous location" } },
 	{ "not simulated", "changes the timing of a buff, debuff or skill use (instant use, base duration, lingering, expiry) "
 		.. "that PoB treats as up while it is enabled; it calculates the effect while active, so this matters only if the "
 		.. "build cannot keep it up",
 		{ "is Instant$", "Linger for %d", "[Bb]ase [Dd]uration is", "has a Base Duration of", "expiry rate cannot be modified",
 			"Storms dissipate", "Effects cannot be removed", "Mine Detonation Time", "Buff Duration is refreshed after",
-			"at a time until all fired", "^Can queue up to", "chance for Lightning to Strike the Marker" } },
+			"at a time until all fired", "^Can queue up to", "chance for Lightning to Strike the Marker",
+			"Duration of Curses on you", "^Mine lasts [%d%.]+ seconds$", "^Phantasms last [%d%.]+ seconds$",
+			"have a Base Duration of", "become Usable for" } },
 	{ "build-up", "changes how fast Valour, Fortification, Intensity, Warcry Power or charges build up or drain; PoB takes "
 		.. "these counts from Configuration (Banner Valour, # of Fortification Stacks, # of Intensity, Warcry Power, charge "
 		.. "counts) or uses the maximum, so set the count the build sustains instead",
@@ -88,7 +103,10 @@ local OUTSIDE = {
 			"Fortification lost", " on [Uu]se$", "when Used$", "when you are Hit", "when you Stun", "after Spending",
 			"when you spend", "^Gain a %a+ Charge every", "to place a Banner", "chance to Summon a Phantasm", "[Ww]hen a Minion",
 			"^Buff is removed", "is removed when", "remove a Hex after", "inflict Malignant Madness", "in sequence$",
-			"every third time", "^Explosion deals", "Removed life is Regenerated", "when your Totems die" } },
+			"every third time", "^Explosion deals", "Removed life is Regenerated", "when your Totems die", "on Death$",
+			"on Rampage$", "damaging Retaliation skill to$", "life removed this way$", "when used$",
+			"only Attack when you fire", "Touched by Tormented Spirits", "become Usable every",
+			"^Every %a+ Retaliation Skill you use", "used by Spectral Totems" } },
 	{ "limit", "sets how many instances (minions, projectiles, corpses, charges, stages) can exist; PoB calculates one instance "
 		.. "and only the counts it models (Calcs tab, Configuration counts), so scale by the count yourself or set that count "
 		.. "(a gem's count multiplies it in full_dps; model.estimate adds minions, overlapping instances and targets up, "
@@ -103,7 +121,9 @@ local OUTSIDE = {
 			"detonate an additional corpse", "always fire at least %d", "^Modifiers to number of Projectiles",
 			"Projectile fired remains", "Can only be Hit once every", "to Summon Skeleton Cooldown", "an additional Brand",
 			"^Maximum [%a ]+ is equal to", "^%d+ maximum Beam Target$", "[Aa]nimates? up to %d+", "Animate create an additional",
-			"^Hits up to %d+ Enemies", "Attack %d+ times before", "Offering of each type" } },
+			"^Hits up to %d+ Enemies", "Attack %d+ times before", "Offering of each type", "^Maximum %(%d",
+			"Curse can be applied to you", "to maximum Steel Shards", "from up to %d+ Frostbolt Projectiles",
+			"Cooldown Use per Statue Summoned", "chance to summon an extra Minion" } },
 	{ "restriction", "limits (or lifts a limit on) which items, gems, skills or minions the build can use; it changes no stat "
 		.. "of the build as it stands, and PoB does not enforce it (in scope 'build', model.estimate checks the minion, "
 		.. "herald, flask, Chaos Inoculation and Bane level rules against the build and names what breaks them, and caps "
@@ -113,7 +133,9 @@ local OUTSIDE = {
 			"^Cannot gain %a+ %a+ while", "^You cannot have ", "Quality has no effect", "^Maximum Quality is",
 			"^Has not Consumed", "Flasks cannot be Used", "is Disabled$",
 			"are Disabled while", "cannot apply Auras on you unless", "Insufficient Mana doesn't prevent",
-			"Jewels Socketed in your Passive Skill Tree have no effect", "Skills cannot choose %a+$", "^You can only Socket" } },
+			"Jewels Socketed in your Passive Skill Tree have no effect", "Skills cannot choose %a+$", "^You can only Socket",
+			"^Can consume Charges from", "cannot Exert", "^You cannot use this Skill yourself", "Skills cannot be used with",
+			"can only be used with" } },
 	{ "PoB gap", "PoB counts one hit per cast or attack for this skill and never reads this interval; hits per second on "
 		.. "one target are 1/interval times the share of impacts that reach it, so multiply PoB's average hit (AverageHit) "
 		.. "by that rate instead of using its cast-rate DPS",

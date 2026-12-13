@@ -1,7 +1,7 @@
--- Lines that decide a Configuration condition on you: hexes from socketed curses reflected to you or hexes reflected
--- away, Blind reflected to you, ailments removed when you use a flask or warcry, ground and banner effects that linger
--- after you leave them, Energy Shield Recharge that damage does not stop, the damage Vaal Molten Shell reflects, and
--- Lingering Blades that Animate Weapon animates.
+-- Lines that decide a Configuration condition on you: hexes from socketed curses or curse auras that also affect you or
+-- hexes reflected away, Blind reflected to you, ailments removed when you use a flask or warcry, ground and banner
+-- effects that linger after you leave them, Energy Shield Recharge that damage does not stop, the damage Vaal Molten
+-- Shell reflects, and Lingering Blades that Animate Weapon animates.
 local U = POBMCP.util
 local M = {}
 
@@ -9,6 +9,7 @@ local AILMENTS = { "conditionIgnited", "conditionScorched", "conditionChilled", 
 	"conditionShocked", "conditionSapped", "conditionBleeding", "conditionPoisoned" }
 local DAMAGING = { "conditionIgnited", "conditionBleeding", "conditionPoisoned" }
 local HEX_LINE = "Hexes applied by Socketed Curse Skills are Reflected back to you"
+local AURA_LINE = "Curse Auras from Socketed Skills also affect you"
 local BLADE_SOURCES = { ["Bladefall"] = true, ["Bladefall of Trarthus"] = true,
 	["Ethereal Knives of Lingering Blades"] = true }
 
@@ -49,28 +50,32 @@ local function slotsWith(line)
 	return slots
 end
 
-local function socketedHexes()
-	local slots, config, hexes, noOption = slotsWith(HEX_LINE), {}, {}, {}
-	for _, skill in ipairs(skills()) do
-		local group = skill.socketGroup
-		if skill.skillTypes[SkillType.Hex] and group and slots[group.slot] then
-			local name = skill.activeEffect.grantedEffect.name:gsub("^Vaal ", "")
-			local var = "playerCursedWith" .. name:gsub("[^%a]", "")
-			if U.configIndex()[var] then
-				config[var] = math.max(config[var] or 0, skill.activeEffect.level)
-				hexes[#hexes + 1] = name
-			else
-				noOption[#noOption + 1] = name
+local function socketedHexes(line, auras, what)
+	return function()
+		local slots, config, hexes, noOption = slotsWith(line), {}, {}, {}
+		for _, skill in ipairs(skills()) do
+			local group = skill.socketGroup
+			if skill.skillTypes[SkillType.Hex] and (skill.skillTypes[SkillType.Aura] or not auras) and group
+				and slots[group.slot] then
+				local name = skill.activeEffect.grantedEffect.name:gsub("^Vaal ", "")
+				local var = "playerCursedWith" .. name:gsub("[^%a]", "")
+				if U.configIndex()[var] then
+					config[var] = math.max(config[var] or 0, skill.activeEffect.level)
+					hexes[#hexes + 1] = name
+				else
+					noOption[#noOption + 1] = name
+				end
 			end
 		end
+		if not next(config) then
+			return { values = { hexesOnYou = hexes, noOption = noOption },
+				how = "no " .. what .. " PoB can put on you is socketed in this item; socket one (add_skill_group with its "
+					.. "slot)" }
+		end
+		return { config = config, values = { hexesOnYou = hexes, noOption = noOption },
+			how = "each " .. what .. " socketed in the item is also on you at the skill's level: apply config (set_config) "
+				.. "so PoB curses you with it" }
 	end
-	if not next(config) then
-		return { values = { hexesOnYou = hexes, noOption = noOption },
-			how = "no hex skill PoB can put on you is socketed in this item; socket one (add_skill_group with its slot)" }
-	end
-	return { config = config, values = { hexesOnYou = hexes, noOption = noOption },
-		how = "each hex the item's socketed curse skills apply is also on you at the skill's level: apply config "
-			.. "(set_config) so PoB curses you with it" }
 end
 
 local function hexReflection()
@@ -178,7 +183,8 @@ end
 local ANIMATE = "add Animate Weapon (add_skill_group) to animate the Lingering Blades; PoB then calculates them"
 
 U.addGapEstimates({
-	{ "^" .. HEX_LINE .. "$", false, socketedHexes },
+	{ "^" .. HEX_LINE .. "$", false, socketedHexes(HEX_LINE, false, "hex skill") },
+	{ "^" .. AURA_LINE .. "$", false, socketedHexes(AURA_LINE, true, "curse aura (a hex Blasphemy supports)") },
 	{ "^Hex Reflection$", false, hexReflection },
 	{ "^Blind you inflict is Reflected to you$", false, blindBack },
 	{ "^Removes Ailments when you use a Flask$", false, removes(AILMENTS, "flask use") },
