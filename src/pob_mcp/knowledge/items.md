@@ -1,0 +1,75 @@
+# Items: text format accepted by equip_item, slots, and crafting data
+
+`equip_item` takes the same text as Path of Building's "Create custom" box or an in-game Ctrl+C copy.
+
+## Minimal rare
+```
+Rarity: Rare
+Storm Shell
+Vaal Regalia
+Item Level: 86
+Quality: 20
+Sockets: B-B-B-B-B-B
+Implicits: 0
++102 to maximum Energy Shield
++95 to maximum Life
++46% to Lightning Resistance
++44% to Cold Resistance
+{crafted}+30 to Intelligence
+```
+Rules:
+1. Line 1 `Rarity: Normal|Magic|Rare|Unique|Relic`; then the item name; then the exact base type
+   (`search_bases`). Magic/normal items may use a single line containing the base.
+2. Optional headers: `Item Level: N`, `Quality: N`, `Sockets: R-G-B B` (`-` links, space breaks the group),
+   `LevelReq: N`, influence lines (`Shaper Item`, `Elder Item`, `Crusader Item`, `Redeemer Item`,
+   `Hunter Item`, `Warlord Item`, `Searing Exarch Item`, `Eater of Worlds Item`), `Corrupted`, `Mirrored`,
+   `Fractured Item`, `Synthesised Item`.
+3. `Implicits: N` followed by exactly N implicit lines, then explicit lines. Omitting it means 0 implicits
+   unless the base has a fixed implicit PoB adds automatically.
+4. Line prefixes: `{crafted}` bench mod, `{fractured}`, `{enchant}` (lab/anoint), `{scourge}`, `{crucible}`,
+   `{exarch}`/`{eater}` eldritch implicits, `{custom}` free-form, `{range:0.5}` roll position within a
+   `(min-max)` range (0 = min, 1 = max), `{tags:...}` informational.
+5. Ranges: write `+(80-89) to maximum Life` with `{range:1}` for a max roll, or simply write the rolled number.
+6. In-game copy format (with `--------` separators, "Requirements:", "Item Level:") is also parsed.
+
+## Uniques
+`equip_unique(name, variant, extra_mods)`; `search_uniques(detail=true)` shows variants and full text.
+Ranges default to the middle of each roll unless you supply text. Corruptions/anoints go in `extra_mods`,
+e.g. `Allocates Whispers of Doom` (anoint) or `{enchant}...`.
+
+## Jewels
+- Regular jewels: `Rarity: Rare`, name, `Cobalt Jewel` / `Crimson Jewel` / `Viridian Jewel` / `Prismatic Jewel`.
+  Abyss jewels need an abyssal socket (on belts/abyss items) or a tree socket.
+- Equip into a tree socket by giving `slot` as the socket node id or name (allocate the socket first:
+  `search_passives(node_type="socket")`). Radius jewels (Thread of Hope, Timeless jewels) affect nodes around it.
+- Cluster jewels: base `Large Cluster Jewel` etc. with lines `Adds 8 Passive Skills`,
+  `2 Added Passive Skills are Jewel Sockets`, `Added Small Passive Skills grant: 12% increased Fire Damage`,
+  `1 Added Passive Skill is <Notable>`. Socket into an outer jewel socket; PoB builds the subgraph, then
+  allocate the generated nodes by name.
+- Timeless jewels: `Glorious Vanity`, `Lethal Pride`, etc. with the seed/conqueror line from the item;
+  PoB transforms nodes in radius.
+
+## Flasks and tinctures
+Slots `Flask 1`..`Flask 5`. Use `set_flask_active` to decide whether their effects count (PoB's
+"use flask" checkboxes). Utility flask suffixes/prefixes come from `search_mods(base="Quicksilver Flask")`.
+
+## Slots
+`Weapon 1`, `Weapon 2` (offhand/shield/quiver), `Weapon 1 Swap`, `Weapon 2 Swap`, `Helmet`, `Body Armour`,
+`Gloves`, `Boots`, `Amulet`, `Ring 1`, `Ring 2`, `Ring 3` (some trees), `Belt`, flasks, tree jewel sockets,
+abyssal sockets on items. `list_items(include_empty=true)` shows what exists.
+
+## Realistic crafting
+- `search_mods(base, source="natural")` lists prefixes/suffixes that can roll on the base, with `level`
+  (minimum item level) and `weight` (0 = impossible). Rares have at most 3 prefixes and 3 suffixes,
+  only one mod per `group`.
+- `source="crafted"` = crafting bench options (count toward the affix limit, one bench craft unless
+  "can have multiple crafted modifiers"); `source="essence"` = guaranteed essence mods; `source="veiled"`
+  = Betrayal unveils. Influences unlock influenced mods: pass `influences=["Shaper"]`.
+- `search_enchantments(slot="Helmet")` lists lab enchants; `search_anoints` lists amulet anoints.
+- Lines that PoB cannot parse show `[NOT SUPPORTED BY POB]` and do nothing in calculations, even when only part
+  of the line is unrecognised; `parse_mod` shows exactly how a line is interpreted and
+  `unsupported_mechanics(query="<unique>")` lists a unique's ignored lines before you equip it.
+
+## Comparing
+`compare_items(candidates=[{text}, {unique}], slot=...)` evaluates each candidate in place of the equipped
+item with PoB's calculator, without changing the build, and reports stat changes.

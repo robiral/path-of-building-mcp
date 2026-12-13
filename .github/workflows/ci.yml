@@ -1,0 +1,57 @@
+name: Repo Hygiene & Quality Gate
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main", "staging"]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rehab-gate:
+    runs-on: ${{ fromJSON(vars.CI_LINUX_RUNNER || '"ubuntu-slim"') }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/setup-python@a309ff8b426b58ec0e6a45f4f0f988b2321f3b75
+        with:
+          python-version: "3.12"
+      - name: Anti-slop and boundary lint
+        run: python tools/rehab/anti_slop_lint.py --repo . --baseline .rehab-baseline.json
+
+  tests:
+    runs-on: ${{ fromJSON(vars.CI_LINUX_RUNNER || '"ubuntu-latest"') }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/setup-python@a309ff8b426b58ec0e6a45f4f0f988b2321f3b75
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Fetch pinned Path of Building source
+        run: python -m pob_mcp setup --dest vendor/PathOfBuilding
+      - name: Test
+        run: python -m pytest -q
+
+  full-sweep:
+    if: github.event_name != 'pull_request'
+    needs: tests
+    runs-on: ${{ fromJSON(vars.CI_LINUX_RUNNER || '"ubuntu-latest"') }}
+    timeout-minutes: 45
+    env:
+      POB_MCP_FULL_SWEEP: "1"
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/setup-python@a309ff8b426b58ec0e6a45f4f0f988b2321f3b75
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Fetch pinned Path of Building source
+        run: python -m pob_mcp setup --dest vendor/PathOfBuilding
+      - name: Every unique item equips and calculates
+        run: python -m pytest -q tests/test_engine_coverage.py -k uniques_equip_and_calculate

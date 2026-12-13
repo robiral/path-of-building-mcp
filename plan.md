@@ -1,0 +1,208 @@
+# plan.md — pob-mcp: MCP server for Path of Building Community
+
+## 1. Goal
+User story: as an LLM client, I can drive the real Path of Building (PoE1, PoB Community 2.69.x) calculation
+engine through MCP tools — inspect the passive tree, items, gems, config and every calculated number with its
+breakdown — and create, modify, compare and export complete builds that open in the PoB desktop app.
+
+Baseline (2026-12-12): empty repo; PoB master 55021d3 (v2.69.1) vendored at `vendor/PathOfBuilding` (gitignored).
+
+Acceptance criteria (each maps to an automated test in §6):
+- AC1 Engine boots PoB headlessly in-process (LuaJIT via lupa), no stdout writes, < 15 s.
+- AC2 PoB LuaJIT syntax extensions (`?.`, `+=`, `..=` …) are down-levelled; semantics verified in LuaJIT.
+- AC3 Build lifecycle: new build (class/ascendancy/level), import PoB code / XML / build-site URL, export code + XML
+  that round-trips with identical key stats, save/load `.xml` files usable by desktop PoB, undo + named snapshots.
+- AC4 Passive tree: search nodes by name/stat/type, node detail, allocate with shortest path, deallocate,
+  mastery selection, tree URL import/export, per-point node ranking by any output stat.
+- AC5 Items: equip from item text (game clipboard or PoB format), equip uniques by name, list/remove items,
+  search uniques/bases/craftable mods, unsupported mod lines reported.
+- AC6 Skills: gem search/detail, add/edit/remove socket groups, choose main skill/part, per-skill DPS list.
+- AC7 Config: search the ~1000 config options and set values; changes reflect in stats.
+- AC8 Math transparency: sidebar stats, full output, per-stat calc breakdown, modifier sources, mod-line parsing,
+  what-if deltas for any change set without committing it.
+- AC9 Knowledge: mechanics guide resources derived from PoB calc modules; poedb.tw lookup tool.
+- AC10 MCP server: stdio entry point `pob-mcp`; all tools listed with schemas; an MCP client session can
+  create a build from scratch end to end (tested in-process).
+
+## 2. Read First
+- `vendor/PathOfBuilding/src/HeadlessWrapper.lua` — upstream headless pattern (we replace it with `lua/host.lua`).
+- `src/Modules/Build.lua:65` Init, `:2694` LoadDB, `:2749` SaveDB, `:1426` recalc block, `:2385` AddDisplayStatList.
+- `src/Classes/CalcsTab.lua:441` BuildOutput, `:496` PowerBuilder; `src/Modules/Calcs.lua:89` getMiscCalculator
+  (override keys: addNodes, removeNodes, repSlotName, repItem, conditions, toggleFlask, spec).
+- `src/Classes/PassiveSpec.lua:805` AllocNode, `:854` DeallocNode, `:498/545` Decode/EncodeURL, `:597/634` class.
+- `src/Classes/ItemsTab.lua:1817` AddItem, `:1988` DeleteItem; `src/Classes/Item.lua` (text parser).
+- `src/Classes/SkillsTab.lua:441` LoadSkill (socket group shape), `:1113` FindSkillGem, `:1171` ProcessSocketGroup.
+- `src/Classes/ConfigTab.lua:1132` BuildModList; `src/Modules/ConfigOptions.lua` (varList).
+- `src/Modules/BuildDisplayStats.lua` (sidebar stat list), `src/Modules/BuildSiteTools.lua` (import sites).
+- Golden exemplars: `src/pob_mcp/luasyntax.py` (pure, tested transform), `src/pob_mcp/lua/host.lua` (Lua idiom).
+
+## 3. Architecture
+```
+src/pob_mcp/
+  luasyntax.py   PoB-LuaJIT -> stock LuaJIT source down-levelling
+  paths.py       locate/clone PoB source (POB_PATH env, vendor/, ~/.pob-mcp/PathOfBuilding), data/builds dirs
+  engine.py      lupa LuaJIT runtime, boot, JSON call bridge, single worker thread
+  codes.py       build-code codec (base64url + zlib, size-capped inflate)
+  net.py         allow-listed HTTPS fetch (build sites, poedb), redirect checks, size cap
+  poedb.py       poedb.tw search index + page -> plain text
+  knowledge.py   guide topics from knowledge/*.md
+  app.py         MCPServer object, lazy engine holder, run/run_text helpers, error mapping
+  toolset_*.py   MCP tools: build, tree_items, skills_config, calc_data
+  server.py      resources + prompts, main()
+  __main__.py    CLI: serve (default) | setup | doctor | selftest
+  lua/host.lua   headless boot (SimpleGraphic stubs, loaders, file sandbox, zlib bridge)
+  lua/utf8_shim.lua
+  lua/api/*.lua  init (dispatch+json), util, build, tree, items, skills, config, calc, power, composite, data
+  knowledge/*.md guides: workflow, damage, defences, ailments, items, skills, config, modifiers, tree
+tests/           unit, luasyntax, engine per domain, sandbox, server (in-process client), stdio, vendor pin
+```
+Bridge contract: Python calls `api.call(method, json_args) -> json {"ok":bool,"result"|"error"}`; Lua handlers take a
+table, return a table; numbers ±inf/nan become null. Mutating handlers set `build.buildFlag` and call `recalc()`.
+
+## 4. Tasks & Checkpoints (single-author session; serialized)
+- CP1 Engine: luasyntax (done), host.lua, paths.py, engine.py, api/init+util+build, tests/test_engine.py.
+- CP2 Tree + calc: api/tree.lua, api/calc.lua (stats, breakdown, sources, parse_mod, what_if, rank).
+- CP3 Items + skills + config: api/items.lua, api/skills.lua, api/config.lua + tests.
+- CP4 Server: server.py, sites.py, poedb.py, __main__.py, knowledge/*.md, tests/test_server.py, README.md, .mcp.json.
+- CP5 E2E: build a character from scratch through MCP client; fix gaps; docs; AGENTS.md commands.
+Verification per checkpoint:
+- `.venv/Scripts/python -m pytest -q`
+- `python tools/rehab/anti_slop_lint.py --repo . --baseline .rehab-baseline.json`
+
+## 5. How It Runs
+Deviation (recorded): this is an autonomous `/goal` session — no `/clear` hand-off or worker fan-out is possible,
+so the author is the sole writer; commits remain path-scoped (`git add -- <files>`), never `git add -A`.
+Dynamic amendments are appended to §8 before implementation.
+
+## 6. Proof
+| AC | Test | Mutation that must fail it |
+|---|---|---|
+| AC1 | tests/test_stdio.py, tests/test_sandbox.py | host.lua: drop `io.output(io.stderr)` -> stdio session breaks |
+| AC2 | tests/test_luasyntax.py | `_rewrite_compound`: drop parentheses around rhs -> `x -= 2 + 1` case fails |
+| AC3 | tests/test_engine_build.py, tests/test_units.py (codes) | codes.encode: skip zlib -> roundtrip fails |
+| AC4 | tests/test_engine_tree_items.py (tree), test_engine_calc.py::test_rank_passives_* | tree.lua: skip path -> cost mismatch |
+| AC5 | tests/test_engine_tree_items.py (items), tests/test_engine_data.py | items.lua equip: skip SetSelItemId -> Life unchanged |
+| AC6 | tests/test_engine_skills_config.py (skills) | skills.lua add: skip ProcessSocketGroup -> no DPS change |
+| AC7 | tests/test_engine_skills_config.py (config) | config.lua set: skip BuildModList -> no crit change |
+| AC8 | tests/test_engine_calc.py (life/DPS/crit/resist formulas, what-if restore) | calc.lua what_if: skip loadXML -> restore fails |
+| AC9 | test_server.py::test_guides_and_prompts, test_units.py (poedb html, guide traversal) | knowledge.read: drop regex -> traversal test fails |
+| AC10 | tests/test_server.py, tests/test_stdio.py | server: unregister add_skill_group -> tool surface test fails |
+| AC11 | test_engine_coverage.py (tree/unique/gem/build coverage) | coverage.lua: ignore `parsed.extra`, skip scanUniques or scanBuild -> killed |
+| AC12 | test_engine_coverage.py (all gems, supports-free sweep, uniques, archetypes, labels, composed parts) | composite.lua: drop GAIN or hitAverage; sections.lua: ignore condFunc -> killed |
+| AC13 | test_engine_verification.py (sidebar + cell number checks, check can fail, derived math) | verify.lua: always match, drop Final/Value columns, drop warcry/CI formula; calc/sections: skip verify -> killed |
+| AC14 | test_engine_verification.py (ignored lines get working models; a model changes numbers) | modelling.lua: empty ONE_OFF, no config scores, no customMod; calc.lua: unguarded AddModSection -> killed |
+| AC15 | test_engine_verification.py (whole tree allocated: every parsed mod reaches modDB, control absent; keystone source) | init.lua: drop mergeKeystones copy -> killed; test_live_poedb.py compares keystones/notables with poedb (opt-in) |
+
+## 7. Cold Review
+See §8 for audit findings and fixes.
+
+## 8. Amendments / Log
+- 2026-12-12: PoB runtime LuaJIT supports `?.` and compound assignment (CompareBuySimilar.lua) → luasyntax.py.
+- 2026-12-12: rehab PreToolUse guard runs with a relative path; Bash must run from repo root.
+- 2026-12-12: CP1-CP4 complete: 58 tools, 3 resources, 2 prompts; tests per domain plus sandbox, in-process MCP and stdio.
+- 2026-12-12: Hardening: `..` rejected by POBMCP_WRITABLE; `ffi`, C loaders, `package.loadlib` and lupa's `python`
+  global removed; Lua module path limited to PoB src/runtime (tests/test_sandbox.py).
+- 2026-12-12: what_if restores a full copy of the undo stack (bounded history leaked an entry when full).
+- 2026-12-12: explain_stat covers CombinedDPS/TotalDotDPS/FullDPS (PoB records no breakdown) via lua/api/composite.lua.
+- 2026-12-12: E2E via MCP client: level 92 Arc Elementalist from scratch (4 groups, 10 rares, ranked tree, config) ->
+  375k Combined DPS vs Pinnacle boss, 4.1k life, capped resists, exported code. Minion/spectre/totem/jewel/cluster verified.
+- 2026-12-12: calc_sections exposes every Calcs-tab section/row/cell (lua/api/sections.lua). Composed breakdowns added for
+  CombinedAvg, IgniteDamage, ground DoTs, leech/on-hit gain, minion limit and no-crit hits; shared sidebar labels
+  (Mana Cost flat/percent) resolve via the stat's condFunc.
+- 2026-12-12: unsupported_mechanics (lua/api/coverage.lua): PoB drops any tree/item line with an unrecognised part
+  (PassiveTree.lua `mod.list and not mod.extra`, Item.lua `not modLine.extra`). Coverage at PoB 2.69.1: passives 95.8%,
+  ascendancies 88.5%, masteries 76.1%, unique lines 93.0%, gem lines 84.1%. tree_node reports notCalculatedByPoB.
+- 2026-12-12: Sweeps: 611 active gems (14,312 sidebar lookups, all with a breakdown), 275 supports x 7 actives
+  (0 errors; 4 change nothing in PoB: Constriction, Destitution, Penance, Poverty), 57 keystones, 1337 uniques
+  (full sweep via POB_MCP_FULL_SWEEP=1, 0 failures). Slot errors now name the rule (bow/quiver, 1H/shield, large socket).
+- 2026-12-12: Live import of a public pobb.in build (tests/test_live_import.py, opt-in POB_MCP_LIVE_TESTS=1): 122-point
+  level 100 Arc Elementalist, 20.99M Combined DPS, breakdowns, Calcs sections and build coverage all resolve.
+- 2026-12-12: Every Calcs cell in 13 archetypes returns an explanation (PoB breakdown, explain_stat on its key or
+  inputs, or the formula's inputs with the modifiers that would apply). Mutations report `mainSkillProblem` naming the
+  gem whose weaponTypes exclude Weapon 1 (PoB only says "No usable weapon equipped").
+- 2026-12-12: E2E through the connected MCP client (no test harness): Boneshatter Juggernaut from scratch -> 82.4k
+  Combined DPS vs Pinnacle, 5.2k life, capped resists, 64% phys DR, exported code. unsupported_mechanics flagged
+  Vanquisher's Crush and Unflinching's charge generation as uncalculated, corrected via config.
+- 2026-12-12: Linux (WSL ubuntu-ci, CI-equivalent steps): 178 passed, 1 skipped (opt-in live test). GitHub Actions
+  itself has not run: the repo has no remote or commits yet.
+- 2026-12-12: Number checks (lua/api/verify.lua): explain_stat and calc_sections cells report `check` (shown total,
+  table total, modifier totals, reciprocal/complement, PoB formula). 611 active gems: 14,312/14,312 sidebar values
+  reproduced; 13 archetypes: 370/370 sidebar, 2,100/2,103 numeric Calcs cells (3 range/ailment cells unmatched, reported).
+- 2026-12-12: unsupported_mechanics findings carry `model` (lua/api/modelling.lua): config options for the same
+  mechanic (IDF over option labels and game text, skill-gated options need the skill) and a parseable condition-free
+  custom mod; 1,321 of 2,021 ignored lines get one. calc_parse_mod no longer raises on FLAG mods with per-X tags.
+- 2026-12-12: Node verification: whole tree allocated -> all 4,261 parsed mods of 2,479 nodes reach the player modDB as
+  Tree:<id> (unallocated control absent). 96.7% of node/mastery mod names are read by calc code across archetypes, all
+  gems, supports and flasks (rest: Omniscience-only hybrids, config-visibility conditions). 1,525/2,008 non-ascendancy
+  nodes change a number alone in some archetype (rest need claws, shields, charges or enemy conditions). poedb: 49/49
+  keystones and 20/20 sampled notables match (plural-insensitive).
+- 2026-12-12: PoB bug patched in init.lua: modLib.mergeKeystones re-sourced shared keystone mods when an item granted
+  the keystone (Giantsbane -> Iron Grip), crediting later tree keystones to that item for the session.
+- 2026-12-12: CI: full unique sweep job on non-PR runs; workflow passes actionlint 1.7.12. Windows 211 passed; WSL
+  211 passed, 2 skipped (opt-in network). GitHub Actions still unrun (no remote/commits).
+- 2026-12-12: Calcs checks cover modifier-sum cells (sum/product of the Value column), Gear: totals, Maximum Rage and
+  ailment effect: 3,208/3,208 numeric cells in 13 archetypes match (5 text cells). Verifier mutants 8/8 killed.
+- 2026-12-12: poedb full comparison (opt-in live test): 49 keystones, 483 notables, 386 ascendancy/bloodline nodes and
+  353 mastery effects match both ways (4 documented text differences). Found and fixed: ascendancy nodes reported the
+  tree's internal id (Warden = "Raider") in search, rank_passives and coverage; U.ascendancyName gives the in-game name.
+- 2026-12-12: Ignored-line models: 1,352/2,022 get a parseable custom mod or config (66.9%; gem stat lines PoB leaves
+  unmapped now offer themselves, plus 7 rewordings), 430 more get outsideCalc (non-combat, not simulated: reflect,
+  geometry, mercenaries, enemy damage luck, minion behaviour; event procs; instance limits; granted skills;
+  restrictions) = 88.1%. Every new category was read line by line (3 false patterns dropped). partOf joins lower-case
+  continuations. Mutants: 14/14, then 13/13 for the new rules.
+- 2026-12-12: Node context sweeps (outputs plus every Calcs cell; wands, claws, maces, staves, shields, flasks,
+  tinctures, Rage, stance, banners, marks, totems, traps, mines, brands, curse auras, links, minions, masteries): of
+  2,008 non-ascendancy nodes 46 have no line PoB parses (all flagged by unsupported_mechanics) and 1,961 of the 1,962
+  parsed ones change a number in some context (traced in PoB's source: Bear Trap cooldown for Mixed Munitions, fire hits
+  while stationary for Settling Ash, Withering Step for Incorporeal, Smoke Mine for Mine Duration, Unearth for Corpse
+  Life, links to damageable minions for Powerful Bond, the minion explode skill for Minion Instability). The exception,
+  Worship the Blightheart, is a PoB gap: Condition:CreateFungalGround only reveals config options and nothing applies
+  Fungal Ground; it is reported as status noEffect with a verified model (custom mod "You have Fungal Ground around you
+  while stationary" plus the two Fungal Ground options: +25% chaos resistance, enemies -10% resistances). Context test
+  covers 9 such nodes (nothing changes without the context, the stat changes with it).
+- 2026-12-12: Found and fixed: findNode's sort crashed ("invalid order function") for a shared name after a
+  deallocation (alloc nil vs false); the Calcs tab kept PoB's separate Calcs skill selection (group 1), so calc_sections
+  described another skill than build_info after set_main_skill (now synced in U.frame, incl. part/minion/stage/mine
+  choices); set_main_skill's minion_skill ignored names (tonumber) and now takes an index or a name and fails clearly
+  for skills without a minion. Each has a regression test that fails on the old code.
+- 2026-12-12: Fresh-server checks: tests/test_stdio.py drives a newly launched server (new build, unique, skills,
+  passives, explain_stat, Calcs cells incl. a minion cell, Warden search, unsupported_mechanics model applied, export);
+  a scratch client launched with the exact .mcp.json command passed the same plus the Fungal Ground model and the
+  shared-name lookup. The server connected to this session still runs older code until it is restarted.
+- 2026-12-13: Ignored lines, second pass (all 240 unexplained lines read): wrapped modifiers are joined both ways
+  (a following lower-case line or a dangling last word), "not simulated", "non-combat" and "restriction" now replace
+  word-overlap config matches (139 were noise, e.g. reflect lines -> enemy cold damage), new reasons: build-up
+  (Valour, Fortification, Intensity, flask charges), buff timing, enemy-side effects, splash and more limits. New
+  models: flask-charge and Defend-with-Armour rewordings, Purposeful Harbinger (PoB parses "up to 40%", the tree says
+  "up to a maximum of 40%"; verified: mana regen rises with each Herald), and derived custom mods with their
+  arithmetic in model.derivation (Cruelty effect -> more DoT, Bomb Specialist, Kiloava's Bluster, Mercenary's Lot).
+  Result: 1,236/2,022 working models (61.1%, lower than 66.9% because the noise is gone) + 721 reasons = 96.8%; 65
+  remain (mostly PoB DPS gaps such as Firestorm impact rate, Vaal Blade Flurry stages, Blastchain Mine). Mutants 14/14.
+- 2026-12-13: Ignored lines, third pass: every one of the 2,022 lines now has a model or a reason (1,122 models,
+  55.5%, + 900 reasons; test asserts the sum equals the total). Config matcher precision (about 27% of config-only
+  hints were noise): it moved to matcher.lua; a skill-tied option needs the skill named in full or a skill word its own
+  label repeats, enemy options need the line to be about enemies, the option's most distinctive word must match, and
+  word weights come from the latest tree (they followed the first build's tree, which made results order-dependent).
+  New categories: "applied elsewhere" (Blessing skill type, Corrupted, Mjolner's costless trigger support) and "PoB
+  gap" with the hand calculation (Firestorm/Storm Call rates, Essence Drain, exert chance, Plague Bearer, Sacrifice of
+  Blood from poedb, Lightning Arrow of Electrocution, Vaal Volcanic Fissure, Fleshcrafter). New models: per-count
+  lines ("per Stage", "per Empty Socket", "for each Map Item Modifier") with the scaling in model.derivation,
+  Attack-and-Movement-Speed and Corrupted Energy halves, Vaal Blade Flurry stages, Blastchain Mine sequence,
+  Druggery, Lethe Shade. The 62 tree nodes PoB reads no line from all have every line modelled or explained
+  (Necromantic Aegis is applied by name). Mutants 37/37; Windows and Linux 227 passed, 2 skipped.
+- 2026-12-13: PoB gaps are now calculated, not only described: estimates.lua gives scope='build' findings a
+  model.estimate from the build's own output (main skill and its minion), with values and a customMod or itemLine PoB
+  parses. Covered: Firestorm/Vaal Storm Call/Hammerfalls/Divine Blast impact rates, Lightning Arrow of Electrocution
+  and Volcanic Fissure extra hits, Essence Drain life regeneration and loss, Call of Steel use speed, exert chance,
+  Perquil's Toe Lucky minion hits, Fleshcrafter conversion, Plague Bearer (maximum value from the gem's own stats,
+  infecting DPS, fill time from PoisonDPS), Sacrifice of Blood, legacy damage auras, Mjolner and Pugilist item
+  wordings. Build scope also lists the build's own gems now, and item lines lose PoB's "(Not supported in PoB yet)"
+  suffix (it stopped rewordings from matching). Verified by applying each suggested custom mod: Essence Drain regen
+  rises by exactly the estimate, Lucky minion hits by the stated more multiplier; also through a fresh stdio server.
+  Mutants 11/11; Windows and Linux 233 passed, 2 skipped.
+- PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
+  `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
+  tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars
+  `src/pob_mcp/lua/api/config.lua`, `src/pob_mcp/toolset_calc_data.py`, `tests/test_engine_calc.py`; deltas: PoB pinned by
+  `paths.POB_TESTED_REF`, one Lua worker thread, Lua writes only under POB_MCP_HOME, never a raw-Lua tool, network via
+  `net.fetch` allow-list only, pytest `-p no:faulthandler` (LuaJIT SEH noise), Lua files <= 400 lines.

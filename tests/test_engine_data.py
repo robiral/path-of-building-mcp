@@ -1,0 +1,99 @@
+"""Game data lookups: uniques, bases, affixes, enchants, anoints and build-site links."""
+
+from __future__ import annotations
+
+import pytest
+
+from pob_mcp.engine import PobError
+
+pytestmark = pytest.mark.engine
+
+
+@pytest.fixture()
+def blank(engine):
+    engine.call("build_new", className="Witch", level=90)
+    return engine
+
+
+def test_search_uniques_by_name(blank):
+    found = blank.call("data_search_uniques", query="Kaom's Heart", limit=3)["uniques"]
+    assert found[0] == {"base": "Glorious Plate", "name": "Kaom's Heart", "type": "Body Armour"}
+
+
+def test_search_uniques_by_mod_text(blank):
+    names = [u["name"] for u in blank.call("data_search_uniques", query="Chaos Inoculation", searchMods=True)["uniques"]]
+    assert "Impossible Escape" in names
+
+
+def test_search_bases_sorted_by_level(blank):
+    result = blank.call("data_search_bases", type="Ring", limit=50)
+    levels = [b["levelRequirement"] for b in result["bases"]]
+    assert result["count"] > 10 and levels == sorted(levels, reverse=True)
+    assert all(b["type"] == "Ring" for b in result["bases"])
+
+
+def test_search_mods_natural_have_weights(blank):
+    result = blank.call("data_search_mods", base="Iron Ring", query="maximum Life", limit=50)
+    assert result["itemType"] == "Ring" and result["mods"]
+    assert all(m["source"] == "natural" and m["weight"] > 0 for m in result["mods"])
+    assert any(m["text"].startswith("+(") and "to maximum Life" in m["text"] for m in result["mods"])
+
+
+def test_search_mods_crafted_and_essence(blank):
+    crafted = blank.call("data_search_mods", base="Iron Ring", source="crafted", query="Life")["mods"]
+    assert crafted and all(m["source"] == "crafted" for m in crafted)
+    essences = blank.call("data_search_mods", base="Iron Ring", source="essence", limit=5)["mods"]
+    assert essences and all(m["essence"].endswith(m["essence"].split(" of ")[-1]) for m in essences)
+
+
+def test_search_mods_influence_unlocks_mods(blank):
+    plain = blank.call("data_search_mods", base="Iron Ring", query="Shaper")["count"]
+    shaper = blank.call("data_search_mods", base="Iron Ring", query="Shaper", influences=["Shaper"])
+    assert plain == 0 and shaper["count"] > 0
+    assert all("influence_mod" in m["tags"] for m in shaper["mods"])
+
+
+def test_search_mods_unknown_base(blank):
+    with pytest.raises(PobError, match="search_bases"):
+        blank.call("data_search_mods", base="Wooden Spoon")
+
+
+def test_search_enchantments(blank):
+    result = blank.call("data_search_enchantments", slot="Helmet", query="Arc")
+    assert result["count"] > 0 and all("arc" in (e["text"] + e["group"]).lower() for e in result["enchantments"])
+
+
+def test_search_anoints(blank):
+    anoint = blank.call("data_search_anoints", query="Constitution")["anoints"][0]
+    assert anoint["amuletText"] == "Allocates Constitution" and len(anoint["oils"]) == 3
+
+
+def test_anoint_text_applies_on_amulet(blank):
+    before = blank.call("calc_stats", stats=["Life"])["values"]["Life"]
+    blank.call("items_equip", text="Rarity: Rare\nTest Choker\nOnyx Amulet\nAllocates Constitution")
+    after = blank.call("calc_stats", stats=["Life"])["values"]["Life"]
+    assert after > before
+
+
+def test_build_sites_listed(blank):
+    sites = blank.call("data_build_sites")["sites"]
+    assert {"pobb.in", "pob.codes", "Pastebin.com"} <= {s["label"] for s in sites}
+    assert all("%" not in (s.get("example") or "") for s in sites)
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        ("https://pobb.in/abc123XYZ", "https://pobb.in/pob/abc123XYZ"),
+        ("pastebin.com/abcd1234", "https://pastebin.com/raw/abcd1234"),
+        ("http://pobb.in/abc123XYZ", "https://pobb.in/pob/abc123XYZ"),
+        ("pob://pobbin/abc123XYZ", "https://pobb.in/pob/abc123XYZ"),
+    ],
+)
+def test_resolve_build_url(blank, url, expected):
+    assert blank.call("data_resolve_build_url", url=url)["downloadUrl"] == expected
+
+
+def test_resolve_build_url_rejects_unknown_site(blank):
+    with pytest.raises(PobError, match="Unsupported build URL"):
+        blank.call("data_resolve_build_url", url="https://evil.example/abc")

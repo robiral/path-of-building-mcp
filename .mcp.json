@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "path-of-building": {
+      "command": ".venv/Scripts/python.exe",
+      "args": ["-m", "pob_mcp", "serve"]
+    }
+  }
+}
