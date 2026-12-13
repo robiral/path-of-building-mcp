@@ -312,6 +312,11 @@ See §8 for audit findings and fixes.
   Awakened Elemental Damage with Attacks prevent all of the reflect. Build items now pass neighbouring lines, and an
   estimate falls back to model.partOf for a wrapped modifier (Temptation Step). Mutants 15/15; Windows and Linux 317
   passed, 2 skipped; E2E OK. Reason-only lines left: 407 distinct (recount now also tries partOf).
+- 2026-12-13: Wrapped splash lines (pack.lua). Chains of Command's animated/manifested minion splash (and its 50% less),
+  Winter Burial's cold-only Glacial Hammer splash and Mark of the Red Covenant's fire-only Raging Spirit splash (the
+  type's share of PoB's per-type average hit, MainHand for attacks), and Might and Influence's Dual Strike splash
+  (whole DPS with a mace; OffHand.TotalDPS for the off-hand line). Mutants 9/9; Windows and Linux 322 passed, 2
+  skipped; E2E OK. Reason-only lines left: 396 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

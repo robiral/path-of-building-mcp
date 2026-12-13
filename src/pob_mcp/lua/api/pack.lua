@@ -54,6 +54,45 @@ local function meleeSplash(out)
 	return splash(out)
 end
 
+local TYPES = { "Physical", "Lightning", "Cold", "Fire", "Chaos" }
+
+-- WHY: attacks keep their per-type averages in the MainHand pass; crits scale every type alike, so the non-crit share
+-- of the average hit is the share of the damage.
+local function typeShare(out, damageType)
+	local source = out.PhysicalHitAverage and out or out.MainHand or out
+	local total = 0
+	for _, name in ipairs(TYPES) do
+		total = total + (source[name .. "HitAverage"] or 0)
+	end
+	return total > 0 and (source[damageType .. "HitAverage"] or 0) / total or 0
+end
+
+local function onlySplash(out, damageType, dps)
+	local share = typeShare(out, damageType)
+	return { values = { [damageType:lower() .. "ShareOfHit"] = round(share),
+			splashHitDPSPerSurroundingEnemy = round(dps * share) },
+		how = "PoB calculates the struck target only; each enemy in the splash area takes the " .. damageType:lower()
+			.. " part of the hit (that type's share of PoB's average hit)" }
+end
+
+local function mainSkillIs(prefix)
+	return U.env().player.mainSkill.activeEffect.grantedEffect.name:find("^" .. prefix) ~= nil
+end
+
+local function minionSplash(less)
+	return function(out)
+		local each = out.Minion and out.Minion.TotalDPS
+		if not (each and (mainSkillIs("Animate") or mainSkillIs("Manifest"))) then
+			return { how = "make an Animate or Manifest minion skill the main skill (set_main_skill) for its splash" }
+		end
+		local factor = 1 - (tonumber(less) or 0) / 100
+		return { values = { minionDPS = round(each), splashHitDPSPerSurroundingEnemy = round(each * factor) },
+			how = "PoB calculates the struck target only; each enemy in the minion's melee splash takes the hit again"
+				.. (factor < 1 and " at this much less damage" or ", before any 'less Splash Damage' line (Chains of "
+					.. "Command's own 50% less is on its next line)") }
+	end
+end
+
 local function spread(ignite, shock)
 	return function(out)
 		local values, missing = {}, {}
@@ -109,6 +148,42 @@ U.addGapEstimates({
 	{ "^Supported Skills deal %d+%% less Splash Damage to surrounding targets$", true, splash },
 	{ "^Supported Skills deal Splash Damage to surrounding targets$", true, splash },
 	{ "^Melee Strike Skills deal Splash Damage to surrounding targets$", false, meleeSplash },
+	{ "^Animated and Manifested Minions' Melee Strikes deal Splash Damage to surrounding targets$", false,
+		minionSplash() },
+	{ "^Animated and Manifested Minions' Melee Strikes deal (%d+)%% less Splash Damage$", false, function(out, less)
+		return minionSplash(less)(out)
+	end },
+	{ "^With at least 40 Strength in Radius, Glacial Hammer deals Cold%-only Splash Damage to surrounding targets$",
+		false, function(out)
+			if not mainSkillIs("Glacial Hammer") then
+				return { how = "make Glacial Hammer the main skill (set_main_skill) for its cold splash" }
+			end
+			return onlySplash(out, "Cold", out.TotalDPS or 0)
+		end },
+	{ "^Summoned Raging Spirits' Melee Strikes deal Fire%-only Splash Damage to Surrounding Targets$", false,
+		function(out)
+			local env = U.env()
+			if not (out.Minion and env.minion and env.minion.type == "SummonedRagingSpirit") then
+				return { how = "make Summon Raging Spirit the main skill (set_main_skill) for its fire splash" }
+			end
+			return onlySplash(out.Minion, "Fire", out.Minion.TotalDPS or 0)
+		end },
+	{ "^With at least 40 Dexterity in Radius, Dual Strike deals Splash Damage to surrounding targets while wielding a "
+		.. "Mace$", false, function(out)
+			if not (mainSkillIs("Dual Strike") and U.env().player.modDB.conditions.UsingMace) then
+				return { how = "applies to Dual Strike as the main skill while wielding a mace" }
+			end
+			return splash(out)
+		end },
+	{ "^With at least 40 Dexterity in Radius, Dual Strike deals Off Hand Splash Damage to surrounding targets$", false,
+		function(out)
+			if not (mainSkillIs("Dual Strike") and out.OffHand) then
+				return { how = "applies to Dual Strike as the main skill while dual wielding" }
+			end
+			local result = splash(out.OffHand)
+			result.how = "only the off hand's hits splash: " .. result.how
+			return result
+		end },
 	{ "^Ignites you inflict spread to other Enemies", false, spread(true) },
 	{ "^Ignites you inflict during Effect spread to other Enemies", false, spread(true) },
 	{ "^Ignites you inflict with this weapon spread to other Enemies", false, spread(true) },
