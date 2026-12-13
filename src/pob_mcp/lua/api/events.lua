@@ -53,6 +53,76 @@ local function onCooldown(perUse, skillType, kind, line)
 			.. "cooldowns)" }
 end
 
+-- WHY: PoB's TotalDPS counts Speed x dpsMultiplier hits per second (Double Strike's two hits, projectiles set to hit),
+-- each landing with HitChance.
+local function hitsPerSecond(out)
+	local env = U.env()
+	local skill = env and env.player and env.player.mainSkill
+	local perUse = skill and skill.skillData.dpsMultiplier or 1
+	return (out.Speed or 0) * (out.HitChance or 100) / 100 * perUse
+end
+
+-- poedb: Garb of the Ephemeral is the only source of Divine Charges (+10 maximum); reaching the maximum grants Divinity
+-- for 10 seconds and removes the charges, which build again meanwhile, so Divinity is up 10 s of every refill.
+local DIVINE_CHARGES, DIVINITY_SECONDS = 10, 10
+
+local function divineCharges(out)
+	local hits = hitsPerSecond(out)
+	if hits <= 0 then
+		return { how = "make a skill that hits the main skill (set_main_skill) to get its charge rate" }
+	end
+	local uptime = math.min(1, DIVINITY_SECONDS * hits / DIVINE_CHARGES)
+	local result = { values = { hitsPerSecond = round(hits), secondsToMaximumCharges = round(DIVINE_CHARGES / hits),
+			divinityUptime = round(uptime) },
+		how = "a charge per hit of the main skill (PoB's Speed x HitChance x hits per use); Divinity lasts 10 s from each "
+			.. "refill of the 10 charges, so it is up 10 s of every refill time" }
+	if uptime >= 1 then
+		result.config = { buffDivinity = true }
+	else
+		result.customMod = string.format("%d%% more Elemental Damage\n%d%% less Elemental Damage taken",
+			math.floor(75 * uptime + 0.5), math.floor(25 * uptime + 0.5))
+		result.how = result.how .. "; the custom mod is PoB's Divinity (75% more Elemental Damage, 25% less taken) "
+			.. "averaged over that uptime"
+	end
+	return result
+end
+
+local function lastBreath(out, percent)
+	local cost = out.ManaCost or 0
+	if cost <= 0 then
+		return { how = "make a skill with a mana cost the main skill (set_main_skill); Last Breath scales with it" }
+	end
+	local life = percent / 100 * cost
+	return { customMod = string.format("Regenerate %.1f Life per second", life),
+		values = { manaCost = round(cost), lifePerSecond = round(life) },
+		how = "poedb: Last Breath recovers this share of the last skill's mana cost as life per second for 4 seconds and "
+			.. "ends when you are hit; add the custom mod for the flask's effect while the main skill is used at least "
+			.. "every 4 seconds" }
+end
+
+local function upfrontShield(out)
+	local cost = (out.ManaCost or 0) + (out.LifeCost or 0) + (out.ESCost or 0)
+	local result = perSecond(out, cost / 3, SkillType.Spell, "a spell", { "Regenerate %.1f Energy Shield per second" })
+	if result.customMod then
+		result.how = "every third cast gives back its upfront cost (PoB's ManaCost + LifeCost + ESCost) as Energy Shield, "
+			.. "so a third of it per cast x the main spell's casts per second"
+	end
+	return result
+end
+
+local function coruscating(out, seconds)
+	local removed = math.max((out.Life or 0) - 1, 0)
+	local result = { values = { lifeRemovedPerUse = round(removed) },
+		how = "each use takes Life down to 1, so it removes maximum Life - 1 from full" }
+	if seconds then
+		result.values.energyShieldPerSecond = round(removed / seconds)
+		result.customMod = string.format("Regenerate %.1f Energy Shield per second", removed / seconds)
+		result.how = result.how .. string.format(" and regenerates that as Energy Shield over %d seconds (the custom mod "
+			.. "for that window)", seconds)
+	end
+	return result
+end
+
 local function perEvent(pool, poolName, event)
 	return function(out, percent)
 		local maximum = (pool == "MinionLife" and (out.Minion and out.Minion.Life) or out[pool]) or 0
@@ -198,6 +268,32 @@ U.addGapEstimates({
 				how = string.format("every %g seconds you recover (regeneration per second / %g) Life, averaged per second; "
 					.. "the custom mod adds it as regeneration", interval, step) }
 		end },
+	{ "^Gain a Divine Charge on Hit$", false, divineCharges },
+	{ "^Grants Last Breath when you Use a Skill during Effect, for (%d+)%% of Mana Cost$", false, lastBreath },
+	{ "^Spells cause you to gain Energy Shield equal to their Upfront$", false, upfrontShield },
+	{ "^Cost every third time you Pay it$", false, upfrontShield },
+	{ "^(%d+)%% chance to Restore your Ward on Hit$", false, function(out, chance)
+		local restores = hitsPerSecond(out) * chance / 100
+		return { values = { ward = round(out.Ward or 0), restoresPerSecond = round(restores) },
+			how = "chance x the main skill's hits per second (PoB's Speed x HitChance x hits per use); each restore refills "
+				.. "PoB's Ward" }
+	end },
+	{ "^Removes all but one Life on use$", false, function(out)
+		return coruscating(out)
+	end },
+	{ "^Removed life is Regenerated as Energy Shield over (%d+) seconds$", false, coruscating },
+	{ "^Grants Malachai's Endurance, Frenzy and Power for (%d+) seconds each, in sequence$", false, function(_, seconds)
+		return { values = { uptimeEach = round(1 / 3), cycleSeconds = 3 * seconds },
+			how = "the three buffs take turns, so each is up a third of the time; scale its effect by that" }
+	end, static = true },
+	{ "^Explosion deals Base Fire Damage equal to (%d+)%% of the Monster's maximum Life$", false, function(_, percent)
+		local level = math.min(U.env().enemyLevel, #data.monsterLifeTable)
+		local life = data.monsterLifeTable[level] * (data.mapLevelLifeMult[level] or 1)
+		return { values = { enemyLevel = level, normalMonsterLife = round(life),
+				explosionBaseFireDamage = round(percent / 100 * life) },
+			how = "PoB's life of a normal monster at the enemy level (monsterLifeTable x map level life multiplier); magic, "
+				.. "rare and unique monsters have more life and larger explosions" }
+	end },
 })
 
 return M

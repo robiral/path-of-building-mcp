@@ -233,6 +233,13 @@ See §8 for audit findings and fixes.
   support that supports the main skill (PoB's effectList holds only supports that apply). Mutants 11/11 after
   dropping two redundant branches; Windows and Linux 252 passed, 2 skipped; fresh stdio server E2E OK.
   Reason-only lines left: 524 distinct.
+- 2026-12-13: Event lines with a rate the build sets (events.lua). Hit rate = Speed x HitChance x dpsMultiplier
+  (PoB's own TotalDPS basis, so Double Strike counts two hits). Garb's Divine Charges: Divinity uptime
+  min(1, 10 s x hits / 10 charges), as PoB's buffDivinity config or its 75%/25% averaged as custom mods. Zerphi's
+  Last Breath (poedb: % of mana cost as life per second, 4 s, ends on hit) and Tawhanuku's Timing (upfront cost / 3
+  per cast) as regeneration; Ward restores per second; Coruscating Elixir; Malachai's Mark thirds; Infernal Cry's
+  explosion from PoB's monster life at the enemy level. Mutants 17/17; Windows and Linux 257 passed, 2 skipped;
+  fresh stdio server E2E OK. Reason-only lines left: 514 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

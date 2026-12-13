@@ -1,0 +1,92 @@
+"""Event lines whose rate the build sets (hits, casts, flask effects, enemy level) get numbers from PoB's output."""
+
+from __future__ import annotations
+
+import pytest
+from conftest import lua_exec
+
+pytestmark = pytest.mark.engine
+
+
+def estimates(engine, query, scope="build"):
+    result = engine.call("data_coverage", scope=scope, query=query, limit=20)["findings"]
+    return {f["line"]: f["model"]["estimate"] for f in result if (f.get("model") or {}).get("estimate")}
+
+
+def stats(engine, *names):
+    return engine.call("calc_stats", stats=list(names))["values"]
+
+
+def test_divine_charges_give_divinity_uptime_from_the_hit_rate(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=["Arc"], setMain=True)
+    engine.call("items_equip_unique", name="Garb of the Ephemeral")
+    fast = estimates(engine, "Divine Charge on Hit")["Gain a Divine Charge on Hit"]
+    assert fast["config"] == {"buffDivinity": True} and fast["values"]["divinityUptime"] == 1
+    assert fast["values"]["secondsToMaximumCharges"] == pytest.approx(10 / fast["values"]["hitsPerSecond"], abs=0.05)
+    engine.call("config_custom_mods", text="78% reduced Cast Speed")
+    slow = estimates(engine, "Divine Charge on Hit")["Gain a Divine Charge on Hit"]
+    uptime = slow["values"]["hitsPerSecond"]
+    assert uptime < 1 and slow["values"]["divinityUptime"] == pytest.approx(uptime, abs=0.01)
+    more = round(75 * uptime)
+    assert slow["customMod"].startswith(f"{more}% more Elemental Damage")
+    before = stats(engine, "TotalDPS")["TotalDPS"]
+    engine.call("config_custom_mods", text=slow["customMod"])
+    assert stats(engine, "TotalDPS")["TotalDPS"] / before == pytest.approx(1 + more / 100, rel=0.001)
+
+
+def test_last_breath_and_upfront_cost_lines_use_the_main_skill_cost(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=["Arc"], setMain=True)
+    engine.call("items_equip_unique", name="Zerphi's Last Breath")
+    engine.call("items_equip_unique", name="Tawhanuku's Timing")
+    values = stats(engine, "ManaCost", "Speed", "LifeRegen")
+    line, breath = next(iter(estimates(engine, "Last Breath").items()))
+    percent = int(line.split("for ")[1].split("%")[0])
+    assert breath["values"]["lifePerSecond"] == pytest.approx(percent / 100 * values["ManaCost"], abs=0.01)
+    engine.call("config_custom_mods", text=breath["customMod"])
+    assert stats(engine, "LifeRegen")["LifeRegen"] - values["LifeRegen"] == pytest.approx(
+        breath["values"]["lifePerSecond"], abs=0.1)
+    timing = estimates(engine, "Upfront")["Spells cause you to gain Energy Shield equal to their Upfront"]
+    assert timing["values"]["perUse"] == pytest.approx(values["ManaCost"] / 3, abs=0.01)
+    assert timing["values"]["perSecond"] == pytest.approx(values["ManaCost"] / 3 * values["Speed"], abs=0.05)
+    assert estimates(engine, "third time")["Cost every third time you Pay it"]["customMod"] == timing["customMod"]
+    engine.call("skills_add_group", gems=["Double Strike"], setMain=True)
+    attack = estimates(engine, "Upfront")["Spells cause you to gain Energy Shield equal to their Upfront"]
+    assert "customMod" not in attack and "spell" in attack["how"]
+
+
+def test_ward_restores_follow_the_hit_rate_including_misses_and_extra_hits(engine):
+    engine.call("build_new", className="Marauder", level=90)
+    engine.call("items_equip", text="Rarity: Normal\nRusted Sword", slot="Weapon 1")
+    engine.call("items_equip", text="Rarity: Rare\nWard Test\nIron Ring\n5% chance to Restore your Ward on Hit")
+    engine.call("skills_add_group", gems=["Double Strike"], setMain=True)
+    values = estimates(engine, "Restore your Ward")["5% chance to Restore your Ward on Hit"]["values"]
+    hit = stats(engine, "Speed", "HitChance")
+    assert hit["HitChance"] < 50
+    assert values["restoresPerSecond"] == pytest.approx(hit["Speed"] * 2 * hit["HitChance"] / 100 * 0.05, abs=0.005)
+
+
+def test_coruscating_elixir_and_malachai_mark(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("items_equip_unique", name="Coruscating Elixir")
+    life = stats(engine, "Life")["Life"]
+    lines = estimates(engine, "Coruscating")
+    assert lines["Removes all but one Life on use"]["values"]["lifeRemovedPerUse"] == life - 1
+    shield = lines["Removed life is Regenerated as Energy Shield over 2 seconds"]
+    assert shield["values"]["energyShieldPerSecond"] == pytest.approx((life - 1) / 2, abs=0.01)
+    malachai = estimates(engine, "in sequence", scope="uniques")[
+        "Grants Malachai's Endurance, Frenzy and Power for 6 seconds each, in sequence"]
+    assert malachai["values"] == {"uptimeEach": 0.33, "cycleSeconds": 18}
+
+
+def test_infernal_cry_explosion_uses_the_monster_life_at_the_enemy_level(engine):
+    engine.call("build_new", className="Marauder", level=90)
+    engine.call("skills_add_group", gems=["Infernal Cry"], setMain=True)
+    line = "Explosion deals Base Fire Damage equal to 8% of the Monster's maximum Life"
+    for level in (84, 70):
+        engine.call("config_set", values={"enemyLevel": level})
+        values = estimates(engine, "Monster's maximum Life")[line]["values"]
+        life = float(lua_exec(engine, f"return data.monsterLifeTable[{level}] * data.mapLevelLifeMult[{level}]"))
+        assert values["enemyLevel"] == level
+        assert values["explosionBaseFireDamage"] == pytest.approx(0.08 * life, abs=0.01)
