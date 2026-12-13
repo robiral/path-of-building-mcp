@@ -270,6 +270,57 @@ def test_living_lightning_minion_damage_comes_from_its_unused_minion_list(engine
     assert values["dpsIfSummonedOnCooldown"] == pytest.approx(attacks * per_attack / before["Cooldown"], rel=0.001)
 
 
+GRANTED_CASES = [
+    ("Marauder", "Rusted Sword", ["Double Strike", "Windburst"], "Trigger Windburst", "Windburst"),
+    ("Marauder", "Rusted Sword", ["Double Strike", "Windburst"], "Triggered by Supported Attack", "Windburst"),
+    ("Witch", None, ["Arc", "Living Lightning"], "Trigger Summon Living Lightning", "Summon Living Lightning"),
+    ("Witch", None, ["Arc", "Living Lightning"], "deals Lightning Damage with a Hit", "Summon Living Lightning"),
+    ("Witch", "Driftwood Wand", ["Power Siphon", "Greater Kinetic Instability"], "Trigger Kinetic Flux", "Kinetic Flux"),
+    ("Witch", None, ["Flesh Offering", "Hiveborn"], "Trigger Summon Hiveborn", "Summon Hiveborn"),
+    ("Ranger", "Driftwood Wand", ["Kinetic Rain"], "Kinetic Rain explode", "Kinetic Anomaly"),
+]
+
+
+@pytest.mark.parametrize("class_name, weapon, gems, query, granted", GRANTED_CASES)
+def test_trigger_lines_give_the_granted_skill_numbers(engine, class_name, weapon, gems, query, granted):
+    engine.call("build_new", className=class_name, level=90)
+    if weapon:
+        engine.call("items_equip", text=f"Rarity: Normal\n{weapon}", slot="Weapon 1")
+    engine.call("skills_add_group", gems=gems, setMain=True)
+    main = engine.call("build_info")["mainSkill"]
+    (estimate,) = [model for line, model in findings(engine, query).items() if query in line]
+    values = estimate["values"]
+    assert main == gems[0] and values["grantedSkill"] == granted
+    engine.call("skills_set_main", group=1)
+    assert engine.call("build_info")["mainSkill"] == main
+    assert ("minionDPS" in values) == (granted == "Summon Hiveborn")
+    engine.call("skills_set_main", group=1, skill=values["skillIndex"])
+    assert engine.call("build_info")["mainSkill"] == granted
+    pob = engine.call("calc_stats", stats=["TotalDPS", "Speed", "AverageDamage"])["values"]
+    assert {"grantedSkillDPS", "averageDamage"} & set(values)
+    for key, stat in [("grantedSkillDPS", "TotalDPS"), ("averageDamage", "AverageDamage")]:
+        assert (key in values) == (stat in pob) and values.get(key) == pytest.approx(pob.get(stat), abs=0.01)
+    assert values["usesPerSecond"] == pytest.approx(pob["Speed"], abs=0.01)
+    if "minionDPS" in values:
+        minion = engine.call("calc_stats", stats=["TotalDPS"], actor="minion")["values"]["TotalDPS"]
+        assert values["minionDPS"] == pytest.approx(minion, abs=0.01)
+
+
+def test_trigger_line_outside_the_main_group_says_how(engine):
+    engine.call("build_new", className="Marauder", level=90)
+    engine.call("items_equip", text="Rarity: Normal\nRusted Sword", slot="Weapon 1")
+    engine.call("skills_add_group", gems=["Double Strike", "Windburst"])
+    engine.call("skills_add_group", gems=["Cleave"], setMain=True)
+    (estimate,) = [model for line, model in findings(engine, "Trigger Windburst").items() if "Trigger Windburst" in line]
+    assert "values" not in estimate and "Windburst" in estimate["how"]
+    engine.call("build_new", className="Ranger", level=90)
+    engine.call("items_equip", text="Rarity: Normal\nShort Bow", slot="Weapon 1")
+    engine.call("skills_add_group", gems=["Kinetic Rain"], setMain=True)
+    (estimate,) = [model for line, model in findings(engine, "Kinetic Rain explode").items() if "explode" in line]
+    assert estimate["values"] == {"grantedSkill": "Kinetic Anomaly", "skillIndex": 2}
+    assert estimate["how"].startswith("PoB disables Kinetic Anomaly here: ")
+
+
 VOLLEY_LINE = ("With at least 40 Dexterity in Radius, Barrage fires an additional 6 projectiles simultaneously on the "
                "first and final attacks")
 

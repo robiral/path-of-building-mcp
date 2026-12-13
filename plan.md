@@ -283,6 +283,12 @@ See §8 for audit findings and fixes.
   on error) and gives damage per attack, per minion (x the line's attacks) and per second if summoned on PoB's
   cooldown. Vaal Smite's aura line gives Smite's 'Area Hit' DPS for the extra target. Mutants 7/7; Windows and Linux 290
   passed, 2 skipped; fresh stdio server E2E OK. Reason-only lines left: 439 distinct.
+- 2026-12-13: Support-granted skills (counts.lua). Windburst, Kinetic Flux, Summon Hiveborn and Kinetic Anomaly are
+  skills PoB adds to the supported skill's group and calculates with their trigger rates; their trigger lines get that
+  skill's uses per second, DPS or average damage and minion DPS from one misc calculation with it selected (the group's
+  selection restored after, even on error), or PoB's disable reason; Windburst's and Living Lightning's own trigger
+  lines (one skill each in PoB's stat descriptions) too. Mutants 8/8; Windows and Linux 298 passed, 2 skipped; fresh
+  stdio server E2E OK. Reason-only lines left: 432 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

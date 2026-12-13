@@ -42,7 +42,8 @@ local OUTSIDE = {
 		{ "also count as Blessing Skills$", "^Passage$", "^Implicit Modifier magnitudes are tripled$", "^Corrupted$",
 			"^Socketed Lightning Spells have no Cost if Triggered$" } },
 	{ "grants skill", "grants or triggers a separate skill; PoB calculates a skill only as its own skill group, so add it with "
-		.. "add_skill_group when search_gems finds it (otherwise PoB cannot calculate it)",
+		.. "add_skill_group when search_gems finds it (otherwise PoB cannot calculate it); a skill a support adds to its "
+		.. "group is already calculated there, and model.estimate gives its numbers when that group is the main skill",
 		{ "^Grants Level %d+ ", "^Grants Call of", "^Triggers ", "^This Skill is Triggered", "^Supported %a+ Trigger ",
 			"Trigger a Socketed Spell", "^Supported Skills are Triggered", "^Supported Skills Trigger ", "^Supported Attacks Trigger ",
 			"Triggered by this Item", "^Trigger Summon " } },

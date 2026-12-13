@@ -176,7 +176,56 @@ local function livingLightning(out, attacks)
 			.. "and the summon triggers at most once per cooldown when the supported skill hits with lightning" }
 end
 
+-- SAFETY: the main group's selected skill changes only for one misc calculation and is restored even when that throws.
+local function groupSkillOutput(name)
+	local build = U.build()
+	local group = build.skillsTab.socketGroupList[build.mainSocketGroup]
+	for index, skill in ipairs(group and group.displaySkillList or {}) do
+		if skill.activeEffect.grantedEffect.name == name then
+			if skill.skillFlags and skill.skillFlags.disable then
+				return nil, index, U.clean(skill.disableReason or "disabled")
+			end
+			local previous = group.mainActiveSkill
+			group.mainActiveSkill = index
+			local ok, result = pcall(function()
+				return build.calcsTab:GetMiscCalculator()({}, false)
+			end)
+			group.mainActiveSkill = previous
+			if not ok then
+				error(result)
+			end
+			return result, index
+		end
+	end
+end
+
+local function grantedSkill(name)
+	return function()
+		local result, index, disabled = groupSkillOutput(name)
+		if disabled then
+			return { values = { grantedSkill = name, skillIndex = index }, how = "PoB disables " .. name .. " here: " .. disabled }
+		end
+		if not result then
+			return { how = "PoB adds " .. name .. " to the supported skill's group; make that group the main skill "
+				.. "(set_main_skill) for its numbers" }
+		end
+		return { values = { grantedSkill = name, skillIndex = index, usesPerSecond = round(result.Speed),
+				grantedSkillDPS = round(result.TotalDPS), averageDamage = round(result.AverageDamage),
+				minionDPS = round(result.Minion and result.Minion.TotalDPS) },
+			how = "PoB already calculates " .. name .. ", trigger rate included, as a skill of the supported skill's group; "
+				.. "set_main_skill skill='" .. name .. "' shows its breakdown" }
+	end
+end
+
 U.addGapEstimates({
+	{ "^Supported Attacks Trigger Windburst on Hit", false, grantedSkill("Windburst") },
+	{ "^This Skill is Triggered by Supported Attack Skills$", false, grantedSkill("Windburst") },
+	{ "^This Skill is Triggered when a Supported Skill deals Lightning Damage with a Hit$", false,
+		grantedSkill("Summon Living Lightning") },
+	{ "^Trigger Summon Living Lightning when a Supported$", false, grantedSkill("Summon Living Lightning") },
+	{ "^Supported Skills Trigger Kinetic Flux on Critical Strike$", false, grantedSkill("Kinetic Flux") },
+	{ "^Supported Offerings Trigger Summon Hiveborn when used$", false, grantedSkill("Summon Hiveborn") },
+	{ "^This Skill is Triggered when Projectiles from Kinetic Rain explode$", false, grantedSkill("Kinetic Anomaly") },
 	{ "^Living Lightning Minions Attack (%d+) times? before dissipating$", false, livingLightning },
 	{ "^(%d+)%% Chance to Summon a Normal Sentinel of Dominance on Hitting$", true, dominatedSentinels },
 	{ "^The first and final shots of the sequence fire (%d+) additional Projectiles simultaneously$", true, barrageEnds },
