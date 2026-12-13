@@ -442,6 +442,14 @@ See §8 for audit findings and fixes.
   per second; the Fortify mastery's life per stack lost is added as regeneration (PoB then applies regeneration rate
   modifiers, which the how text says). Reason-only lines 387 -> 386 unique.
   Mutants 5/5; Windows and Linux 422 passed, 2 skipped.
+- 2026-12-13: Cast on Frostbolt and Fissure's weapons (counts.lua, rules.lua; tests/test_engine_counts.py,
+  test_engine_rules.py). Of the 63 lines the matcher fix left without config, only Ice Nova of Frostbolts' and Vortex
+  of Projection's 'Cast on Frostbolt?' options were right: an estimate now sets them once Frostbolt is in the build
+  (overlapping novas are not counted, as the how text says). Fissure's 'only Axes, Maces, Sceptres or Staves' has no
+  weapon types in PoB, so it still calculates a supported Leap Slam with a sword: a rule check names those skills,
+  allowing the weapons of the Fissure it triggers (unarmed included). The trap and mine 'Melee Weapons' lines stay
+  reasons: PoB's stat is 'disable if melee attack' and it keeps Blade Trap with a dagger, so the rule is ambiguous.
+  Reason-only lines 386 -> 383 unique. Mutants 8/8; Windows and Linux 425 passed, 2 skipped.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

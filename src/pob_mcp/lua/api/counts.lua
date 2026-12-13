@@ -1,4 +1,5 @@
--- Numbers for lines that set how many minions or damaging instances a skill keeps up, from the main skill's output.
+-- Numbers for lines that set how many minions or damaging instances a skill keeps up, from the main skill's output,
+-- and the Configuration that casts a skill on Frostbolt projectiles.
 local U = POBMCP.util
 local M = {}
 
@@ -247,7 +248,27 @@ local function bowAttackTrigger(out, chance, cooldown)
 			.. "as PoB does (before cooldown recovery), and each attack after it triggers with the chance" }
 end
 
+-- WHY: PoB's 'Cast on Frostbolt?' option is how it applies a skill's cast-on-Frostbolt modifiers, and only Frostbolt
+-- projectiles in the build can be cast on.
+local function castOnFrostbolt(var)
+	return function(_, most)
+		local env = U.env()
+		for _, skill in ipairs(env and env.player.activeSkillList or {}) do
+			if skill.activeEffect.grantedEffect.name:find("^Frostbolt") then
+				return { config = { [var] = true }, values = { frostboltsPerCast = most },
+					how = "with Frostbolt in the build this skill is cast on its projectiles: apply config (set_config) so "
+						.. "PoB uses the skill's cast-on-Frostbolt modifiers; an enemy inside several of the up to "
+						.. "frostboltsPerCast areas is hit by each, which PoB does not count" }
+			end
+		end
+		return { how = "add Frostbolt (add_skill_group) to cast this skill on its projectiles; PoB's 'Cast on Frostbolt?' "
+			.. "option then applies the skill's cast-on-Frostbolt modifiers" }
+	end
+end
+
 U.addGapEstimates({
+	{ "^Can expand from up to (%d+) Frostbolt Projectiles$", false, castOnFrostbolt("iceNovaCastOnFrostbolt") },
+	{ "^Can explode from up to (%d+) Frostbolt Projectiles$", false, castOnFrostbolt("vortexCastOnFrostbolt") },
 	{ "^(%d+)%% chance to Trigger a Socketed Spell when you Attack with a Bow, with a ([%d%.]+) second Cooldown$", false,
 		bowAttackTrigger },
 	{ "^Supported Attacks Trigger Windburst on Hit", false, grantedSkill("Windburst") },

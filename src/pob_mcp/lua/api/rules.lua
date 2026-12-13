@@ -1,5 +1,5 @@
 -- Checks the build against restriction lines PoB does not enforce (which minions, heralds, flasks or keystones it may
--- have) and names what breaks each rule.
+-- have, which weapons Fissure's supported skills need) and names what breaks each rule.
 local U = POBMCP.util
 local M = {}
 
@@ -74,7 +74,23 @@ local function supportedWith(skill, stat)
 	return false
 end
 
+-- WHY: PoB gives the support no weapon types, so it still applies the supported skills; the weapons the support allows
+-- are those of the Fissure it triggers (axes, maces, sceptres, staves or unarmed, poedb).
+local function fissureWeapons()
+	local allowed = U.build().data.skills.TriggeredSupportFissure.weaponTypes
+	local broken = {}
+	for _, entry in ipairs(enabledSkills()) do
+		local weapon = entry.skill.actor.weaponData1.type
+		if supportedWith(entry.skill, "supported_skill_can_only_use_axe_mace_and_staff") and not allowed[weapon] then
+			broken[#broken + 1] = entry.name .. " (" .. weapon .. ")"
+		end
+	end
+	return result(broken, "skillsWithOtherWeapons", "the main hand weapon cannot use these supported skills, while PoB "
+		.. "still calculates them; wield an axe, mace, sceptre or staff (or remove the support)")
+end
+
 U.addGapEstimates({
+	{ "^Supported Skills can only be used with Axes, Maces, Sceptres or Staves$", false, fissureWeapons },
 	{ "^Cannot have Minions other than (.+)$", false, function(_, allowed)
 		return onlyMinions({ minionKind(allowed) })
 	end },

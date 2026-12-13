@@ -138,3 +138,19 @@ def test_chaos_inoculation_conflict(engine):
     assert estimates(engine, line)[line]["values"]["followsRule"] is True
     engine.call("tree_allocate", nodes=["Chaos Inoculation"])
     assert estimates(engine, line)[line]["values"] == {"followsRule": False, "conflicts": ["Chaos Inoculation"]}
+
+
+FISSURE_LINE = "Supported Skills can only be used with Axes, Maces, Sceptres or Staves"
+
+
+def test_fissure_names_supported_skills_the_main_hand_cannot_use(engine):
+    engine.call("build_new", className="Duelist", level=90)
+    engine.call("items_equip", text="Rarity: Normal\nRusted Sword", slot="Weapon 1")
+    engine.call("skills_add_group", gems=["Leap Slam", "Ground Slam", "Fissure"], setMain=True)
+    engine.call("skills_add_group", gems=["Cleave"])
+    values = estimates(engine, "Axes, Maces")[FISSURE_LINE]["values"]
+    assert values == {"followsRule": False, "skillsWithOtherWeapons": ["Leap Slam (One Handed Sword)"]}
+    engine.call("items_equip", text="Rarity: Normal\nDriftwood Club", slot="Weapon 1")
+    assert estimates(engine, "Axes, Maces")[FISSURE_LINE]["values"]["followsRule"] is True
+    engine.call("items_remove", slot="Weapon 1")
+    assert estimates(engine, "Axes, Maces")[FISSURE_LINE]["values"]["followsRule"] is True

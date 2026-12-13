@@ -50,3 +50,23 @@ def test_spirit_guards_ranged_weapons_count_animated_weapons(engine):
     each = engine.call("calc_stats", stats=["TotalDPS"], actor="minion")["values"]["TotalDPS"]
     assert each > 0 and values["dpsPerMinion"] == pytest.approx(each, abs=0.01)
     assert values["dpsOfAllMinions"] == pytest.approx(12 * each, rel=0.001)
+
+
+FROSTBOLT_CASES = [
+    ("Ice Nova of Frostbolts", "Can expand from up to 2 Frostbolt Projectiles", "iceNovaCastOnFrostbolt", 2),
+    ("Vortex of Projection", "Can explode from up to 5 Frostbolt Projectiles", "vortexCastOnFrostbolt", 5),
+]
+
+
+@pytest.mark.parametrize(("gem", "line", "var", "most"), FROSTBOLT_CASES)
+def test_skills_cast_on_frostbolt_set_pobs_option_once_frostbolt_is_in_the_build(engine, gem, line, var, most):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=[gem], setMain=True)
+    assert "add Frostbolt" in findings(engine, "Frostbolt Projectiles")[line]["how"]
+    engine.call("skills_add_group", gems=["Frostbolt"])
+    found = findings(engine, "Frostbolt Projectiles")[line]
+    assert found["config"] == {var: True} and found["values"] == {"frostboltsPerCast": most}
+    names = ["AverageDamage", "TotalDot"]
+    before = engine.call("calc_stats", stats=names)["values"]
+    engine.call("config_set", values=found["config"])
+    assert engine.call("calc_stats", stats=names)["values"] != before
