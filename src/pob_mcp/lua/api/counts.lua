@@ -309,6 +309,16 @@ U.addGapEstimates({
 			-- WHY: PoB's Skeleton Mage is the minion "RaisedSkeletonCaster" ("Summoned Skeleton Caster").
 			return minions(out, count, "Skeleton Mages", "RaisedSkeletonCaster")
 		end },
+	{ "^With at least 40 Dexterity in Radius, Animate Weapon can Animate up to (%d+) Ranged Weapons$", false,
+		function(out, count)
+			return minions(out, count, "Ranged Weapons", "AnimatedWeapon")
+		end },
+	{ "^(%d+) Bolts$", true, function(out, bolts)
+		local hit = out.AverageDamage or 0
+		return { values = { boltsPerUse = bolts, damagePerBolt = round(hit), damagePerUseIfAllBoltsHit = round(hit * bolts) },
+			how = "PoB calculates one bolt's explosion (its average damage, hit chance included); the bolts land in a spiral "
+				.. "around the target, so all of them catching one enemy is the upper bound" }
+	end },
 	{ "^(%d+)%% chance to detonate an additional corpse$", true, function(out, chance)
 		local corpses = 1 + chance / 100
 		return { values = { corpsesPerCast = round(corpses), dpsPerCorpse = round(out.TotalDPS),

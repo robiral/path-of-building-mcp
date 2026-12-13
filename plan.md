@@ -294,6 +294,11 @@ See §8 for audit findings and fixes.
   triggers per second = 1 / ((ceil(cooldown / attack interval) - 1 + 100 / chance) x interval) when a bow attack is
   main. Mutants 6/7 (floor for ceil - 1 differs only at exact multiples); Windows and Linux 300 passed, 2 skipped; E2E
   OK. Reason-only lines left: 431 distinct.
+- 2026-12-13: Vaal Firestorm bolts, Spirit Guards and Ward restore (counts.lua, events.lua). '16 Bolts' gets one bolt's
+  average damage and the all-bolts upper bound; Spirit Guards' ranged weapon counts use PoB's Animated Weapon minion
+  (id AnimatedWeapon) DPS; 'Restores Ward on use' gets PoB's Ward and recharge delay. Jorrhast's copies count toward
+  the cap, so they change no DPS and stay reason-only. Mutants 6/7 (AverageHit equals AverageDamage for spells);
+  Windows and Linux 303 passed, 2 skipped; E2E OK. Reason-only lines left: 426 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

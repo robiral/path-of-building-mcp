@@ -216,7 +216,17 @@ def test_bitterblood_fills_from_life_spent_and_baryatic_tension_from_life(engine
     assert tension["maximumBaryaticTension"] == pytest.approx(0.3 * pob["Life"], abs=0.01)
 
 
-CHANT_LINE = "25% chance to Trigger a Socketed Spell when you Attack with a Bow, with a 0.3 second Cooldown"
+def test_ward_restore_on_use_is_the_build_maximum_ward(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("items_equip_unique", name="Elixir of the Unbroken Circle")
+    engine.call("config_custom_mods", text="+500 to Ward\n20% increased Ward")
+    values = estimates(engine, "Restores Ward")["Restores Ward on use"]["values"]
+    pob = stats(engine, "Ward", "WardRechargeDelay")
+    assert pob["Ward"] > 500 and values["wardRestoredPerUse"] == pytest.approx(pob["Ward"], abs=0.01)
+    assert values["wardRechargeDelaySeconds"] == pytest.approx(pob["WardRechargeDelay"], abs=0.01)
+
+
+CHANT_LINE ="25% chance to Trigger a Socketed Spell when you Attack with a Bow, with a 0.3 second Cooldown"
 
 
 @pytest.mark.parametrize("speed_mod", [None, "300% increased Attack Speed"])

@@ -292,6 +292,11 @@ U.addGapEstimates({
 			how = "chance x the main skill's hits per second (PoB's Speed x HitChance x hits per use); each restore refills "
 				.. "PoB's Ward" }
 	end },
+	{ "^Restores Ward on use$", false, function(out)
+		return { values = { wardRestoredPerUse = round(out.Ward or 0),
+				wardRechargeDelaySeconds = round(out.WardRechargeDelay) },
+			how = "the flask refills Ward to PoB's maximum Ward at once, instead of after Ward's recharge delay once broken" }
+	end },
 	{ "^Removes all but one Life on use$", false, function(out)
 		return coruscating(out)
 	end },
