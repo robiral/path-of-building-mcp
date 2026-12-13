@@ -1,0 +1,74 @@
+{
+  "engine": "auto",
+  "canonical_context_file": "AGENTS.md",
+  "max_agents_md_lines": 120,
+  "max_shim_lines": 10,
+  "max_file_lines": 400,
+  "duplicate_window_lines": 10,
+  "max_skill_bytes": 24000,
+  "strict_zero_inline_comments": false,
+  "game_prod": false,
+  "allow_paid_scenario_api": false,
+  "check_ci_workflows": true,
+  "layer_roots": [
+    "src",
+    "Assets/Scripts",
+    "Assets/_Project/Scripts",
+    "Source",
+    "scripts",
+    "app"
+  ],
+  "layers": [
+    "types",
+    "data",
+    "systems",
+    "runtime",
+    "ui"
+  ],
+  "internal_prefixes": [],
+  "shipping_dirs": [
+    "game",
+    "product",
+    "Assets",
+    "Source",
+    "scenes",
+    "src",
+    "public"
+  ],
+  "forbidden_in_shipping": [
+    "tools/rehab",
+    "blender_scripts",
+    "mcp_servers",
+    "authoring_tools"
+  ],
+  "protected_paths": [
+    "AGENTS.md",
+    "tests/acceptance",
+    "specs",
+    ".rehab-lint.json",
+    ".rehab-baseline.json",
+    ".claude/settings.json",
+    ".gemini/settings.json",
+    ".pre-commit-config.yaml",
+    "tools/rehab"
+  ],
+  "disabled_rules": [],
+  "warn_rules": [],
+  "exclude_paths": [
+    "tools/rehab/**",
+    "Assets/Plugins/**",
+    "Assets/ThirdParty/**",
+    "Assets/TextMesh Pro/**",
+    "Assets/Samples/**",
+    "Packages/**",
+    "addons/**",
+    "Plugins/**",
+    "Content/**",
+    ".mono/**",
+    "ThirdParty/**",
+    "**/*.generated.*",
+    "**/*.g.cs",
+    "**/*.d.ts",
+    "**/*.min.*"
+  ]
+}

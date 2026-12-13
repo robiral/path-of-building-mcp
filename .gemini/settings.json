@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "name": "rehab-protected-paths",
+            "type": "command",
+            "command": "python -B tools/rehab/guard_protected_paths.py --gemini-hook",
+            "timeout": 10000
+          }
+        ]
+      }
+    ]
+  }
+}
