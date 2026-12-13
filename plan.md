@@ -414,6 +414,17 @@ See §8 for audit findings and fixes.
   values round down and say so); leech from reflect: life per melee hit taken from the flat 'Reflects ... to Melee
   Attackers' lines on equipped items. Reason-only lines 355 -> 344 unique.
   Mutants 21/21 (2 survivors were redundant checks, removed); Windows and Linux 401 passed, 2 skipped; E2E OK.
+- 2026-12-13: config models and uptimes for 20 more lines (selfstate.lua, uptime.lua; tests/test_engine_selfstate.py,
+  test_engine_uptime.py). Config: socketed hexes reflected to you -> playerCursedWith<Hex> at the skill's level (Bane
+  has no option and is listed), Hex Reflection clears hexes but not marks, reflected Blind -> conditionBlinded when
+  the main skill blinds or the enemy is Blinded, ailment removal on flask use or warcry clears the set ones, lingering
+  consecrated/profane ground and banners (banner and Zealotry needed), Lingering Blade sources with Animate Weapon ->
+  animateWeaponLingeringBlade, Vaal Molten Shell -> VaalMoltenShellDamageMitigated at PoB's guard absorb limit.
+  Values: Wicked Ward and Wellwater recharge, Cruelty uptime min(1, hits x duration) with an averaged overrideCruelty,
+  Feeding Frenzy 1 - (1 - chance)^(minion hits x duration) (poedb chance per hit), Corrupting Fever kept up by the
+  main skill's LifePerSecondCost, tincture linger from Mana Burn stacks. The Shackles line is dropped by PoB's
+  unique data but kept from imported item text. Reason-only lines 344 -> 324 unique.
+  Mutants 49/49 (redundant checks removed); Windows and Linux 415 passed, 2 skipped; E2E OK.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

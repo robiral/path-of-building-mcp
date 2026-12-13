@@ -71,6 +71,11 @@ prove claims with tool output rather than memory.
   prevention lines get the reflect map mod's damage per hit (Map Tier in Configuration) before and after them,
   and leech from reflect the life per melee hit taken; Call of Steel and impale removal lines get the payout from
   PoB's impale numbers; Spell Cascade gets the hits per cast on one large target, Steel Spirit an average.
+  Lines that decide a condition on you become `config`: socketed hexes reflected to you (curse levels), Hex
+  Reflection (clears them), reflected Blind, ailments removed on flask use or warcry, lingering consecrated or
+  profane ground and banners, Lingering Blades for Animate Weapon, Vaal Molten Shell's reflect (its absorb limit).
+  Buffs granted on hit get their uptime from PoB's hit rates (Cruelty, Feeding Frenzy), Corrupting Fever whether
+  the main skill's life cost keeps it up, Energy Shield recharge lines the recharge damage cannot stop.
   Restriction lines PoB does not enforce (minion types, one Herald, flasks, Chaos Inoculation, Bane) get
   `values.followsRule` and the skills or flasks breaking them. Gem lines need that gem as the main skill.
   `model.noEffect` marks a line PoB parses but turns into no number (with the custom mod that does), and
