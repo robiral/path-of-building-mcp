@@ -158,7 +158,22 @@ def test_part_count_lines_multiply_that_part_dps(engine, weapon, gem, query, par
     assert values[count_key] == count and values[total_key] == pytest.approx(count * values["partDPS"], abs=0.05)
 
 
-GLACIAL_LINE = "With 40 Intelligence in Radius, Glacial Cascade has an additional Burst"
+VAAL_SMITE_LINE = "Aura makes Smite strike +1 target with lightning"
+
+
+def test_vaal_smite_aura_adds_a_smite_area_hit_target(engine):
+    engine.call("build_new", className="Marauder", level=90)
+    engine.call("items_equip", text="Rarity: Normal\nRusted Sword", slot="Weapon 1")
+    engine.call("skills_add_group", gems=["Vaal Smite"], setMain=True)
+    assert findings(engine, "Aura makes Smite")[VAAL_SMITE_LINE]["values"] == {"extraLightningTargets": 1}
+    engine.call("skills_add_group", gems=["Smite"], setMain=True)
+    values = findings(engine, "Aura makes Smite")[VAAL_SMITE_LINE]["values"]
+    engine.call("skills_set_main", group=2, part="Area Hit")
+    area = engine.call("calc_stats", stats=["TotalDPS"])["values"]["TotalDPS"]
+    assert values["lightningTargets"] == 1 and values["partDPSOnThatManyTargets"] == pytest.approx(area, abs=0.01)
+
+
+GLACIAL_LINE ="With 40 Intelligence in Radius, Glacial Cascade has an additional Burst"
 
 
 def test_glacial_cascade_burst_needs_glacial_cascade_main(engine):
@@ -232,6 +247,27 @@ def test_boneshatter_pulse_area_follows_pob_stun_duration(engine):
     assert doubled["pulseAreaIncrease"] == min(int(cap), int(increase) * round(2 * seconds / float(step)))
     engine.call("config_custom_mods", text="1000% increased Stun Duration on Enemies")
     assert findings(engine, "Pulse has")[line]["values"]["pulseAreaIncrease"] == int(cap)
+
+
+LIVING_LINE = re.compile(r"^Living Lightning Minions Attack (\d+) times before dissipating$")
+MINION_LIST = "return tostring(POBMCP.util.env().player.mainSkill.activeEffect.grantedEffect.minionList)"
+
+
+def test_living_lightning_minion_damage_comes_from_its_unused_minion_list(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=["Arc", "Living Lightning"], setMain=True)
+    (line, estimate), = [(t, m) for t, m in findings(engine, "Living Lightning Minions").items() if LIVING_LINE.match(t)]
+    attacks = int(LIVING_LINE.match(line).group(1))
+    assert estimate["values"] == {"attacksPerMinion": attacks}
+    engine.call("skills_set_main", group=1, skill="Summon Living Lightning")
+    before = engine.call("calc_stats", stats=["Cooldown", "TotalDPS"])["values"]
+    values = findings(engine, "Living Lightning Minions")[line]["values"]
+    assert lua_exec(engine, MINION_LIST) == b"nil"
+    assert engine.call("calc_stats", stats=["Cooldown", "TotalDPS"])["values"] == before
+    per_attack = values["damagePerAttack"]
+    assert per_attack > 0 and values["damagePerMinion"] == pytest.approx(attacks * per_attack, abs=0.05)
+    assert values["minionsPerSummon"] == 1 and values["maxSummonsPerSecond"] == pytest.approx(1 / before["Cooldown"])
+    assert values["dpsIfSummonedOnCooldown"] == pytest.approx(attacks * per_attack / before["Cooldown"], rel=0.001)
 
 
 VOLLEY_LINE = ("With at least 40 Dexterity in Radius, Barrage fires an additional 6 projectiles simultaneously on the "

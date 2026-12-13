@@ -143,7 +143,41 @@ local function barrageEnds(out, extra)
 			.. "count + 2 x this; PoB's 'All Projectiles' part counts every projectile of the sequence hitting" }
 end
 
+-- SAFETY: PoB reads addMinionList only from supports, so the summon skill gets that list as its minion list for one
+-- misc calculation and has it restored even when that throws.
+local function grantedMinionOutput(skill)
+	local granted = skill.activeEffect.grantedEffect
+	local previous = granted.minionList
+	granted.minionList = granted.addMinionList
+	local ok, result = pcall(function()
+		return U.build().calcsTab:GetMiscCalculator()({}, false)
+	end)
+	granted.minionList = previous
+	if not ok then
+		error(result)
+	end
+	return result
+end
+
+local function livingLightning(out, attacks)
+	local skill = U.env().player.mainSkill
+	if skill.activeEffect.grantedEffect.name ~= "Summon Living Lightning" then
+		return { values = { attacksPerMinion = attacks }, how = "make Summon Living Lightning (in the supported skill's "
+			.. "group) the main skill (set_main_skill skill=...) for its minion's damage" }
+	end
+	local perAttack = (grantedMinionOutput(skill).Minion or {}).AverageDamage or 0
+	local perSummon = constantStat(skill, "living_lightning_number_of_minions_to_spawn")
+	local summons = (out.Cooldown or 0) > 0 and 1 / out.Cooldown or 0
+	return { values = { damagePerAttack = round(perAttack), damagePerMinion = round(attacks * perAttack),
+			minionsPerSummon = perSummon, maxSummonsPerSecond = round(summons),
+			dpsIfSummonedOnCooldown = round(summons * perSummon * attacks * perAttack) },
+		how = "PoB has the Living Lightning minion but never creates it for this skill (it reads addMinionList only from "
+			.. "supports), so its damage comes from one calculation with that minion; each minion attacks this many times, "
+			.. "and the summon triggers at most once per cooldown when the supported skill hits with lightning" }
+end
+
 U.addGapEstimates({
+	{ "^Living Lightning Minions Attack (%d+) times? before dissipating$", false, livingLightning },
 	{ "^(%d+)%% Chance to Summon a Normal Sentinel of Dominance on Hitting$", true, dominatedSentinels },
 	{ "^The first and final shots of the sequence fire (%d+) additional Projectiles simultaneously$", true, barrageEnds },
 	{ "^With at least 40 Dexterity in Radius, Barrage fires an additional (%d+) projectiles simultaneously on the first "
@@ -159,6 +193,13 @@ U.addGapEstimates({
 	end },
 	{ "^Lightning strikes (%d+) targets? within [%d%.]+ metres?$", true,
 		partCount("Area Hit", "lightningTargets", "partDPSOnThatManyTargets") },
+	{ "^Aura makes Smite strike %+(%d+) targets? with lightning$", false, function(out, count)
+		if U.env().player.mainSkill.activeEffect.grantedEffect.name ~= "Smite" then
+			return { values = { extraLightningTargets = count },
+				how = "make Smite the main skill (set_main_skill) for its 'Area Hit' DPS on the extra target" }
+		end
+		return partCount("Area Hit", "lightningTargets", "partDPSOnThatManyTargets")(out, count)
+	end },
 	{ "^Wave causes Shockwaves from up to (%d+) Enemies in each Area$", true,
 		partCount("Shockwaves", "shockwavesPerArea", "partDPSIfAllHitOneTarget") },
 	{ "^With 40 Intelligence in Radius, Glacial Cascade has an additional Burst$", false, partDPS("Initial Bursts") },

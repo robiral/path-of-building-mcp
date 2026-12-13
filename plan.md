@@ -278,6 +278,11 @@ See §8 for audit findings and fixes.
   PoB's Life, filled at Life cost x uses per second (poedb: gained equal to Life spent); Baryatic Tension's maximum
   is its share of Life; Blade Trap's extra rotation applies only under PoB's DualWielding condition. Mutants 11/11;
   Windows and Linux 288 passed, 2 skipped; fresh stdio server E2E OK. Reason-only lines left: 441 distinct.
+- 2026-12-13: Living Lightning and Vaal Smite (counts.lua). PoB reads addMinionList only from supports, so Summon
+  Living Lightning never gets its minion; the estimate sets that list for one misc calculation (restored after, even
+  on error) and gives damage per attack, per minion (x the line's attacks) and per second if summoned on PoB's
+  cooldown. Vaal Smite's aura line gives Smite's 'Area Hit' DPS for the extra target. Mutants 7/7; Windows and Linux 290
+  passed, 2 skipped; fresh stdio server E2E OK. Reason-only lines left: 439 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars
