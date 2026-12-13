@@ -60,7 +60,8 @@ prove claims with tool output rather than memory.
   ailments, Pact Boons averaged over the build's Pact rate, enemy hit damage scaled for Lucky or Unlucky enemy
   hits from PoB's monster damage spread). Event lines get the amount per event from the build's
   pools, and a per-second custom mod when the build sets the rate (main skill uses, warcry or guard cooldowns);
-  minion and instance counts get the total for the main skill (a gem's `count` makes `full_dps` add them up).
+  minion and instance counts get the total for the main skill (a gem's `count` makes `full_dps` add them up);
+  target limits, splash and spreading ailments get the damage each extra enemy in a pack takes.
   Gem lines need that gem as the main skill.
   `model.noEffect` marks a line PoB parses but turns into no number (with the custom mod that does), and
   `model.partOf` is the whole modifier when it wraps across lines.

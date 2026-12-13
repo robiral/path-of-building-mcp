@@ -226,6 +226,13 @@ See §8 for audit findings and fixes.
   with no armour). Mutants 10/10 after adding a monster-count assertion; Windows and Linux 248 passed, 2 skipped;
   fresh stdio server E2E OK. Reason-only lines left: 549 distinct (geometry, AI, non-combat, restrictions, lines
   PoB applies elsewhere, events the build gives no rate for).
+- 2026-12-13: Pack lines get numbers (pack.lua). Target limits give the hit DPS per target and on a pack that size;
+  splash gives the hit DPS per surrounding enemy at the splash supports' own 'support_melee_splash_damage_+%_final_
+  for_splash' level value; spreading ignites and shocks give PoB's ignite DPS and shock effect per extra enemy;
+  totem regeneration and Torchoak's reflect come from PoB's TotemLife. Gem-line estimates now also run for a
+  support that supports the main skill (PoB's effectList holds only supports that apply). Mutants 11/11 after
+  dropping two redundant branches; Windows and Linux 252 passed, 2 skipped; fresh stdio server E2E OK.
+  Reason-only lines left: 524 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

@@ -30,7 +30,7 @@ local OUTSIDE = {
 			"less Movement Speed when the Debuff starts" } },
 	{ "not simulated", "changes your totems' own recovery or slows applied to them, or interruption of your skills and Energy "
 		.. "Shield recharge by stuns or damage; PoB calculates totem life, stun and recharge values without a timeline of "
-		.. "hits taken, so these change none of its numbers",
+		.. "hits taken, so these change none of its numbers (model.estimate gives totem regeneration from PoB's totem life)",
 		{ "^Totems' Action Speed cannot be modified", "^Totems Regenerate", "ignore interruption from Stuns",
 			"Recharge is not interrupted by Damage", "Recharge is not delayed by Damage", "Energy Shield starts at zero" } },
 	{ "applied elsewhere", "PoB already applies this: the gem's skill types carry the tag, the line it labels is "
@@ -45,7 +45,8 @@ local OUTSIDE = {
 			"Trigger a Socketed Spell", "^Supported Skills are Triggered", "^Supported Skills Trigger ", "^Supported Attacks Trigger ",
 			"Triggered by this Item", "^Trigger Summon " } },
 	{ "not simulated", "changes movement, targeting, projectile paths or shape, which PoB does not simulate; it calculates per-hit "
-		.. "and per-second values, so estimate extra hits with Configuration options or custom mods",
+		.. "and per-second values, so estimate extra hits with Configuration options or custom mods (in scope 'build', "
+		.. "model.estimate gives splash damage and spread ailments per extra enemy for the main skill)",
 		{ "angle$", "[Rr]otation", "[Ss]piral", "in a circle", "random directions", "[Kk]nockback", "Knock %a+ Back",
 			"Attachment Range", "[Cc]haining range", "[Rr]eturn to you", "Projectiles Return", "Size$", "to Flee", "increased Range$",
 			"Fork", "[Cc]hain when", "[Cc]an Chain", "can Split", "[Ss]pread$", "no spread", "Deceleration", "Pierce",
@@ -82,7 +83,7 @@ local OUTSIDE = {
 			"every third time", "^Explosion deals", "Removed life is Regenerated", "when your Totems die" } },
 	{ "limit", "sets how many instances (minions, projectiles, corpses, charges, stages) can exist; PoB calculates one instance "
 		.. "and only the counts it models (Calcs tab, Configuration counts), so scale by the count yourself or set that count "
-		.. "(a gem's count multiplies it in full_dps; model.estimate adds minions and overlapping instances up)",
+		.. "(a gem's count multiplies it in full_dps; model.estimate adds minions, overlapping instances and targets up)",
 		{ "^Maximum %d", "^Maximum of %d", "^%d+ Maximum ", "^Summons %d", "^Can have up to %d", "Maximum number of corpses",
 			"^Creates %d", "^%d+ Bolts$", "^Summon %d+ additional", "can Summon up to %d", "cannot Summon more than",
 			"^Causes %d+ ", "^Each wave has %d", "^Has %d+ Flames", "creates %d+ additional explosions", "^Fires %d+ secondary",

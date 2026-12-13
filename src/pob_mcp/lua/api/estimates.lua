@@ -11,17 +11,23 @@ local function whole(value)
 	return math.floor(value + 0.5)
 end
 
-local function mainEffect()
-	local env = U.env()
-	local skill = env and env.player and env.player.mainSkill
-	return skill and skill.activeEffect
+local function names(effect, name)
+	local gem = effect.srcInstance and effect.srcInstance.gemData
+	return effect.grantedEffect.name == name or gem ~= nil and gem.name == name
 end
 
--- WHY: a gem line describes that gem's skill, so PoB's output only measures it while that skill is the main skill.
+-- WHY: a gem line describes that gem's skill, so PoB's output only measures it while that skill is the main skill
+-- (or, for a support, while it supports the main skill). effectList holds the active effect and only the supports
+-- that apply to it.
 local function isMain(name)
-	local effect = mainEffect()
-	local gem = effect and effect.srcInstance and effect.srcInstance.gemData
-	return effect ~= nil and (effect.grantedEffect.name == name or gem ~= nil and gem.name == name)
+	local env = U.env()
+	local skill = env and env.player and env.player.mainSkill
+	for _, effect in ipairs(skill and skill.effectList or {}) do
+		if names(effect, name) then
+			return true
+		end
+	end
+	return false
 end
 
 local function hitDamage(out)
@@ -351,7 +357,8 @@ function U.gapEstimate(line, name, live)
 				return nil
 			end
 			if entry[2] and not isMain(name) then
-				return { how = "make " .. name .. " the main skill (set_main_skill) to get numbers for this line" }
+				return { how = "make " .. name .. " (or, for a support, a skill it supports) the main skill (set_main_skill) "
+					.. "to get numbers for this line" }
 			end
 			for i, value in ipairs(captures) do
 				captures[i] = tonumber(value) or value
