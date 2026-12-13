@@ -214,11 +214,14 @@ async def search_mods(
     source: Annotated[str, Field(description="natural (prefix/suffix pool), crafted (bench), essence or veiled")] = "natural",
     affix_type: Annotated[str | None, Field(description="Prefix or Suffix")] = None,
     influences: Annotated[list[str] | None, Field(description="Influences on the item: Shaper, Elder, Crusader, Redeemer, Hunter, Warlord")] = None,
+    cluster: Annotated[str | None, Field(description="Cluster jewel bases (required there): the enchant, e.g. 'Fire Damage'")] = None,
     limit: Annotated[int, Field(ge=1, le=300)] = 60,
 ) -> str:
-    """Mods that can appear on a base, with tier ranges, item level requirements and spawn weights. Use to write realistic rare items."""
+    """Mods that can appear on a base, with tier ranges, item level requirements and spawn weights. Use to write realistic
+    rare items. On a cluster jewel the notables listed are the ones that roll with its 'cluster' enchant."""
     return await run_text(
-        "data_search_mods", base=base, query=query, source=source, affixType=affix_type, influences=influences, limit=limit
+        "data_search_mods", base=base, query=query, source=source, affixType=affix_type, influences=influences,
+        cluster=cluster, limit=limit,
     )
 
 

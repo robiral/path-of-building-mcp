@@ -42,10 +42,13 @@ e.g. `Allocates Whispers of Doom` (anoint) or `{enchant}...`.
   Abyss jewels need an abyssal socket (on belts/abyss items) or a tree socket.
 - Equip into a tree socket by giving `slot` as the socket node id or name (allocate the socket first:
   `search_passives(node_type="socket")`). Radius jewels (Thread of Hope, Timeless jewels) affect nodes around it.
-- Cluster jewels: base `Large Cluster Jewel` etc. with lines `Adds 8 Passive Skills`,
+- Cluster jewels: `craft_rare(base="Large Cluster Jewel", cluster="Fire Damage", passives=8, mods=["Burning Bright",
+  "Smoking Remains", "Fire Resistance"])` writes the enchant lines and takes only notables that roll with that
+  enchant (2 prefix notables plus suffix notables on large ones, one notable on small ones);
+  `search_mods(base, cluster=...)` lists them. By hand the lines are `Adds 8 Passive Skills`,
   `2 Added Passive Skills are Jewel Sockets`, `Added Small Passive Skills grant: 12% increased Fire Damage`,
   `1 Added Passive Skill is <Notable>`. Socket into an outer jewel socket; PoB builds the subgraph, then
-  allocate the generated nodes by name.
+  allocate the generated nodes by name (`rank_passives` ranks them).
 - Timeless jewels: `Glorious Vanity`, `Lethal Pride`, etc. with the seed/conqueror line from the item (e.g.
   `Commanded leadership over 10000 warriors under Kaom`, then `Passives in radius are Conquered by the Karui`);
   PoB transforms nodes in radius.

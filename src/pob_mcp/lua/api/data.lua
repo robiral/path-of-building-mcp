@@ -99,6 +99,8 @@ function M.data_search_mods(args)
 		U.fail("Provide 'base' (an item base name such as 'Vaal Regalia' or 'Two-Stone Ring')")
 	end
 	local item, base = U.sampleItem(args.base, args.influences)
+	local cluster = item.clusterJewel and U.clusterSetup(item, args)
+	local tags = U.clusterTags(item)
 	local source = args.source or "natural"
 	local results = {}
 	local function consider(id, mod, kind, extra)
@@ -118,7 +120,7 @@ function M.data_search_mods(args)
 	if source == "natural" then
 		for id, mod in pairs(item.affixes or {}) do
 			if mod.type == "Prefix" or mod.type == "Suffix" then
-				local weight = item:GetModSpawnWeight(mod)
+				local weight = item:GetModSpawnWeight(mod, tags)
 				if weight > 0 then
 					consider(id, mod, "natural", { weight = weight })
 				end
@@ -158,7 +160,8 @@ function M.data_search_mods(args)
 	end)
 	local limited, truncated = U.limit(results, args.limit or 60)
 	return {
-		base = base and args.base, itemType = base.type, source = source, count = #results, truncated = truncated, mods = limited,
+		base = base and args.base, itemType = base.type, cluster = cluster, source = source, count = #results, truncated = truncated,
+		mods = limited,
 		note = "Item text uses the mod text with a rolled value inside each (min-max) range. Prefix/suffix limit is 3 each on rares.",
 	}
 end

@@ -116,16 +116,20 @@ async def craft_rare(
     quality: Annotated[int | None, Field(ge=0, le=30, description="Default 20 on weapons, armour and flasks")] = None,
     name: Annotated[str | None, Field(description="Item name")] = None,
     enchants: Annotated[list[str] | None, Field(description="Anoint or lab enchant lines, e.g. 'Allocates Constitution' (search_anoints, search_enchantments)")] = None,
+    cluster: Annotated[str | None, Field(description="Cluster jewel bases: the enchant, e.g. 'Fire Damage'; notables then go in mods by name")] = None,
+    passives: Annotated[int | None, Field(ge=2, le=12, description="Passives a cluster jewel adds (default: its minimum, 8/4/2)")] = None,
     equip: Annotated[bool, Field(description="Also equip it (returns statChanges)")] = False,
     slot: Annotated[str | None, Field(description="Slot when equipping; auto-picked if omitted")] = None,
 ) -> str:
     """Write a rare (or magic item) that could exist from mod requests: each takes a real tier on the base within the
     item level, the 3 prefix / 3 suffix limits (2/2 on jewels, 1/1 magic), one mod per group, one essence mod and the bench-craft limit (adds
     'Can have up to 3 Crafted Modifiers' for a second craft). Returns the item text, each pick with its group, tier and
-    alternatives, and the requests that did not fit with the reason; edit the text and pass it to equip_item if needed."""
+    alternatives, and the requests that did not fit with the reason; edit the text and pass it to equip_item if needed.
+    Cluster jewels take 'cluster' and 'passives'; only notables that roll with that enchant are found."""
     return await run_text(
         "items_craft_rare", base=base, mods=mods, itemLevel=item_level, influences=influences, roll=roll, tier=tier,
-        rarity=rarity, quality=quality, name=name, enchants=enchants, equip=equip or None, slot=slot,
+        rarity=rarity, quality=quality, name=name, enchants=enchants, cluster=cluster, passives=passives, equip=equip or None,
+        slot=slot,
     )
 
 

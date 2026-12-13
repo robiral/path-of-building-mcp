@@ -85,7 +85,7 @@ def test_groups_wordings_and_influences(engine):
 
 def test_refusals_and_what_if(engine):
     engine.call("build_new", className="Witch", level=90)
-    for base, mods, message in [("Large Cluster Jewel", ["Life"], "cannot have rolled"), ("Nope", ["Life"], "Unknown item base"),
+    for base, mods, message in [("Large Cluster Jewel", ["Life"], "Pass cluster as one"), ("Nope", ["Life"], "Unknown item base"),
                                 ("Vaal Regalia", [], "Provide 'mods'"), ("Quicksilver Flask", ["Life"], "can be magic at most")]:
         with pytest.raises(PobError, match=message):
             craft(engine, base, mods)

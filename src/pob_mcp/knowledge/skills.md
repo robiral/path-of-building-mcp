@@ -8,7 +8,8 @@ Supports only affect active skills in the same group whose skill types match (Po
 
 - `rank_supports(group, stat="CombinedDPS")` adds each support that can apply to the group and ranks them by PoB's
   calculated stat change, as PoB's gem list sorts by DPS; `needsWeapon` marks supports the weapon disables,
-  `replace=<gem>` ranks swaps for a full group, `include_legacy=true` adds legacy gems.
+  `replace=<gem>` ranks swaps for a full group, `include_legacy=true` adds legacy gems. `trigger=true` marks
+  trigger supports (Cast when Stunned, ...), rated as if their condition came as often as the cooldown allows.
 - Gem level defaults to the gem's natural max (20 for most, 5 for awakened), quality to 20.
   Level 21 / quality 23 (corrupted) are allowed. Transfigured gems: use the full name ("Arc of Surging").
 - Vaal gems grant both the base and the Vaal skill.

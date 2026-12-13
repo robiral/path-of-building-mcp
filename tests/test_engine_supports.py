@@ -85,3 +85,11 @@ def test_free_sockets_count_every_group_in_the_slot(engine):
     assert not any("free socket" in entry["issue"] for entry in engine.call("build_audit")["consider"])
     engine.call("skills_update_group", index=1, slot="")
     assert "sockets" not in engine.call("skills_rank_supports", limit=1)
+
+
+def test_trigger_supports_are_marked(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=["Essence Drain"], setMain=True)
+    ranked = {entry["name"]: entry for entry in engine.call("skills_rank_supports", limit=200)["results"]}
+    assert ranked["Cast when Stunned"]["trigger"] is True and "trigger" not in ranked["Controlled Destruction"]
+    assert "trigger=true supports are rated at PoB's trigger rate" in engine.call("skills_rank_supports", limit=1)["note"]

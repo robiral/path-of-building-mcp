@@ -7,7 +7,7 @@ local SOURCES = { natural = true, crafted = true, essence = true, veiled = true 
 local RANGE = "%((%d+%.?%d*)%-(%d+%.?%d*)%)"
 local MULTIMOD = "Can have up to 3 Crafted Modifiers"
 
-local function pool(item, source, level)
+local function pool(item, source, level, tags)
 	local out = {}
 	local function add(mod, rank)
 		if mod.group and (mod.type == "Prefix" or mod.type == "Suffix") then
@@ -30,7 +30,7 @@ local function pool(item, source, level)
 		end
 	else
 		for _, mod in pairs(source == "natural" and item.affixes or data.veiledMods) do
-			if item:GetModSpawnWeight(mod) > 0 and (mod.level or 0) <= level then
+			if item:GetModSpawnWeight(mod, tags) > 0 and (mod.level or 0) <= level then
 				add(mod, mod.level)
 			end
 		end
@@ -44,10 +44,10 @@ end
 
 -- WHY: a request names a family (group and wording) and the shortest wording carrying its words wins, so "maximum Life"
 -- means the flat life prefix rather than a hybrid, a conditional or a minion mod with the same words.
-local function families(item, source, query, level)
+local function families(item, source, query, level, tags)
 	local wanted = U.lower(U.modShape(query))
 	local byKey, list = {}, {}
-	for _, entry in ipairs(pool(item, source, level)) do
+	for _, entry in ipairs(pool(item, source, level, tags)) do
 		local shape = U.modShape(table.concat(entry.mod, "\n"))
 		if U.matches(shown(shape) .. " " .. entry.mod.group, wanted) then
 			local key = entry.mod.group .. "\0" .. shape
@@ -101,13 +101,18 @@ local function others(list, shape)
 end
 
 local function chooser(item, args, limit, level, magic)
-	local state = { used = {}, counts = { Prefix = 0, Suffix = 0 }, picks = {}, skipped = {}, crafted = 0, essence = 0 }
+	local state = { used = {}, counts = { Prefix = 0, Suffix = 0 }, picks = {}, skipped = {}, crafted = 0, essence = 0,
+		tags = U.clusterTags(item) }
 	local roll = math.min(1, math.max(0, tonumber(args.roll) or 0.5))
 	local tier = math.max(1, math.floor(tonumber(args.tier) or 1))
 	local function take(request, source, family, index, value, list)
 		local entry = family.tiers[index]
 		state.used[family.group] = request
 		state.counts[family.affixType] = state.counts[family.affixType] + 1
+		-- INVARIANT: a mod's tags join the item's, as a small cluster's notable bars a second notable.
+		for _, tag in ipairs(entry.mod.tags or {}) do
+			state.tags[tag] = true
+		end
 		table.insert(state.picks, { request = request, source = source, group = family.group, affixType = family.affixType,
 			tier = index, tiers = #family.tiers, level = entry.mod.level, roll = math.floor(value * 1000 + 0.5) / 1000,
 			mod = shown(table.concat(entry.mod, "\n")), lines = entry.mod, alternatives = others(list or {}, family.shape) })
@@ -116,15 +121,20 @@ local function chooser(item, args, limit, level, magic)
 		if not SOURCES[source] then
 			return string.format("unknown source '%s'; use natural, crafted, essence or veiled", source)
 		end
-		local list = families(item, source, query, level)
-		if not list[1] then
-			return string.format("no %s mod on %s at item level %d matches", source, item.baseName, level)
+		local list = families(item, source, query, level, state.tags)
+		local blocked = not list[1] and families(item, source, query, level, U.clusterTags(item))[1]
+		if blocked then
+			return string.format("'%s' cannot roll beside the mods already picked", shown(blocked.shape))
+		elseif not list[1] then
+			local skill = item.clusterJewel and item.clusterJewel.skills[item.clusterJewelSkill]
+			return string.format("no %s mod on %s%s at item level %d matches", source, item.baseName,
+				skill and " (" .. skill.name .. ")" or "", level)
 		elseif source == "essence" and state.essence > 0 then
 			return "an item has only one essence mod"
 		elseif source == "crafted" and state.crafted >= (magic and 1 or 2) then
 			return magic and "a magic item takes one bench craft" or "at most two bench crafts besides '" .. MULTIMOD .. "'"
 		end
-		local multimod = source == "crafted" and state.crafted == 1 and families(item, "crafted", MULTIMOD, level)[1]
+		local multimod = source == "crafted" and state.crafted == 1 and families(item, "crafted", MULTIMOD, level, state.tags)[1]
 		local best = list[1]
 		for _, family in ipairs(list) do
 			local need = { Prefix = 0, Suffix = multimod and 1 or 0 }
@@ -168,6 +178,9 @@ local function itemText(item, base, args, state, level, roll)
 		text[#text + 1] = "Quality: " .. math.floor(quality)
 	end
 	local implicits = {}
+	for _, line in ipairs(U.clusterLines(item)) do
+		implicits[#implicits + 1] = "{enchant}" .. line
+	end
 	for _, line in ipairs(type(args.enchants) == "table" and args.enchants or {}) do
 		implicits[#implicits + 1] = "{enchant}" .. tostring(line):gsub("^{enchant}", "")
 	end
@@ -200,9 +213,8 @@ function M.items_craft_rare(args)
 		U.fail("rarity must be rare or magic")
 	end
 	local item, base = U.sampleItem(args.base or "", args.influences)
-	if item.clusterJewel or not item.affixes then
-		U.fail("%s cannot have rolled prefixes and suffixes; write it with equip_item", item.baseName)
-	elseif (base.type == "Flask" or base.type == "Tincture") and rarity ~= "magic" then
+	local cluster = item.clusterJewel and U.clusterSetup(item, args)
+	if (base.type == "Flask" or base.type == "Tincture") and rarity ~= "magic" then
 		U.fail("%s can be magic at most; pass rarity='magic'", item.baseName)
 	end
 	local level = math.max(1, math.floor(tonumber(args.itemLevel) or 84))
@@ -224,7 +236,7 @@ function M.items_craft_rare(args)
 			end
 		end
 	end
-	local result = { itemLevel = level, prefixes = state.counts.Prefix, suffixes = state.counts.Suffix, limit = limit,
+	local result = { cluster = cluster, itemLevel = level, prefixes = state.counts.Prefix, suffixes = state.counts.Suffix, limit = limit,
 		picks = state.picks, skipped = state.skipped[1] and state.skipped or nil,
 		text = itemText(item, base, args, state, level, math.min(1, math.max(0, tonumber(args.roll) or 0.5))) }
 	for _, pick in ipairs(state.picks) do
@@ -261,6 +273,9 @@ end
 function M.items_rank_mods(args)
 	local slot = U.slotFor(args.slot or "")
 	local current = startingItem(args, slot, math.floor(tonumber(args.itemLevel) or 84))
+	if current.clusterJewel then
+		U.fail("A cluster jewel's mods only count through the passives it adds; socket it and rank those with rank_passives")
+	end
 	local level = math.floor(tonumber(args.itemLevel) or current.itemLevel or 84)
 	local source = args.source or "natural"
 	if not SOURCES[source] then

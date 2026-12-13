@@ -110,7 +110,7 @@ function M.skills_rank_supports(args)
 			local gain = U.powerOf(calcFunc(), statTable) - base
 			results[#results + 1] = { name = gemData.name, gain = U.round(gain, 3),
 				gainPercent = base ~= 0 and U.round(gain / math.abs(base) * 100, 3) or nil, tags = U.clean(gemData.tagString or ""),
-				needsWeapon = needs(gemData.grantedEffect) }
+				needsWeapon = needs(gemData.grantedEffect), trigger = gemData.grantedEffect.isTrigger or nil }
 		end
 	end)
 	group.gemList[at] = original
@@ -125,8 +125,10 @@ function M.skills_rank_supports(args)
 		freeSockets = sockets and sockets - used,
 		replaces = swapped and group.gemList[swapped].gemData.name or nil, evaluated = #results, truncated = truncated,
 		results = U.limit(results, args.limit or 20),
-		note = swapped and "gain = the stat change from swapping that gem for each support"
-			or "gain = the stat change from adding each support to the group; when its item's sockets are full pass replace=<gem>" }
+		note = (swapped and "gain = the stat change from swapping that gem for each support"
+			or "gain = the stat change from adding each support to the group; when its item's sockets are full pass replace=<gem>")
+			.. ". trigger=true supports are rated at PoB's trigger rate, as if their condition (being stunned, taking damage, "
+			.. "breaking ward) came as often as the cooldown allows: check that with set_config first." }
 end
 
 return M

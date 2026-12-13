@@ -399,6 +399,13 @@ See §8 for audit findings and fixes.
   exactly. needsWeapon marks supports the weapon disables; sockets/freeSockets count the slot as CalcSetup does
   (U.socketUse), and build_audit suggests rank_supports when the main skill's item has free sockets.
   Mutants 27/27; Windows and Linux 392 passed, 2 skipped; E2E OK.
+- 2026-12-13: cluster jewels in craft_rare and search_mods (cluster.lua; tests/test_engine_cluster.py). cluster=
+  picks the enchant (exact name first, attribute enchants left out as PoB's crafting pane does) and passives= the
+  count; the enchant lines are written as {enchant} implicits, and the enchant's tag plus the tags of mods already
+  picked feed GetModSpawnWeight, so only notables that roll with the enchant are found and a small cluster takes one.
+  rank_item_mods refuses cluster jewels (their mods count only through allocated passives). rank_supports marks
+  trigger supports, whose DPS assumes the trigger condition at the cooldown rate.
+  Mutants 24/24; Windows and Linux 396 passed, 2 skipped; E2E OK.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars
