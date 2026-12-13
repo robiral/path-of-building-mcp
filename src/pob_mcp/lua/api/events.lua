@@ -315,6 +315,29 @@ U.addGapEstimates({
 				how = "the main skill's mana cost x uses per second fills the total; the buff lasts its seconds from "
 					.. "each fill, so its uptime is min(1, seconds x mana per second / total) and the custom mod averages it" }
 		end },
+	{ "^Gain (%d+) Momentum when you Use a Supported Skill$", true, function(out, perUse)
+		local env = U.env()
+		local skill = env.player.mainSkill
+		local maximum = skill.skillModList:Sum("BASE", skill.skillCfg, "MomentumStacksMax")
+		local usesPerCycle = maximum / perUse
+		return { values = { maximumMomentum = maximum,
+				pobAverageMomentum = env.player.modDB:Sum("BASE", nil, "Multiplier:MomentumStacks"),
+				usesPerSecond = round(out.Speed), swiftnessPerSecond = usesPerCycle > 0 and round((out.Speed or 0) / usesPerCycle) },
+			how = "PoB already averages the Momentum stacks (MomentumStacks in Configuration overrides it); each time this "
+				.. "many uses reach the maximum, Momentum resets and Swiftness is granted" }
+	end },
+	{ "^Gain (%d+) Vaal Souls? per second$", false, function(out, souls)
+		local cycle = (out.SoulGainPreventionDuration or 0) + (out.SoulCost or 0) / souls
+		if cycle <= 0 then
+			return { values = { soulsPerSecond = souls }, how = "make a Vaal skill the main skill (set_main_skill) for its "
+				.. "uses per minute from this soul rate" }
+		end
+		return { values = { soulsPerSecond = souls, soulCost = out.SoulCost,
+				soulGainPreventionSeconds = round(out.SoulGainPreventionDuration), secondsPerUse = round(cycle),
+				usesPerMinute = round(60 / cycle), uptime = out.Duration and round(math.min(1, out.Duration / cycle)) },
+			how = "after each use no souls are gained for PoB's Soul Gain Prevention, then the soul cost refills at this "
+				.. "rate (souls from kills come on top); uptime is the skill's duration over that cycle" }
+	end },
 	{ "^When a Minion within %d+ metres dies, gain Rotten Bulwark equal to (%d+)%% of its maximum Life$", false,
 		perEvent("MinionLife", "minionLife", "nearby minion death") },
 	{ "^Every (%d+) seconds, gain one of the following for (%d+) seconds:$", false, function(_, interval, seconds)

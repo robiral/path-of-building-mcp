@@ -163,3 +163,35 @@ def test_valour_per_warcry_and_rotten_bulwark_per_minion_death(engine):
         "When a Minion within 4 metres dies, gain Rotten Bulwark equal to 9% of its maximum Life"]["values"]
     minion_life = engine.call("calc_stats", stats=["Life"], actor="minion")["values"]["Life"]
     assert bulwark["perEvent"] == pytest.approx(0.09 * minion_life, abs=0.01)
+
+
+
+@pytest.mark.parametrize("line, souls", [("Gain 1 Vaal Soul per second", 1), ("Gain 2 Vaal Souls per second", 2)])
+def test_vaal_soul_rate_gives_uses_after_soul_gain_prevention(engine, line, souls):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("items_equip", text=f"Rarity: Rare\nSoul Test\nIron Ring\n{line}")
+    engine.call("skills_add_group", gems=["Vaal Righteous Fire"])
+    engine.call("skills_add_group", gems=["Arc"], setMain=True)
+    assert estimates(engine, "Vaal Soul")[line]["values"] == {"soulsPerSecond": souls}
+    engine.call("skills_set_main", group=1)
+    values = estimates(engine, "Vaal Soul")[line]["values"]
+    pob = stats(engine, "SoulCost", "SoulGainPreventionDuration", "Duration")
+    cycle = pob["SoulGainPreventionDuration"] + pob["SoulCost"] / souls
+    assert values["soulCost"] == pob["SoulCost"] and values["secondsPerUse"] == pytest.approx(cycle, abs=0.01)
+    assert values["usesPerMinute"] == pytest.approx(60 / cycle, abs=0.01)
+    assert values["uptime"] == pytest.approx(pob["Duration"] / cycle, abs=0.01)
+
+
+MOMENTUM_LINE = "Gain 1 Momentum when you Use a Supported Skill"
+
+
+def test_momentum_reports_pob_average_and_swiftness_rate(engine):
+    engine.call("build_new", className="Marauder", level=90)
+    engine.call("items_equip", text="Rarity: Normal\nRusted Sword", slot="Weapon 1")
+    engine.call("skills_add_group", gems=["Double Strike", "Momentum"], setMain=True)
+    values = estimates(engine, "Momentum when you Use")[MOMENTUM_LINE]["values"]
+    speed = stats(engine, "Speed")["Speed"]
+    assert values["maximumMomentum"] >= 3 and 0 < values["pobAverageMomentum"] <= values["maximumMomentum"]
+    assert values["swiftnessPerSecond"] == pytest.approx(speed / values["maximumMomentum"], abs=0.01)
+    engine.call("config_set", values={"MomentumStacks": 1})
+    assert estimates(engine, "Momentum when you Use")[MOMENTUM_LINE]["values"]["pobAverageMomentum"] == 1

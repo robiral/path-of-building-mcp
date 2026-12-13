@@ -213,6 +213,9 @@ def test_ignored_lines_come_with_working_models(engine):
     assert all(entry["supported"] for entry in engine.call("calc_parse_mod", text=custom)["results"])
     assert models["(20-30)% increased Damage with Hits against Rare monsters"]["customMod"] == "30% increased Damage with Hits"
     assert models["This Gem gains 100% increased Experience"]["outsideCalc"]["category"] == "non-combat"
+    assert models["100% increased Stealth"]["outsideCalc"]["category"] == "non-combat"
+    bite = models["Critical Strikes have (10-20)% chance to Blind Enemies while you have Cat's Stealth"]
+    assert "outsideCalc" not in bite and "aspectOfTheCatCatsStealth" in [c["var"] for c in bite["config"]]
     assert models["Reflects 15 Fire Damage to Melee Attackers"]["outsideCalc"]["category"] == "not simulated"
     assert models["up to a maximum of 150%"]["partOf"].startswith("Damageable Minions deal 30% increased Damage")
     fungal = models["Create Fungal Ground instead of Consecrated Ground"]

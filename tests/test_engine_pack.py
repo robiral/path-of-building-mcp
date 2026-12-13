@@ -193,3 +193,41 @@ def test_blink_arrow_clone_limit_counts_the_clones(engine):
     (line, estimate), = findings(engine, "Clones that fire").items()
     each = engine.call("calc_stats", stats=["TotalDPS"], actor="minion")["values"]["TotalDPS"]
     assert each > 0 and estimate["values"]["dpsOfAllMinions"] == pytest.approx(3 * each, abs=0.05)
+
+
+def test_blade_trap_rotations_give_two_hits_per_rotation(engine):
+    engine.call("build_new", className="Shadow", level=90)
+    engine.call("items_equip", text="Rarity: Normal\nGlass Shank", slot="Weapon 1")
+    engine.call("skills_add_group", gems=["Blade Trap"], setMain=True)
+    (line, estimate), = [(text, model) for text, model in findings(engine, "Rotates").items() if model]
+    rotations = int(re.search(r"Rotates (\d+) times?$", line).group(1))
+    pob = engine.call("calc_stats", stats=["AverageDamage", "TotalDPS"])["values"]
+    values = estimate["values"]
+    assert values["hitsPerTrap"] == 2 * rotations
+    assert values["damagePerTrap"] == pytest.approx(2 * rotations * pob["AverageDamage"], abs=0.01)
+    assert values["dpsAtThrowRate"] == pytest.approx(2 * rotations * pob["TotalDPS"], abs=0.01)
+
+
+SENTINEL_LINE ="25% Chance to Summon a Normal Sentinel of Dominance on Hitting"
+
+
+def test_dominating_blow_sentinels_from_hit_rate_and_duration(engine):
+    engine.call("build_new", className="Marauder", level=90)
+    engine.call("items_equip", text="Rarity: Normal\nRusted Sword", slot="Weapon 1")
+    engine.call("skills_add_group", gems=["Dominating Blow"], setMain=True)
+    engine.call("config_custom_mods", text="300% increased Attack Speed")
+    values = findings(engine, "Sentinel of Dominance on Hitting")[SENTINEL_LINE]["values"]
+    pob = engine.call("calc_stats", stats=["Speed", "HitChance", "DurationSecondary"])["values"]
+    rate = pob["Speed"] * pob["HitChance"] / 100 * 0.25
+    assert values["maximumNormalSentinels"] == 9 and values["sentinelsPerSecond"] == pytest.approx(rate, abs=0.01)
+    assert rate * pob["DurationSecondary"] > 9 and values["averageSentinels"] == 9
+    each = engine.call("calc_stats", stats=["TotalDPS"], actor="minion")["values"]["TotalDPS"]
+    assert each > 0 and values["dpsOfAllSentinels"] == pytest.approx(each * values["averageSentinels"], rel=0.01)
+    engine.call("config_custom_mods", text="90% less Attack Speed")
+    slow = findings(engine, "Sentinel of Dominance on Hitting")[SENTINEL_LINE]["values"]
+    speed = engine.call("calc_stats", stats=["Speed"])["values"]["Speed"]
+    slow_rate = speed * pob["HitChance"] / 100 * 0.25
+    assert slow["averageSentinels"] == pytest.approx(slow_rate * pob["DurationSecondary"], abs=0.01)
+    assert 0 < slow["averageSentinels"] < 9
+    engine.call("skills_set_main", group=1, minion="AxisEliteSoldierDominatingBlowVaal")
+    assert "dpsOfAllSentinels" not in findings(engine, "Sentinel of Dominance on Hitting")[SENTINEL_LINE]["values"]

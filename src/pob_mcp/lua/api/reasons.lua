@@ -5,7 +5,7 @@ local M = {}
 local OUTSIDE = {
 	{ "non-combat", "changes experience, loot, fishing or looks, not combat stats",
 		{ "[Ee]xperience", "Footprints$", "Character Size", "^Glows", "[Ff]ish", "Rarity of Items", "Quantity of Items", "Shrine",
-			"Dropped", "drop an additional", "^Found %a+ Items", "Monster Category", "[Ss]tealth", "Runesmith", "Enchanted by",
+			"Dropped", "drop an additional", "^Found %a+ Items", "Monster Category", "increased Stealth", "Runesmith", "Enchanted by",
 			"Uncorrupted Support Gems", "Worm Bait$", " Lure$", "^Light Radius" } },
 	{ "not simulated", "PoB does not calculate reflected damage, so this line changes none of its numbers (in scope "
 		.. "'build', model.estimate gives the reflect map mods' damage per hit with the share prevented, and flat "
@@ -48,7 +48,8 @@ local OUTSIDE = {
 			"Triggered by this Item", "^Trigger Summon " } },
 	{ "not simulated", "changes movement, targeting, projectile paths or shape, which PoB does not simulate; it calculates per-hit "
 		.. "and per-second values, so estimate extra hits with Configuration options or custom mods (in scope 'build', "
-		.. "model.estimate gives splash damage and spread ailments per extra enemy for the main skill)",
+		.. "model.estimate gives splash damage and spread ailments per extra enemy for the main skill, and Blade Trap's "
+		.. "hits per trap)",
 		{ "angle$", "[Rr]otation", "[Ss]piral", "in a circle", "random directions", "[Kk]nockback", "Knock %a+ Back",
 			"Attachment Range", "[Cc]haining range", "[Rr]eturn to you", "Projectiles Return", "Size$", "to Flee", "increased Range$",
 			"Fork", "[Cc]hain when", "[Cc]an Chain", "can Split", "[Ss]pread$", "no spread", "Deceleration", "Pierce",

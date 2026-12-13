@@ -260,6 +260,14 @@ See §8 for audit findings and fixes.
   Mages apart by PoB minion id (every skeleton's name has "Skeleton"). Living Lightning stays reason-only: PoB gives
   Summon Living Lightning no minion list. Mutants 7/7; Windows and Linux 278 passed, 2 skipped; fresh stdio
   server E2E OK. Reason-only lines left: 457 distinct.
+- 2026-12-13: Soul, Momentum and Sentinel rates (events.lua, counts.lua, reasons.lua). Vaal Souls per second give a
+  Vaal main skill's cycle (PoB's Soul Gain Prevention + soul cost / rate), uses per minute and uptime; Momentum reports
+  PoB's own averaged stacks and Swiftness per second; Dominating Blow's 25% summon gives sentinels per second x PoB's
+  secondary duration, capped by the gem's 9 normal Sentinels, with the Sentinel minion's DPS. "Cat's Stealth" lines
+  no longer count as non-combat (only "increased Stealth" does), so PoB's Cat's Stealth config models them.
+  Blade Trap's "Rotates N times" gives 2 blades x rotations hits per trap (poedb: each blade hits enemies it spins
+  through) x PoB's average damage, and that per second at PoB's throw rate. Mutants 18/18; Windows and Linux 283 passed,
+  2 skipped; fresh stdio server E2E OK. Reason-only lines left: 450 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

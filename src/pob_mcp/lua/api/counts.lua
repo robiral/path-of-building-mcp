@@ -97,7 +97,41 @@ local function partCount(partName, countKey, totalKey)
 	end
 end
 
+local function constantStat(skill, name)
+	for _, entry in ipairs(skill.activeEffect.grantedEffect.constantStats or {}) do
+		if entry[1] == name then
+			return entry[2]
+		end
+	end
+	return 0
+end
+
+local function dominatedSentinels(out, chance)
+	local maximum = constantStat(U.env().player.mainSkill, "base_max_number_of_dominated_normal_monsters")
+	local rate = U.hitsPerSecond(out) * chance / 100
+	local sentinels = math.min(maximum, rate * (out.DurationSecondary or 0))
+	local values = { sentinelsPerSecond = round(rate), sentinelSeconds = round(out.DurationSecondary),
+		maximumNormalSentinels = maximum, averageSentinels = round(sentinels) }
+	local each = out.Minion and out.Minion.TotalDPS
+	if each and isMinion(nil, "AxisEliteSoldierDominatingBlow") then
+		values.dpsPerSentinel, values.dpsOfAllSentinels = round(each), round(each * sentinels)
+	end
+	return { values = values, how = "while you hit a Unique enemy, each hit (PoB's hit rate) has this chance to summon a "
+		.. "normal Sentinel that lasts the skill's secondary duration, up to the gem's maximum of normal Sentinels" }
+end
+
+local function bladeTrap(out, rotations)
+	local hits = 2 * rotations
+	return { values = { rotations = rotations, hitsPerTrap = hits, damagePerTrap = round(hits * (out.AverageDamage or 0)),
+			dpsAtThrowRate = round(hits * (out.TotalDPS or 0)) },
+		how = "two blades circle the trap and each hits an enemy in its path once per rotation, so while the enemy stays "
+			.. "in the circle a trap deals 2 x rotations x PoB's average damage (hit chance included); PoB counts one hit "
+			.. "per throw" }
+end
+
 U.addGapEstimates({
+	{ "^(%d+)%% Chance to Summon a Normal Sentinel of Dominance on Hitting$", true, dominatedSentinels },
+	{ "^Rotates (%d+) times?$", true, bladeTrap },
 	{ "^Lightning strikes (%d+) targets? within [%d%.]+ metres?$", true,
 		partCount("Area Hit", "lightningTargets", "partDPSOnThatManyTargets") },
 	{ "^Wave causes Shockwaves from up to (%d+) Enemies in each Area$", true,
