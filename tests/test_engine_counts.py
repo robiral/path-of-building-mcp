@@ -12,16 +12,26 @@ def findings(engine, query):
     return {f["line"]: f["model"].get("estimate") for f in result if "line" in f and f.get("model")}
 
 
-def test_vaal_firestorm_bolts_multiply_one_bolt_average_damage(engine):
+PER_USE_CASES = [
+    ("Vaal Firestorm", "Bolts", "16 Bolts", "boltsPerUse", 16),
+    ("Vaal Fireball", "in a spiral", "Fires 32 Projectiles in a spiral", "projectilesPerUse", 32),
+    ("Vaal Spectral Throw", "mirrored spirals", "Fires 8 Projectiles in each of two mirrored spirals",
+     "projectilesPerUse", 16),
+]
+
+
+@pytest.mark.parametrize(("gem", "query", "line", "key", "count"), PER_USE_CASES)
+def test_bolts_and_spirals_multiply_one_hit_average_damage(engine, gem, query, line, key, count):
     engine.call("build_new", className="Witch", level=90)
-    engine.call("skills_add_group", gems=["Vaal Firestorm"])
+    engine.call("items_equip", text="Rarity: Normal\nRusted Sword", slot="Weapon 1")
+    engine.call("skills_add_group", gems=[gem])
     engine.call("skills_add_group", gems=["Fireball"], setMain=True)
-    assert "values" not in (findings(engine, "Bolts").get("16 Bolts") or {})
+    assert "values" not in (findings(engine, query).get(line) or {})
     engine.call("skills_set_main", group=1)
-    values = findings(engine, "Bolts")["16 Bolts"]["values"]
+    values = findings(engine, query)[line]["values"]
     hit = engine.call("calc_stats", stats=["AverageDamage"])["values"]["AverageDamage"]
-    assert hit > 0 and values["boltsPerUse"] == 16 and values["damagePerBolt"] == pytest.approx(hit, abs=0.01)
-    assert values["damagePerUseIfAllBoltsHit"] == pytest.approx(16 * hit, abs=0.05)
+    assert hit > 0 and values[key] == count and values["damagePerHit"] == pytest.approx(hit, abs=0.01)
+    assert values["damagePerUseIfAllHitOneTarget"] == pytest.approx(count * hit, rel=0.001)
 
 
 SPIRIT_LINE = "With at least 40 Dexterity in Radius, Animate Weapon can Animate up to 12 Ranged Weapons"

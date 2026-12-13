@@ -55,6 +55,17 @@ local function instances(out, count)
 		how = string.format(HOW, count) .. "; all of them on one target is the upper bound" }
 end
 
+local function perUse(noun, perCount)
+	return function(out, count)
+		local hits = count * perCount
+		local hit = out.AverageDamage or 0
+		return { values = { [noun .. "sPerUse"] = hits, damagePerHit = round(hit),
+				damagePerUseIfAllHitOneTarget = round(hit * hits) },
+			how = "PoB calculates one " .. noun .. "'s hit (its average damage, hit chance included); one use spreads them "
+				.. "in a spiral around you or the target, so all of them hitting one enemy is the upper bound" }
+	end
+end
+
 -- SAFETY: the main gem's skill part changes only for one misc calculation and is restored even when that throws.
 local function partDPS(partName)
 	return function(out)
@@ -313,12 +324,9 @@ U.addGapEstimates({
 		function(out, count)
 			return minions(out, count, "Ranged Weapons", "AnimatedWeapon")
 		end },
-	{ "^(%d+) Bolts$", true, function(out, bolts)
-		local hit = out.AverageDamage or 0
-		return { values = { boltsPerUse = bolts, damagePerBolt = round(hit), damagePerUseIfAllBoltsHit = round(hit * bolts) },
-			how = "PoB calculates one bolt's explosion (its average damage, hit chance included); the bolts land in a spiral "
-				.. "around the target, so all of them catching one enemy is the upper bound" }
-	end },
+	{ "^(%d+) Bolts$", true, perUse("bolt", 1) },
+	{ "^Fires (%d+) Projectiles in a spiral$", true, perUse("projectile", 1) },
+	{ "^Fires (%d+) Projectiles in each of two mirrored spirals$", true, perUse("projectile", 2) },
 	{ "^(%d+)%% chance to detonate an additional corpse$", true, function(out, chance)
 		local corpses = 1 + chance / 100
 		return { values = { corpsesPerCast = round(corpses), dpsPerCorpse = round(out.TotalDPS),
