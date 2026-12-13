@@ -65,7 +65,7 @@ function M.data_search_bases(args)
 	return { count = #results, truncated = truncated, bases = limited }
 end
 
-local function sampleItem(baseName, influences)
+function U.sampleItem(baseName, influences)
 	local base = data.itemBases[baseName]
 	if not base then
 		for name, candidate in pairs(data.itemBases) do
@@ -98,7 +98,7 @@ function M.data_search_mods(args)
 	if not args.base then
 		U.fail("Provide 'base' (an item base name such as 'Vaal Regalia' or 'Two-Stone Ring')")
 	end
-	local item, base = sampleItem(args.base, args.influences)
+	local item, base = U.sampleItem(args.base, args.influences)
 	local source = args.source or "natural"
 	local results = {}
 	local function consider(id, mod, kind, extra)

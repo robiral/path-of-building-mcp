@@ -60,6 +60,11 @@ Slots `Flask 1`..`Flask 5`. Use `set_flask_active` to decide whether their effec
 abyssal sockets on items. `list_items(include_empty=true)` shows what exists.
 
 ## Realistic crafting
+- `craft_rare(base, mods=[...], item_level=84)` writes a rare from requests such as "maximum Life",
+  "+40% to Fire Resistance" (a number picks the tier and roll reaching it) or "crafted: Cold Resistance":
+  each takes the best tier at the item level (`tier=2` for the next, `roll` 0-1 for the position in the range),
+  within the affix limits, one mod per group, one essence mod and the bench-craft limit. `skipped` says why a
+  request did not fit and lists other wordings; `equip=true` equips it.
 - `search_mods(base, source="natural")` lists prefixes/suffixes that can roll on the base, with `level`
   (minimum item level) and `weight` (0 = impossible). Rares have at most 3 prefixes and 3 suffixes,
   only one mod per `group`.

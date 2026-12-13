@@ -23,6 +23,7 @@ WHAT_IF_TOOLS = {
     "import_tree_url": "tree_import_url",
     "equip_item": "items_equip",
     "equip_unique": "items_equip_unique",
+    "craft_rare": "items_craft_rare",
     "remove_item": "items_remove",
     "set_flask_active": "items_set_active",
     "add_skill_group": "skills_add_group",

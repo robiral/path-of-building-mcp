@@ -12,6 +12,7 @@ local UNCOVERED, HALF, OUTSIDE, OVER = 100, 150, 10, 10
 local function shapeOf(text)
 	return (text:gsub(RANGE, "#"):gsub(NUMBER, "#"))
 end
+U.modShape = shapeOf
 
 local function rangesOf(text)
 	local ranges, at = {}, 1

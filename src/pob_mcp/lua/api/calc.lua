@@ -334,7 +334,7 @@ end
 
 local WHAT_IF_METHODS = {
 	tree_allocate = true, tree_deallocate = true, tree_set_mastery = true, tree_reset = true, tree_import_url = true,
-	items_equip = true, items_equip_unique = true, items_remove = true, items_set_active = true,
+	items_equip = true, items_equip_unique = true, items_craft_rare = true, items_remove = true, items_set_active = true,
 	skills_add_group = true, skills_update_group = true, skills_remove_group = true, skills_set_main = true,
 	config_set = true, config_custom_mods = true, build_set_character = true, build_set_loadout = true,
 }

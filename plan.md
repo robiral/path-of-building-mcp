@@ -363,6 +363,14 @@ See §8 for audit findings and fixes.
   reports prefix/suffix counts against the limits (rares 3/3, jewels 2/2, magic 1/1), values outside every tier, two
   mods of one group, hybrid halves and bench crafts beyond one without the multimod craft. Mutants 21/21;
   Windows and Linux 375 passed, 2 skipped; E2E OK.
+- 2026-12-13: craft_rare (rare.lua; tests/test_engine_rare.py). Mod requests in words or mod text become a rare
+  that could exist: each request takes the shortest wording carrying its words on the base (natural within the item
+  level and influences, bench crafts for the item type as PoB lists them, essence, veiled), the best tier or `tier`,
+  rolled at `roll` or at the number in the request; one mod per group, falling back only to the same wording in
+  another group (rarity's prefix and suffix), one essence mod, bench crafts last with the multimod craft added for
+  a second. Lines carry {range:x} so PoB rolls them; base implicits are included. Skipped requests say why and list
+  other wordings; equip=true equips it and what_if accepts it. Mutants 36/36; Windows and Linux 380 passed,
+  2 skipped; E2E OK.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

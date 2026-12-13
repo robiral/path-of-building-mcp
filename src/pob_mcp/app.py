@@ -26,7 +26,7 @@ Typical workflow to create a build:
 1. new_build (class/ascendancy/level) or load_build (code, pobb.in/pob.codes/poe.ninja/maxroll URL, saved name).
 2. add_skill_group with the main skill + supports (set_main=true), then auras/curses/movement in more groups.
 3. search_passives / rank_passives to pick nodes, allocate_passives (paths are found automatically).
-4. equip_item (PoB item text) or equip_unique; search_mods/search_bases to write realistic rares.
+4. equip_unique, craft_rare (rares from mod requests, real tiers) or equip_item (PoB item text).
 5. set_config for combat conditions (charges, enemy boss type, shocked, etc.) - only 'relevant' options matter.
 6. build_info / get_stats; explain_stat shows PoB's exact breakdown math; calc_sections walks the Calcs tab
    (every intermediate value); mod_sources lists every modifier.
