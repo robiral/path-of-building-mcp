@@ -219,6 +219,13 @@ See §8 for audit findings and fixes.
   line of the game data through every estimate. Left as reasons only: 565 distinct lines of geometry, AI,
   non-combat, restrictions, lines PoB applies elsewhere, enemy damage luck (monster damage spread unpublished) and
   events with no rate in the build. Mutants 15/15 (plus the pcall net); Windows and Linux 247 passed, 2 skipped.
+- 2026-12-13: Enemy hit luck gets numbers. PoB's monster data gives the damage spread (+-20% for most monsters); a
+  uniform roll kept worse of two averages x(1 - spread/3), better x(1 + spread/3). Every scope gives the
+  multiplier (Foxshade, Lori's Lantern, Refuge in Isolation, Bound Fate...); scope 'build' scales the configured or
+  placeholder enemy hit damage per type into set_config values (PhysicalTakenHit drops by exactly that on a build
+  with no armour). Mutants 10/10 after adding a monster-count assertion; Windows and Linux 248 passed, 2 skipped;
+  fresh stdio server E2E OK. Reason-only lines left: 549 distinct (geometry, AI, non-combat, restrictions, lines
+  PoB applies elsewhere, events the build gives no rate for).
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

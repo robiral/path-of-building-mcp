@@ -322,3 +322,29 @@ def test_recovery_every_few_seconds_from_regeneration_averages_into_regeneration
     assert result["values"]["perSecond"] == pytest.approx(regen / 0.1 / 4, abs=0.01)
     engine.call("config_custom_mods", text=result["customMod"])
     assert stats(engine, "LifeRegen")["LifeRegen"] - regen == pytest.approx(result["values"]["perSecond"], abs=0.06)
+
+
+def unique_estimate(engine, query, name):
+    findings = engine.call("data_coverage", scope="uniques", query=query, limit=20)["findings"]
+    return next(f["model"]["estimate"] for f in findings if f["name"] == name)
+
+
+def test_lucky_and_unlucky_enemy_damage_scale_the_configured_enemy_hit(engine):
+    engine.call("build_new", className="Witch", level=90)
+    unlucky = unique_estimate(engine, "Hitting you is Unlucky", "Lori's Lantern")
+    lucky = unique_estimate(engine, "against you is Lucky", "Bound Fate")
+    spread = unlucky["values"]["monsterDamageSpread"]
+    assert spread == 0.2 and "config" not in unlucky
+    assert unlucky["values"]["monstersWithThatSpread"] > 1000
+    assert unlucky["values"]["enemyHitDamageMultiplier"] == pytest.approx(1 - spread / 3, abs=1e-4)
+    assert lucky["values"]["enemyHitDamageMultiplier"] == pytest.approx(1 + spread / 3, abs=1e-4)
+    engine.call("items_equip_unique", name="Foxshade")
+    engine.call("config_set", values={"enemyFireDamage": 1000})
+    result = estimate(engine, "Hitting you is Unlucky")
+    assert set(result["config"]) == {f"enemy{t}Damage" for t in ("Physical", "Lightning", "Cold", "Fire", "Chaos")}
+    assert result["config"]["enemyFireDamage"] == pytest.approx(1000 * (1 - spread / 3), abs=0.01)
+    before = stats(engine, "PhysicalTakenHit", "Armour")
+    assert before["Armour"] == 0
+    engine.call("config_set", values=result["config"])
+    after = stats(engine, "PhysicalTakenHit")["PhysicalTakenHit"]
+    assert after / before["PhysicalTakenHit"] == pytest.approx(1 - spread / 3, abs=0.002)

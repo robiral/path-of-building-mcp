@@ -257,7 +257,8 @@ async def unsupported_mechanics(
     gems, and its 'estimate' works PoB gaps out from the build's numbers (main skill and its minion): values plus a
     customMod, itemLine or set_config values PoB parses (e.g. Essence Drain life regeneration, Lucky minion hits,
     Plague Bearer, impact rates, Akoya's Gaze exert-only DPS, Shared Suffering ailments, averaged Pact Boons, life or
-    mana per skill use, warcry or flask, reflected damage, minion and overlapping-instance counts).
+    mana per skill use, warcry or flask, reflected damage, Lucky or Unlucky enemy hits, minion and
+    overlapping-instance counts).
     Confirm the real effect with poedb_page."""
     return await run_text("data_coverage", query=query, scope=scope, limit=limit)
 

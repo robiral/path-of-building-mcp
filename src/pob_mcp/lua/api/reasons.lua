@@ -13,7 +13,8 @@ local OUTSIDE = {
 		.. "Mercenary change none of its numbers",
 		{ "[Mm]ercenar" } },
 	{ "not simulated", "PoB takes the enemy's hit from Configuration as a fixed value and does not roll enemy damage, so the "
-		.. "luck of enemy damage changes none of its numbers",
+		.. "luck of enemy damage changes none of its numbers (model.estimate gives the average multiplier from PoB's "
+		.. "monster damage spread and, in scope 'build', the enemy hit damage config scaled by it)",
 		{ "Hitting you is Unlucky", "Hits against you is Lucky" } },
 	{ "not simulated", "changes minion behaviour or corpse availability, which PoB does not simulate; it calculates each minion's "
 		.. "and skill's values as if it is always in use",

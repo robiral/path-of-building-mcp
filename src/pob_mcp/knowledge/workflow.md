@@ -57,7 +57,8 @@ prove claims with tool output rather than memory.
   build's numbers: values (e.g. Firestorm DPS at its real impact rate, Plague Bearer's infecting DPS, Akoya's
   Gaze DPS when only exerted attacks deal damage) and a `customMod`, `itemLine` or `config` (set_config values)
   PoB parses (Essence Drain regeneration, Lucky minion hits, Fleshcrafter conversion, Shared Suffering's enemy
-  ailments, Pact Boons averaged over the build's Pact rate). Event lines get the amount per event from the build's
+  ailments, Pact Boons averaged over the build's Pact rate, enemy hit damage scaled for Lucky or Unlucky enemy
+  hits from PoB's monster damage spread). Event lines get the amount per event from the build's
   pools, and a per-second custom mod when the build sets the rate (main skill uses, warcry or guard cooldowns);
   minion and instance counts get the total for the main skill (a gem's `count` makes `full_dps` add them up).
   Gem lines need that gem as the main skill.

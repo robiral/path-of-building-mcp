@@ -62,6 +62,50 @@ local function perEvent(pool, poolName, event)
 	end
 end
 
+local ENEMY_DAMAGE_TYPES = { "Physical", "Lightning", "Cold", "Fire", "Chaos" }
+
+local function monsterSpread()
+	local counts, spread, most = {}, 0, 0
+	for _, monster in pairs(data.spectres) do
+		local value = monster.damageSpread
+		if value then
+			counts[value] = (counts[value] or 0) + 1
+			if counts[value] > most then
+				spread, most = value, counts[value]
+			end
+		end
+	end
+	return spread, most
+end
+
+-- WHY: a monster hit rolls uniformly between base x (1 - spread) and base x (1 + spread) (PoB rolls minion hits the same
+-- way); keeping the worse of two rolls averages base x (1 - spread/3), the better base x (1 + spread/3).
+local function enemyLuck(sign, types)
+	return function(out)
+		local spread, monsters = monsterSpread()
+		local factor = 1 + sign * spread / 3
+		local result = { values = { monsterDamageSpread = spread, monstersWithThatSpread = monsters,
+				enemyHitDamageMultiplier = U.round(factor, 4) },
+			how = string.format("poedb: Lucky rolls twice and keeps the better, Unlucky the worse; PoB's monster data rolls "
+				.. "most monster hits within +-%g%%, so the average enemy hit becomes x%.4f", spread * 100, factor) }
+		if out then
+			local tab = U.build().configTab
+			local input, placeholder = tab.configSets[tab.activeConfigSetId].input, tab.placeholder
+			result.config = {}
+			for _, damageType in ipairs(types) do
+				local var = "enemy" .. damageType .. "Damage"
+				local current = tonumber(input[var]) or tonumber(placeholder[var])
+				if current and current > 0 then
+					result.config[var] = round(current * factor)
+				end
+			end
+			result.how = result.how .. "; config scales the configured enemy hit damage by that (set it while the "
+				.. "line's condition holds)"
+		end
+		return result
+	end
+end
+
 local REFLECT = "PoB calculates no reflected damage; this is dealt to the attacker each time the line's event happens, "
 	.. "before the attacker's mitigation"
 
@@ -71,6 +115,9 @@ local function reflected(_, low, high, damageType)
 end
 
 U.addGapEstimates({
+	{ "^Damage of Enemies Hitting you is Unlucky", false, enemyLuck(-1, ENEMY_DAMAGE_TYPES), static = true },
+	{ "^Physical Damage of Enemies Hitting you is Unlucky", false, enemyLuck(-1, { "Physical" }), static = true },
+	{ "^Damage of Hits against you is Lucky$", false, enemyLuck(1, ENEMY_DAMAGE_TYPES), static = true },
 	{ "^Reflects (%d+) (%a+) Damage to [%a ]*Attackers", false, function(_, amount, damageType)
 		return reflected(nil, amount, amount, damageType)
 	end, static = true },
