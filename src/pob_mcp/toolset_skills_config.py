@@ -90,6 +90,27 @@ async def update_skill_group(
 
 
 @server.tool()
+async def rank_supports(
+    group: Annotated[int | None, Field(description="Socket group index from list_skills (default: the main skill's group)")] = None,
+    stat: Annotated[str, Field(description="Stat to optimise, as in rank_passives: CombinedDPS, FullDPS, TotalDot, AverageDamage, ...")] = "CombinedDPS",
+    replace: Annotated[str | None, Field(description="A gem in the group (name or position) to swap out, for groups that fill their item's sockets")] = None,
+    query: Annotated[str | None, Field(description="Only supports whose name or tags contain these words")] = None,
+    level: Annotated[int | None, Field(ge=1, le=40, description="Gem level (default: each gem's max natural level)")] = None,
+    quality: Annotated[int, Field(ge=0, le=23)] = 20,
+    include_legacy: bool = False,
+    limit: Annotated[int, Field(ge=1, le=200)] = 20,
+    time_limit_seconds: Annotated[float, Field(ge=1, le=300)] = 45,
+) -> str:
+    """Rank every support gem that can apply to a group's active skills by the stat change PoB calculates when it is
+    added to the group (or swapped in for 'replace'), as PoB's gem list sorts by DPS. 'needsWeapon' marks supports the
+    current weapon disables; 'sockets' is the group's item socket count."""
+    return await run_text(
+        "skills_rank_supports", group=group, stat=stat, replace=replace, query=query, level=level, quality=quality,
+        includeLegacy=include_legacy or None, limit=limit, timeLimitSeconds=time_limit_seconds,
+    )
+
+
+@server.tool()
 async def remove_skill_group(index: Annotated[int, Field(description="Group index from list_skills")]) -> str:
     """Delete a socket group."""
     return await run_text("skills_remove_group", index=index)

@@ -6,7 +6,8 @@ prove claims with tool output rather than memory.
 ## Creating a build from scratch
 1. `list_classes` → pick class + ascendancy. `new_build(class_name, ascendancy, level=90)`.
 2. Main skill: `search_gems` / `gem_info` to choose; `add_skill_group(gems=[skill, 5 supports], set_main=true)`.
-   Check `list_skills` for `errors` (incompatible supports) and the active skill's `supportedBy` list.
+   `rank_supports` ranks every support that can apply by the DPS change PoB calculates (`replace=<gem>` ranks swaps
+   once the item's sockets are full). Check `list_skills` for `errors` and the active skill's `supportedBy` list.
 3. Utility groups: auras/heralds (watch `build_info.warnings` for over-reservation), a curse/mark setup,
    guard skill (Steelskin/Molten Shell), movement skill. Set `include_in_full_dps` on every damaging group.
 4. Passives: `rank_passives(stat=<main DPS stat>)` and `rank_passives(stat="Life" or "TotalEHP")`

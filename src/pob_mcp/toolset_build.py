@@ -83,7 +83,8 @@ async def build_info() -> str:
 async def build_audit() -> str:
     """What the build still lacks, as 'fix' (must change: PoB warnings, uncapped elemental resistances, unspent or
     overspent points, empty gear slots, rares that could not exist) and 'consider' (negative
-    chaos resistance, empty off-hand, flask and jewel slots, stat lines PoB does not calculate), each with the tool
+    chaos resistance, empty off-hand, flask and jewel slots, free sockets in the main skill's item, stat lines PoB
+    does not calculate), each with the tool
     to use. 'finished' is true when nothing needs fixing. Run it before presenting a build."""
     return await run_text("build_audit")
 

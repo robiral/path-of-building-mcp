@@ -1,5 +1,6 @@
 -- What a build still lacks before it is finished: PoB's warnings (attributes, reservation, gems beyond an item's sockets),
--- uncapped resistances, unspent or overspent points, empty or impossible gear, empty jewel sockets and lines PoB ignores.
+-- uncapped resistances, unspent or overspent points, empty or impossible gear, free sockets in the main skill's item,
+-- empty jewel sockets and lines PoB ignores.
 local U = POBMCP.util
 local M = {}
 
@@ -101,6 +102,16 @@ local function gear(add)
 	end
 end
 
+local function sockets(add)
+	local build = U.build()
+	local group = build.skillsTab.socketGroupList[build.mainSocketGroup]
+	local used, total = U.socketUse(group and group.slot)
+	if used and used < total then
+		add("consider", "skills", string.format("%s has %d free socket%s for the main skill's supports", group.slot, total - used,
+			total - used == 1 and "" or "s"), "rank_supports() ranks what to add; update_skill_group(index, gems=[...]) adds it")
+	end
+end
+
 function M.build_audit()
 	local found = { fix = {}, consider = {} }
 	local function add(kind, area, issue, how)
@@ -112,6 +123,7 @@ function M.build_audit()
 	if not U.build().skillsTab.socketGroupList[1] then
 		add("fix", "skills", "the build has no skills", "add_skill_group(gems, set_main=true)")
 	end
+	sockets(add)
 	resistances(add)
 	points(add)
 	gear(add)

@@ -24,7 +24,8 @@ Path of Building (PoE1) running headlessly: every number comes from PoB's own ca
 
 Typical workflow to create a build:
 1. new_build (class/ascendancy/level) or load_build (code, pobb.in/pob.codes/poe.ninja/maxroll URL, saved name).
-2. add_skill_group with the main skill + supports (set_main=true), then auras/curses/movement in more groups.
+2. add_skill_group with the main skill + supports (set_main=true; rank_supports ranks them by PoB's DPS), then
+   auras/curses/movement in more groups.
 3. search_passives / rank_passives to pick nodes, allocate_passives (paths are found automatically).
 4. equip_unique, craft_rare (rares from mod requests, real tiers; rank_item_mods picks the mods) or equip_item.
 5. set_config for combat conditions (charges, enemy boss type, shocked, etc.) - only 'relevant' options matter.

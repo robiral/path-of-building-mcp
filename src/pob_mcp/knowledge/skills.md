@@ -6,6 +6,9 @@ A socket group is a set of linked gems: usually one active skill plus supports. 
 Supports only affect active skills in the same group whose skill types match (PoB reports mismatches in
 `list_skills` → `errors`, and each active skill lists `supportedBy`).
 
+- `rank_supports(group, stat="CombinedDPS")` adds each support that can apply to the group and ranks them by PoB's
+  calculated stat change, as PoB's gem list sorts by DPS; `needsWeapon` marks supports the weapon disables,
+  `replace=<gem>` ranks swaps for a full group, `include_legacy=true` adds legacy gems.
 - Gem level defaults to the gem's natural max (20 for most, 5 for awakened), quality to 20.
   Level 21 / quality 23 (corrupted) are allowed. Transfigured gems: use the full name ("Arc of Surging").
 - Vaal gems grant both the base and the Vaal skill.

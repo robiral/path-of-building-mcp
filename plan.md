@@ -393,6 +393,12 @@ See §8 for audit findings and fixes.
   gems beyond sockets -> a longer Sockets line or another slot, reservation -> disable an aura or reservation
   efficiency, cost -> raise the pool or cheaper supports, disabled main skill -> set_main_skill or another weapon.
   Mutants 12/12; Windows and Linux 388 passed, 2 skipped; E2E OK.
+- 2026-12-13: rank_supports (supports.lua; tests/test_engine_supports.py). Every support that can apply to a group's
+  active skills (calcLib.canGrantedEffectSupportActiveSkill, legacy gems on request) is put in the group, or in place
+  of 'replace', and evaluated with the misc calculator, as PoB's gem list sorts by DPS; gains match adding the gem
+  exactly. needsWeapon marks supports the weapon disables; sockets/freeSockets count the slot as CalcSetup does
+  (U.socketUse), and build_audit suggests rank_supports when the main skill's item has free sockets.
+  Mutants 27/27; Windows and Linux 392 passed, 2 skipped; E2E OK.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars
