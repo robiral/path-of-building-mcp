@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import pytest
 from conftest import lua_exec
 
@@ -212,3 +214,28 @@ def test_bitterblood_fills_from_life_spent_and_baryatic_tension_from_life(engine
     assert values["secondsToMaximum"] == pytest.approx(pob["Life"] / rate, abs=0.01)
     tension = estimates(engine, "Baryatic")["Maximum Baryatic Tension is equal to 30% of maximum Life"]["values"]
     assert tension["maximumBaryaticTension"] == pytest.approx(0.3 * pob["Life"], abs=0.01)
+
+
+CHANT_LINE = "25% chance to Trigger a Socketed Spell when you Attack with a Bow, with a 0.3 second Cooldown"
+
+
+@pytest.mark.parametrize("speed_mod", [None, "300% increased Attack Speed"])
+def test_bow_attack_trigger_chance_waits_out_the_tick_rounded_cooldown(engine, speed_mod):
+    engine.call("build_new", className="Ranger", level=90)
+    engine.call("items_equip", text="Rarity: Normal\nDriftwood Wand", slot="Weapon 1")
+    engine.call("items_equip", text=f"Rarity: Rare\nChant Test\nIron Hat\n{CHANT_LINE}")
+    engine.call("skills_add_group", gems=["Power Siphon"], setMain=True)
+    assert estimates(engine, "Socketed Spell when you Attack")[CHANT_LINE]["values"] == {
+        "triggerChance": 25, "cooldownSeconds": 0.33}
+    engine.call("items_equip", text="Rarity: Normal\nShort Bow", slot="Weapon 1")
+    engine.call("skills_add_group", gems=["Split Arrow"], setMain=True)
+    if speed_mod:
+        engine.call("config_custom_mods", text=speed_mod)
+    values = estimates(engine, "Socketed Spell when you Attack")[CHANT_LINE]["values"]
+    speed = stats(engine, "Speed")["Speed"]
+    tick = 1 / 0.033
+    cooldown = math.ceil(0.3 * tick) / tick
+    attacks = math.ceil(cooldown * speed) - 1 + 4
+    assert values["attacksPerSecond"] == pytest.approx(speed, abs=0.01) and values["cooldownSeconds"] == 0.33
+    assert values["triggersPerSecond"] == pytest.approx(speed / attacks, abs=0.01)
+    assert (values["triggersPerSecond"] < speed / 4 - 0.01) == bool(speed_mod)

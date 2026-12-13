@@ -289,6 +289,11 @@ See §8 for audit findings and fixes.
   selection restored after, even on error), or PoB's disable reason; Windburst's and Living Lightning's own trigger
   lines (one skill each in PoB's stat descriptions) too. Mutants 8/8; Windows and Linux 298 passed, 2 skipped; fresh
   stdio server E2E OK. Reason-only lines left: 432 distinct.
+- 2026-12-13: Asenath's Chant chance variant (counts.lua). PoB triggers the socketed spell only for the variant without
+  a chance; the chance line gets attacks per second, PoB's tick-rounded cooldown (ceil(cd x ServerTickRate) / rate) and
+  triggers per second = 1 / ((ceil(cooldown / attack interval) - 1 + 100 / chance) x interval) when a bow attack is
+  main. Mutants 6/7 (floor for ceil - 1 differs only at exact multiples); Windows and Linux 300 passed, 2 skipped; E2E
+  OK. Reason-only lines left: 431 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

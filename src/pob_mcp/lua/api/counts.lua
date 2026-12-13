@@ -217,7 +217,28 @@ local function grantedSkill(name)
 	end
 end
 
+local function bowAttackTrigger(out, chance, cooldown)
+	local skill = U.env().player.mainSkill
+	local tick = data.misc.ServerTickRate
+	local rounded = math.ceil(cooldown * tick) / tick
+	local bow = skill.skillTypes[SkillType.Attack] and bit.band(skill.skillCfg.flags, ModFlag.Bow) > 0
+	if not (bow and (out.Speed or 0) > 0) then
+		return { values = { triggerChance = chance, cooldownSeconds = round(rounded) },
+			how = "make the bow attack that triggers the spell the main skill (set_main_skill) for its trigger rate" }
+	end
+	local interval = 1 / out.Speed
+	-- WHY: attacks inside the cooldown cannot trigger, then each later attack triggers with the chance, so the mean
+	-- time between triggers is the attacks spent on cooldown plus the expected attacks until a success.
+	local attacks = math.ceil(rounded / interval) - 1 + 100 / chance
+	return { values = { attacksPerSecond = round(out.Speed), triggerChance = chance, cooldownSeconds = round(rounded),
+			triggersPerSecond = round(1 / (attacks * interval)) },
+		how = "PoB does not trigger the socketed spell for this chance variant; the cooldown is rounded up to server ticks "
+			.. "as PoB does (before cooldown recovery), and each attack after it triggers with the chance" }
+end
+
 U.addGapEstimates({
+	{ "^(%d+)%% chance to Trigger a Socketed Spell when you Attack with a Bow, with a ([%d%.]+) second Cooldown$", false,
+		bowAttackTrigger },
 	{ "^Supported Attacks Trigger Windburst on Hit", false, grantedSkill("Windburst") },
 	{ "^This Skill is Triggered by Supported Attack Skills$", false, grantedSkill("Windburst") },
 	{ "^This Skill is Triggered when a Supported Skill deals Lightning Damage with a Hit$", false,
