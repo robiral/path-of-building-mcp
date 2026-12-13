@@ -344,6 +344,11 @@ See §8 for audit findings and fixes.
   grantedEffect.levels, since supports have no grantedEffectLevel), scaled by the line's return chance. Item and tree
   lines apply to any projectile main skill, gem lines (Vaal Venom Gyre) need their gem as main. Mutants 12/12;
   Windows and Linux 349 passed, 2 skipped; E2E OK. Reason-only lines left: 357 distinct.
+- 2026-12-13: rewordings PoB parses (modelling.lua). Blood Price's "Enemy Monsters within 3 metres have at least 8% of
+  Life Reserved" becomes PoB's "Nearby Enemy Monsters" wording (ReservationDpsMultiplier, x100/92 DPS); the current
+  Rigwald's Quills "Arrows Fork" becomes "Projectiles from Attacks Fork" (PoB parses only the old variant's wording),
+  routed past the "Fork" not-simulated reason by a PoB-gap entry. Mutants 6/6; Windows and Linux 351 passed,
+  2 skipped; E2E OK. Reason-only lines left: 355 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

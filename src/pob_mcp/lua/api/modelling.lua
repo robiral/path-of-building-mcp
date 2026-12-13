@@ -29,6 +29,8 @@ local REWRITES = {
 	{ " from Supported Skills", "" },
 	{ "^Marked Enemy grants (%d+)%% increased Flask Charges to you$", "%1%% increased Flask Charges gained" },
 	{ "^Enemies within [%d%.]+ metres grant (%d+)%% increased Flask Charges$", "%1%% increased Flask Charges gained" },
+	{ "^Enemy Monsters within [%d%.]+ metres have ", "Nearby Enemy Monsters have " },
+	{ "^Arrows Fork$", "Projectiles from Attacks Fork" },
 	{ "^Flasks gain (%d+) Charges when you hit .-, no more than once per second$", "Flasks gain %1 Charges every 1 seconds" },
 	{ "^Life Flasks gain a Charge when you hit .-, no more than once each second$", "Life Flasks gain 1 Charge every 1 seconds" },
 	{ "^Defend with (%d+)%% of Armour", "100%% chance to Defend with %1%% of Armour" },

@@ -3,6 +3,9 @@ local U = POBMCP.util
 local M = {}
 
 local OUTSIDE = {
+	{ "PoB gap", "PoB parses only the older Rigwald's Quills wording 'Projectiles Fork' and ignores 'Arrows Fork'; "
+		.. "arrows are your attack projectiles, so 'Projectiles from Attacks Fork' carries it",
+		{ "^Arrows Fork$" } },
 	{ "non-combat", "changes experience, loot, fishing or looks, not combat stats",
 		{ "[Ee]xperience", "Footprints$", "Character Size", "^Glows", "[Ff]ish", "Rarity of Items", "Quantity of Items", "Shrine",
 			"Dropped", "drop an additional", "^Found %a+ Items", "Monster Category", "increased Stealth", "Runesmith", "Enchanted by",
@@ -23,10 +26,10 @@ local OUTSIDE = {
 		{ "are Aggressive$", "do not require a [Cc]orpse", "does not require a [Cc]orpse", "count as corpses",
 			"do not travel between Areas", "cannot be Damaged$", "cannot be Re%-armed", "Effects do not Queue", "randomly chosen",
 			"are Defensive$", "Movement Speed is Capped", "^Doubles have .- Movement Speed", "^Illusion moves at" } },
-	{ "not simulated", "changes enemies, allies, shells or ailments on you over time (enemy regeneration or life reservation, "
-		.. "spawned enemies, Somatic Shell's shells, allies' action speed, Desecrated Ground, ailment stacking), which PoB "
+	{ "not simulated", "changes enemies, allies, shells or ailments on you over time (enemy regeneration, spawned "
+		.. "enemies, Somatic Shell's shells, allies' action speed, Desecrated Ground, ailment stacking), which PoB "
 		.. "does not simulate; it models you, your minions and one enemy set in Configuration",
-		{ "Enemy cannot Regenerate", "^Enemy Monsters within", "Writhing Worm", "Desecrated Ground$",
+		{ "Enemy cannot Regenerate", "Writhing Worm", "Desecrated Ground$",
 			"Cannot Be inflicted on you while you already have one", "Shell before target", "taken from Shells",
 			"new Shell", "Shell cannot be reapplied", "^Allies within %d+ metres cannot have their Action Speed",
 			"less Movement Speed when the Debuff starts" } },

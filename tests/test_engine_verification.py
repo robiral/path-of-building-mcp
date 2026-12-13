@@ -8,6 +8,8 @@ from test_engine_coverage import ARCHETYPES, build
 
 pytestmark = pytest.mark.engine
 
+RESERVED_ENEMY_LIFE = "Nearby Enemy Monsters have at least 8% of Life Reserved"
+
 ALLOCATE_EVERY_NODE = """
 local spec = POBMCP.util.build().spec
 for id, node in pairs(spec.nodes) do
@@ -342,6 +344,29 @@ def test_the_purposeful_harbinger_model_scales_with_heralds(engine):
     engine.call("skills_add_group", gems=["Herald of Ash"])
     regen.append(engine.call("calc_stats", stats=["ManaRegen"])["values"]["ManaRegen"])
     assert regen[0] < regen[1] < regen[2]
+
+
+def test_the_blood_price_model_counts_the_reserved_enemy_life(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=["Fireball"], setMain=True)
+    hints = engine.call("data_coverage", scope="all", query="Blood Price", limit=10)["findings"]
+    models = [h["model"] for h in hints if h["line"].endswith("of Life Reserved")]
+    assert models and all(m.get("customMod") == RESERVED_ENEMY_LIFE and "outsideCalc" not in m for m in models)
+    before = engine.call("calc_stats", stats=["CombinedDPS"])["values"]["CombinedDPS"]
+    engine.call("config_custom_mods", text=RESERVED_ENEMY_LIFE)
+    after = engine.call("calc_stats", stats=["CombinedDPS"])["values"]["CombinedDPS"]
+    assert before > 0 and after == pytest.approx(before * 100 / 92)
+
+
+def test_the_arrows_fork_model_makes_the_bow_skill_fork(engine):
+    build(engine, "bow")
+    engine.call("items_equip_unique", name="Rigwald's Quills")
+    findings = engine.call("data_coverage", scope="build", query="Arrows Fork", limit=10)["findings"]
+    models = [f["model"] for f in findings if f["line"] == "Arrows Fork"]
+    assert models and models[0]["customMod"] == "Projectiles from Attacks Fork" and "outsideCalc" not in models[0]
+    assert "ForkCountMax" not in engine.call("calc_stats", stats=["ForkCountMax"])["values"]
+    engine.call("config_custom_mods", text=models[0]["customMod"])
+    assert engine.call("calc_stats", stats=["ForkCountMax"])["values"]["ForkCountMax"] == 1
 
 
 def test_a_suggested_model_changes_the_numbers(engine):
