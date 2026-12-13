@@ -302,6 +302,9 @@ See §8 for audit findings and fixes.
 - 2026-12-13: Spiral projectile counts (counts.lua). Vaal Fireball's and Vaal Spectral Throw's spiral counts (two
   mirrored spirals count twice) share the bolt helper: one hit's average damage and the all-hit upper bound per use.
   Mutants 5/5; Windows and Linux 305 passed, 2 skipped; E2E OK. Reason-only lines left: 423 distinct.
+- 2026-12-13: Holy Hammers cascades and Eye of Winter of Transience shards (counts.lua). The cascade count multiplies
+  PoB's 'Other Hammers' part DPS (each cascade hitting); the shard spiral uses the per-use helper. Mutants 4/4; Windows
+  and Linux 307 passed, 2 skipped; E2E OK. Reason-only lines left: 420 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

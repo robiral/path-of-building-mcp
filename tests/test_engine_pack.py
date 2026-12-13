@@ -142,6 +142,7 @@ def test_skeleton_mage_limit_uses_pob_skeleton_caster(engine):
 PART_COUNT_CASES = [
     ("Rusted Sword", "Smite", "Lightning strikes", "Area Hit", "lightningTargets", "partDPSOnThatManyTargets"),
     ("Driftwood Club", "Sunder", "Shockwaves from", "Shockwaves", "shockwavesPerArea", "partDPSIfAllHitOneTarget"),
+    ("Driftwood Club", "Holy Hammers", "cascade up to", "Other Hammers", "cascades", "partDPSIfEveryCascadeHits"),
 ]
 
 
@@ -152,7 +153,7 @@ def test_part_count_lines_multiply_that_part_dps(engine, weapon, gem, query, par
     engine.call("skills_add_group", gems=[gem], setMain=True)
     (line, estimate), = findings(engine, query).items()
     values = estimate["values"]
-    count = int(re.search(r"(\d+) (?:targets?|Enemies)", line).group(1))
+    count = int(re.search(r"(\d+) (?:targets?|Enemies|times)", line).group(1))
     engine.call("skills_set_main", group=1, part=part)
     assert values["skillPart"] == part and values["partDPS"] == pytest.approx(stat(engine, "TotalDPS"), abs=0.01)
     assert values[count_key] == count and values[total_key] == pytest.approx(count * values["partDPS"], abs=0.05)

@@ -327,6 +327,9 @@ U.addGapEstimates({
 	{ "^(%d+) Bolts$", true, perUse("bolt", 1) },
 	{ "^Fires (%d+) Projectiles in a spiral$", true, perUse("projectile", 1) },
 	{ "^Fires (%d+) Projectiles in each of two mirrored spirals$", true, perUse("projectile", 2) },
+	{ "^Fires (%d+) Shard Projectiles in a Spiral while flying, then ends$", true, perUse("shard", 1) },
+	{ "^Holy Hammers cascade up to (%d+) times$", true,
+		partCount("Other Hammers", "cascades", "partDPSIfEveryCascadeHits") },
 	{ "^(%d+)%% chance to detonate an additional corpse$", true, function(out, chance)
 		local corpses = 1 + chance / 100
 		return { values = { corpsesPerCast = round(corpses), dpsPerCorpse = round(out.TotalDPS),

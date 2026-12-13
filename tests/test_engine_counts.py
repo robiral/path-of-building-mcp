@@ -17,6 +17,8 @@ PER_USE_CASES = [
     ("Vaal Fireball", "in a spiral", "Fires 32 Projectiles in a spiral", "projectilesPerUse", 32),
     ("Vaal Spectral Throw", "mirrored spirals", "Fires 8 Projectiles in each of two mirrored spirals",
      "projectilesPerUse", 16),
+    ("Eye of Winter of Transience", "Shard Projectiles", "Fires 12 Shard Projectiles in a Spiral while flying, then ends",
+     "shardsPerUse", 12),
 ]
 
 
