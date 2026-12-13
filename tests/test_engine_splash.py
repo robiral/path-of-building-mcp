@@ -1,4 +1,4 @@
-"""Splash lines PoB leaves out get each surrounding enemy's hit DPS from the struck target's numbers."""
+"""Splash and extra-target lines PoB leaves out get each other enemy's hit DPS from the struck target's numbers."""
 
 from __future__ import annotations
 
@@ -84,3 +84,19 @@ def test_might_and_influence_dual_strike_splash(engine, off_hand):
         assert mace["splashHitDPSPerSurroundingEnemy"] == pytest.approx(total, abs=0.01) and total > off
     else:
         assert mace is None
+
+
+def test_ancestral_cry_extra_targets_take_the_exerted_share(engine):
+    line = "Exerted Strikes target 2 additional Enemies"
+    engine.call("build_new", className="Marauder", level=90)
+    engine.call("items_equip", text="Rarity: Normal\nRusted Sword", slot="Weapon 1")
+    engine.call("skills_add_group", gems=["Ancestral Cry"])
+    engine.call("skills_add_group", gems=["Ground Slam"], setMain=True)
+    assert estimates(engine, "Exerted Strikes")[line]["values"] == {"extraTargets": 2}
+    engine.call("skills_add_group", gems=["Heavy Strike"], setMain=True)
+    values = estimates(engine, "Exerted Strikes")[line]["values"]
+    pob = engine.call("calc_stats", stats=["AncestralUpTimeRatio", "TotalDPS"])["values"]
+    share = pob["AncestralUpTimeRatio"] / 100
+    assert 0 < share < 1 and values["exertedShareOfAttacks"] == pytest.approx(share, abs=0.01)
+    assert values["hitDPSPerExtraTarget"] == pytest.approx(pob["TotalDPS"] * share, abs=0.01)
+    assert values["hitDPSOnAPackOfThatSize"] == pytest.approx(pob["TotalDPS"] * (1 + 2 * share), abs=0.02)

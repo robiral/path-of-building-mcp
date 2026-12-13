@@ -317,6 +317,10 @@ See §8 for audit findings and fixes.
   type's share of PoB's per-type average hit, MainHand for attacks), and Might and Influence's Dual Strike splash
   (whole DPS with a mace; OffHand.TotalDPS for the off-hand line). Mutants 9/9; Windows and Linux 322 passed, 2
   skipped; E2E OK. Reason-only lines left: 396 distinct.
+- 2026-12-13: Ancestral Cry's extra exerted targets (pack.lua). Only exerted strikes hit the extra enemies, so each
+  takes the main strike's hit DPS times PoB's AncestralUpTimeRatio (set for melee single-target main skills with
+  Ancestral Cry in the build). Mutants 4/4; Windows and Linux 323 passed, 2 skipped; E2E OK. Reason-only lines left:
+  395 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

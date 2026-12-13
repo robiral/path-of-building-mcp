@@ -136,6 +136,17 @@ U.addGapEstimates({
 	{ "^Call down Holy Hammers on up to (%d+) enemies struck$", true, targets },
 	{ "^Fires up to (%d+) Arrows at different targets$", true, targets },
 	{ "^(%d+) maximum Beam Targets?$", true, targets },
+	{ "^Exerted Strikes target (%d+) additional Enemies$", false, function(out, extra)
+		if not out.AncestralUpTimeRatio then
+			return { values = { extraTargets = extra }, how = "make a melee strike the main skill (set_main_skill) with "
+				.. "Ancestral Cry in the build for the share of its attacks that are exerted" }
+		end
+		local share, each = out.AncestralUpTimeRatio / 100, out.TotalDPS or 0
+		return { values = { extraTargets = extra, exertedShareOfAttacks = round(share),
+				hitDPSPerExtraTarget = round(each * share), hitDPSOnAPackOfThatSize = round(each * (1 + extra * share)) },
+			how = "only Ancestral Cry's exerted strikes (PoB's AncestralUpTimeRatio of the main strike's attacks) hit the "
+				.. "extra enemies, each taking the hit DPS times that share (PoB's DPS averages the exerted hits' bonus in)" }
+	end },
 	{ "^Pulse has (%d+)%% increased Area of Effect per ([%d%.]+)s of Stun Duration, up to (%d+)%%$", true,
 		function(out, increase, step, cap)
 			local seconds = out.EnemyStunDuration or (out.MainHand and out.MainHand.EnemyStunDuration) or 0
