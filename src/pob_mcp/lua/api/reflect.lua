@@ -1,5 +1,6 @@
 -- Numbers for lines about damage reflected back to you: the reflect map mods against the main skill's hits (PoB lists
--- the Punishing and Mirrored map mods but applies nothing for them) and flat reflect from enemies you attack.
+-- the Punishing and Mirrored map mods but applies nothing for them) and flat reflect from enemies you attack; ailments
+-- reflected to you or from you become the Configuration options for suffering them.
 local U = POBMCP.util
 local M = {}
 
@@ -11,10 +12,14 @@ local function round(value)
 	return value and U.round(value, 2)
 end
 
+local function configInput()
+	local tab = U.build().configTab
+	return tab.configSets[tab.activeConfigSetId].input
+end
+
 -- WHY: PoB keeps these two affixes out of its Map Prefix lists, so the Map Tier and map mod effect options set them.
 local function mapReflect(kind)
-	local tab = U.build().configTab
-	local input = tab.configSets[tab.activeConfigSetId].input
+	local input = configInput()
 	local tier = TIER[input.multiplierMapModTier or "HIGH"] or 3
 	return data.mapMods.AffixData[MAP_MOD[kind]].values[tier] * (1 + (input.multiplierMapModEffect or 0) / 100)
 end
@@ -51,11 +56,82 @@ local function prevent(kinds)
 	end
 end
 
+-- The Configuration option for suffering each ailment PoB's main skill can inflict (its skillFlags name, lowercased).
+local SUFFER = { Bleed = "conditionBleeding", Poison = "conditionPoisoned", Ignite = "conditionIgnited",
+	Chill = "conditionChilled", Freeze = "conditionFrozen", Shock = "conditionShocked", Scorch = "conditionScorched",
+	Brittle = "conditionBrittle", Sap = "conditionSapped" }
+local ELEMENTAL = { "Ignite", "Chill", "Freeze", "Shock", "Scorch", "Brittle", "Sap" }
+
+local function reflected(ailments)
+	return function(out, cap)
+		local flags = U.env().player.mainSkill.skillFlags or {}
+		local config, inflicted = {}, {}
+		for _, ailment in ipairs(ailments) do
+			if flags[ailment:lower()] then
+				config[SUFFER[ailment]] = true
+				table.insert(inflicted, ailment)
+			end
+		end
+		if #inflicted == 0 then
+			return { values = { reflectedToYou = inflicted }, how = "the main skill inflicts none of these ailments in "
+				.. "PoB, so nothing is reflected; give it the ailment, or make a skill that inflicts it the main skill" }
+		end
+		local values = { reflectedToYou = inflicted }
+		if config.conditionPoisoned then
+			local stacks, limit = out.PoisonStacks or 0, tonumber(cap)
+			values.poisonsOnEnemy = round(stacks)
+			config.multiplierPoisonOnSelf = math.floor(limit and math.min(stacks, limit) or stacks)
+		end
+		return { config = config, values = values,
+			how = "each ailment the main skill inflicts (PoB's skill flags) is also on you: apply config (set_config) so "
+				.. "your 'while Bleeding/Poisoned/Ignited/Shocked...' modifiers count; a reflected poison lasts as long as "
+				.. "on the enemy, so poisons on you are PoB's poison stacks on the enemy, up to the line's cap; the "
+				.. "ailments' damage to you and their effect (default unless set) is not calculated" }
+	end
+end
+
+local function shockBack()
+	local input = configInput()
+	if not input.conditionShocked then
+		return { values = { youAreShocked = false },
+			how = "set conditionShocked (set_config) when you are shocked: the enemies near you then are too" }
+	end
+	return { config = { conditionEnemyShocked = true, conditionShockEffect = input.conditionPlayerShockEffect },
+		values = { youAreShocked = true },
+		how = "shocks applied to you are reflected to the enemies, so the enemy is shocked with your shock's effect; apply "
+			.. "config (set_config)" }
+end
+
 U.addGapEstimates({
+	{ "^Bleeding you inflict is Reflected to you$", false, reflected({ "Bleed" }) },
+	{ "^Poison you inflict is Reflected to you if you have fewer than (%d+) Poisons on you$", false,
+		reflected({ "Poison" }) },
+	{ "^Ignites you cause are reflected back to you$", false, reflected({ "Ignite" }) },
+	{ "^Shocks you cause are reflected back to you$", false, reflected({ "Shock" }) },
+	{ "^Elemental Ailments you inflict are Reflected to you$", false, reflected(ELEMENTAL) },
+	{ "^Poison you inflict with Travel Skills is Reflected to you if you have fewer than (%d+) Poisons on you$", false,
+		function(out, cap)
+			if not U.env().player.mainSkill.skillTypes[SkillType.Travel] then
+				return { values = { poisonCap = cap },
+					how = "make the travel skill that poisons the main skill (set_main_skill) for the poisons on you" }
+			end
+			return reflected({ "Poison" })(out, cap)
+		end },
+	{ "^Reflect Shocks applied to you to all Enemies within [%d%.]+ metres$", false, shockBack },
+	{ "^Shock Reflection$", false, shockBack },
 	{ "^Prevent %+(%d+)%% of Reflected (%a+) Damage", false, function(out, percent, kind)
 		return prevent({ kind })(out, percent)
 	end },
 	{ "^Prevent %+(%d+)%% of Reflected Damage$", false, prevent({ "Physical", "Elemental" }) },
+	{ "^Immune to Reflected Damage if you've cast Punishment in the past %d+ seconds$", false, function(out)
+		return prevent({ "Physical", "Elemental" })(out, 100)
+	end },
+	{ "^Damage cannot be Reflected$", true, function(out)
+		return prevent({ "Physical", "Elemental" })(out, 100)
+	end },
+	{ "^Elemental Damage from Supported Skills cannot be Reflected$", true, function(out)
+		return prevent({ "Elemental" })(out, 100)
+	end },
 	{ "^Left ring slot: you and your Minions prevent %+(%d+)%% of Reflected Elemental Damage$", false,
 		prevent({ "Elemental" }) },
 	{ "^Right ring slot: you and your Minions prevent %+(%d+)%% of Reflected Physical Damage$", false,

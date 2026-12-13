@@ -47,6 +47,9 @@ local function addFinding(state, kind, name, line, status, previous, following)
 		local model = U.modelHints(text, kind == "gem" and name or nil, previous and U.clean(previous),
 			following and U.clean(following))
 		local ok, estimate = pcall(U.gapEstimate, text, name, state.live)
+		if ok and not estimate and model and model.partOf then
+			ok, estimate = pcall(U.gapEstimate, model.partOf, name, state.live)
+		end
 		if not ok then
 			estimate = { error = tostring(type(estimate) == "table" and estimate.message or estimate) }
 		end
@@ -157,13 +160,15 @@ local function scanBuild(state)
 		local item = slot.selItemId and itemsTab.items[slot.selItemId]
 		if item and not (slot.nodeId and not spec.allocNodes[slot.nodeId]) then
 			for _, listName in ipairs(ITEM_LISTS) do
-				for _, modLine in ipairs(item[listName] or {}) do
+				local list = item[listName] or {}
+				for i, modLine in ipairs(list) do
 					if item:CheckModLineVariant(modLine) then
 						state.counts.item.lines = state.counts.item.lines + 1
 						if modLine.extra then
 							local status = next(modLine.modList or {}) and "partial" or "unrecognised"
 							local line = itemLib.formatModLine(modLine) or modLine.line
-							addFinding(state, "item", (item.title or item.name) .. " (" .. slotName .. ")", line, status)
+							addFinding(state, "item", (item.title or item.name) .. " (" .. slotName .. ")", line, status,
+								list[i - 1] and list[i - 1].line, list[i + 1] and list[i + 1].line)
 						end
 					end
 				end
