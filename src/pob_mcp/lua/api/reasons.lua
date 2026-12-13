@@ -101,7 +101,8 @@ local OUTSIDE = {
 			"^Maximum [%a ]+ is equal to", "^%d+ maximum Beam Target$", "[Aa]nimates? up to %d+", "Animate create an additional",
 			"^Hits up to %d+ Enemies", "Attack %d+ times before", "Offering of each type" } },
 	{ "restriction", "limits (or lifts a limit on) which items, gems, skills or minions the build can use; it changes no stat "
-		.. "of the build as it stands",
+		.. "of the build as it stands, and PoB does not enforce it (in scope 'build', model.estimate checks the minion, "
+		.. "herald, flask and Chaos Inoculation rules against the build and names what breaks them)",
 		{ "^This Gem can only", "Can use Items requiring", "^Cannot be used with", "Sockets cannot be modified",
 			"^Cannot have Minions other than", "^Can't use %a+ Flasks", "^Cannot Summon", "^You can only have one",
 			"^Cannot gain %a+ %a+ while", "^You cannot have ", "Quality has no effect", "^Maximum Quality is",

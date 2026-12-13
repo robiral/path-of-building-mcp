@@ -1,0 +1,99 @@
+"""Restriction lines PoB does not enforce are checked against the build, naming the skills, flasks or keystones that break them."""
+
+from __future__ import annotations
+
+import pytest
+
+pytestmark = pytest.mark.engine
+
+MINION_GEMS = ["Raise Zombie", "Summon Raging Spirit", "Herald of Purity", "Summon Flame Golem", "Animate Weapon",
+               "Raise Spectre"]
+WOLF_CLAW = ("Rarity: Rare\nWolf Test\nNailed Fist\n"
+             "20% chance to Trigger Level 20 Summon Spectral Wolf on Critical Strike with this Weapon")
+
+
+def estimates(engine, query):
+    result = engine.call("data_coverage", scope="build", query=query, limit=20)["findings"]
+    return {f["line"]: f["model"]["estimate"] for f in result if (f.get("model") or {}).get("estimate")}
+
+
+def minion_build(engine, gems, wolf=True):
+    engine.call("build_new", className="Witch", level=90)
+    if wolf:
+        engine.call("items_equip", text=WOLF_CLAW, slot="Weapon 1")
+    for gem in [*gems, "Fireball"]:
+        engine.call("skills_add_group", gems=[gem])
+
+
+@pytest.mark.parametrize(("unique", "variant", "line", "allowed"), [
+    ("The Dark Monarch", "Raised Zombies", "Cannot have Minions other than Raised Zombies", "Raise Zombie"),
+    ("The Dark Monarch", "Sentinels of Purity", "Cannot have Minions other than Sentinels of Purity", "Herald of Purity"),
+    ("The Dark Monarch", "Summoned Spectral Wolves", "Cannot have Minions other than Summoned Spectral Wolves",
+     "Summon Spectral Wolf"),
+    ("The Dark Monarch", "Summoned Golems", "Cannot have Minions other than Summoned Golems", "Summon Flame Golem"),
+    ("The Dark Monarch", "Animated Weapons", "Cannot have Minions other than Animated Weapons", "Animate Weapon"),
+    ("The Dark Monarch", "Raised Spectres", "Cannot have Minions other than Raised Spectres", "Raise Spectre"),
+    ("The Dark Monarch", "Summoned Raging Spirits", "Cannot have Minions other than Summoned Raging Spirits",
+     "Summon Raging Spirit"),
+    ("Wraithlord", None, "You cannot have Non-Spectre Minions", "Raise Spectre"),
+    ("The Primordial Chain", None, "You cannot have non-Golem Minions", "Summon Flame Golem"),
+    ("Chains of Command", None, "You cannot have Non-Animated, Non-Manifested Minions", "Animate Weapon"),
+])
+def test_minion_rules_name_the_other_minion_skills(engine, unique, variant, line, allowed):
+    chosen = {"variant": variant} if variant else {}
+    minion_build(engine, MINION_GEMS)
+    engine.call("items_equip_unique", name=unique, **chosen)
+    values = estimates(engine, line)[line]["values"]
+    everyone = set(MINION_GEMS) | {"Summon Spectral Wolf"}
+    assert values["followsRule"] is False and set(values["otherMinionSkills"]) == everyone - {allowed}
+    wolf = allowed == "Summon Spectral Wolf"
+    minion_build(engine, [] if wolf else [allowed], wolf=wolf)
+    engine.call("items_equip_unique", name=unique, **chosen)
+    values = estimates(engine, line)[line]["values"]
+    assert values["followsRule"] is True and not values["otherMinionSkills"]
+
+
+def test_disabled_minion_skills_do_not_break_a_minion_rule(engine):
+    line = "Cannot have Minions other than Raised Zombies"
+    minion_build(engine, ["Summon Raging Spirit"], wolf=False)
+    engine.call("items_equip_unique", name="The Dark Monarch", variant="Raised Zombies")
+    assert estimates(engine, line)[line]["values"]["otherMinionSkills"] == ["Summon Raging Spirit"]
+    engine.call("config_custom_mods", text="Your Spells are disabled")
+    assert estimates(engine, line)[line]["values"]["followsRule"] is True
+
+
+def test_one_herald_rule_lists_the_heralds(engine):
+    line = "You can only have one Herald"
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("items_equip", text=f"Rarity: Rare\nHerald Test\nIron Ring\n{line}")
+    for gem in ["Herald of Ice", "Fireball", "Herald of Ice"]:
+        engine.call("skills_add_group", gems=[gem])
+    assert estimates(engine, line)[line]["values"] == {"followsRule": True, "heralds": ["Herald of Ice"]}
+    engine.call("skills_add_group", gems=["Herald of Purity"])
+    assert estimates(engine, line)[line]["values"] == {"followsRule": False,
+                                                       "heralds": ["Herald of Ice", "Herald of Purity"]}
+
+
+@pytest.mark.parametrize(("unique", "kind", "blocked"), [
+    ("Khatal's Geyser", "Life", {"Divine Life Flask", "Hallowed Hybrid Flask"}),
+    ("Khatal's Weeping", "Mana", {"Divine Mana Flask", "Hallowed Hybrid Flask"}),
+])
+def test_flask_rules_name_the_flasks_that_cannot_be_used(engine, unique, kind, blocked):
+    line = f"Can't use {kind} Flasks"
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("items_equip_unique", name=unique)
+    assert estimates(engine, line)[line]["values"]["followsRule"] is True
+    for slot, base in enumerate(["Divine Life Flask", "Divine Mana Flask", "Hallowed Hybrid Flask"], start=1):
+        engine.call("items_equip", text=f"Rarity: Normal\n{base}", slot=f"Flask {slot}")
+    estimate = estimates(engine, line)[line]
+    assert estimate["values"]["followsRule"] is False and set(estimate["values"]["flasksThatCannotBeUsed"]) == blocked
+    assert f"equipped {kind.lower()} flasks" in estimate["how"]
+
+
+def test_chaos_inoculation_conflict(engine):
+    line = "Cannot be used with Chaos Inoculation"
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("items_equip_unique", name="Midnight Bargain")
+    assert estimates(engine, line)[line]["values"]["followsRule"] is True
+    engine.call("tree_allocate", nodes=["Chaos Inoculation"])
+    assert estimates(engine, line)[line]["values"] == {"followsRule": False, "conflicts": ["Chaos Inoculation"]}

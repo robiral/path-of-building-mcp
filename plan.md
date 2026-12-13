@@ -327,6 +327,13 @@ See §8 for audit findings and fixes.
   skill only when the line comes from a skill gem, so the Split Shot notable applies to any main skill. Icicle and
   Pyroclast Mine add one projectile per N prior mines across the gem's active mines, else ActiveMineLimit. Mutants
   7/7, 14/14 and 6/6; Windows and Linux 329 passed, 2 skipped; E2E OK. Reason-only lines left: 386 distinct.
+- 2026-12-13: restriction checks (rules.lua, new module). PoB enforces none of these lines, so each estimate checks the
+  build and names what breaks it: minion-type rules (The Dark Monarch variants, Wraithlord, The Primordial Chain, Chains
+  of Command) match each enabled minion-creating skill's gem or minion names against the singular noun; one Herald
+  counts SkillType.Herald skills; "Can't use Life/Mana Flasks" lists equipped flasks of that kind (hybrids count);
+  Chaos Inoculation via PoB's flag. Disabled skills (skillFlags.disable, e.g. "Your Spells are disabled") and repeats
+  do not count. Mutants 20/20 after adding a non-minion skill, a duplicate herald and a disabled-skill case; Windows and
+  Linux 344 passed, 2 skipped; E2E OK. Reason-only lines left: 363 distinct.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars
