@@ -456,6 +456,12 @@ See §8 for audit findings and fixes.
   minion half is a separate grant with its own stat; the check lists auras without one). Every copy of a skill counts.
   Reason-only lines 383 -> 381 unique. Mutants 6/6 (2 redundant checks removed); Windows and Linux 427 passed,
   2 skipped.
+- 2026-12-13: Delirious bloodline's 'That didn't happen!' (rules.lua, events.lua; tests/test_engine_rules.py,
+  test_engine_events.py). Its jewel line is a rule check: jewels in allocated tree sockets that are not cluster,
+  Passage (the 'Passage' line, e.g. Intuitive Leap) or Mycelium (Blightcore base) have no effect, while PoB still
+  applies them. Its delayed loss (40% of each hit's damage again as Life 4 seconds later) is a static estimate: life
+  lost is 1.4 x the hit damage PoB shows over spans longer than 4 seconds; PoB's maximum hit stays right.
+  Reason-only lines 381 -> 379 unique. Mutants 5/5; Windows and Linux 429 passed, 2 skipped.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

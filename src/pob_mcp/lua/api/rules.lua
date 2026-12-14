@@ -1,6 +1,6 @@
 -- Checks the build against restriction lines PoB does not enforce (which minions, heralds, flasks or keystones it may
--- have, which weapons Fissure's supported skills need, what Eternal and Guardian's Blessing switch off) and names
--- what breaks each rule.
+-- have, which weapons Fissure's supported skills need, what Eternal and Guardian's Blessing switch off, which tree
+-- jewels the Delirious bloodline leaves working) and names what breaks each rule.
 local U = POBMCP.util
 local M = {}
 
@@ -132,8 +132,36 @@ local function guardiansBlessing()
 		.. "not apply to you, while PoB still applies them; add a minion skill to the group")
 end
 
+-- WHY: Passage jewels are the ones carrying the 'Passage' line (Intuitive Leap); Mycelium Core is the Blightcore base.
+local function stillWorks(item)
+	if item.base.subType == "Cluster" or item.base.subType == "Blightcore" then
+		return true
+	end
+	for _, modLine in ipairs(item.explicitModLines or {}) do
+		if U.clean(modLine.line) == "Passage" then
+			return true
+		end
+	end
+	return false
+end
+
+local function treeJewelsWithoutEffect()
+	local build, names = U.build(), {}
+	for nodeId, itemId in pairs(build.spec.jewels) do
+		local item = build.spec.allocNodes[nodeId] and build.itemsTab.items[itemId]
+		if item and not stillWorks(item) then
+			names[#names + 1] = item.title or item.name
+		end
+	end
+	table.sort(names)
+	return result(names, "jewelsWithNoEffect", "these jewels socketed in the tree have no effect, while PoB still applies "
+		.. "them; remove them or use cluster, Passage or Mycelium jewels")
+end
+
 U.addGapEstimates({
 	{ "^Supported Skills can only be used with Axes, Maces, Sceptres or Staves$", false, fissureWeapons },
+	{ "^Non%-Cluster, Non%-Passage, Non%-Mycelium Jewels Socketed in your Passive Skill Tree have no effect$", false,
+		treeJewelsWithoutEffect },
 	{ "^Your Non%-Blessing Skills which Reserve Mana are Disabled while you have an Aura from a Supported Skill on you$",
 		false, eternalBlessing },
 	{ "^Supported Skills cannot apply Auras on you unless you have Minions from a Supported Skill$", false,

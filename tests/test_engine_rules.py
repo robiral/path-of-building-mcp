@@ -181,3 +181,26 @@ def test_guardians_blessing_names_auras_without_a_supported_minion_skill(engine)
     assert values == {"followsRule": False, "aurasWithoutMinions": ["Purity of Ice"]}
     engine.call("config_custom_mods", text="Your Spells are disabled")
     assert estimates(engine, "unless you have Minions")[GUARDIAN_LINE]["values"]["followsRule"] is True
+
+
+DELIRIOUS_LINE = "Non-Cluster, Non-Passage, Non-Mycelium Jewels Socketed in your Passive Skill Tree have no effect"
+THAT_DIDNT_HAPPEN = 52408
+
+
+def test_delirious_bloodline_names_tree_jewels_that_have_no_effect(engine):
+    engine.call("build_new", className="Scion", level=100)
+    engine.call("build_set_character", secondaryAscendancy="Delirious Bloodline")
+    small = engine.call("tree_search", query="Basic Jewel Socket", limit=1)["nodes"][0]["id"]
+    large = engine.call("tree_search", query="Large Jewel Socket", limit=1)["nodes"][0]["id"]
+    engine.call("tree_allocate", nodes=[THAT_DIDNT_HAPPEN, small, large])
+    engine.call("items_equip", text="Rarity: Rare\nDull Spark\nCrimson Jewel\n+10 to Strength", slot=f"Jewel {small}")
+    engine.call("items_equip_unique", name="Voices", slot=f"Jewel {large}")
+    values = estimates(engine, "Non-Passage")[DELIRIOUS_LINE]["values"]
+    assert values == {"followsRule": False, "jewelsWithNoEffect": ["Dull Spark"]}
+    engine.call("items_equip_unique", name="Putrid Seed", slot=f"Jewel {large}")
+    assert estimates(engine, "Non-Passage")[DELIRIOUS_LINE]["values"]["jewelsWithNoEffect"] == ["Dull Spark"]
+    engine.call("tree_deallocate", nodes=[small])
+    assert estimates(engine, "Non-Passage")[DELIRIOUS_LINE]["values"]["followsRule"] is True
+    engine.call("tree_allocate", nodes=[small])
+    engine.call("items_equip_unique", name="Intuitive Leap", slot=f"Jewel {small}")
+    assert estimates(engine, "Non-Passage")[DELIRIOUS_LINE]["values"]["followsRule"] is True

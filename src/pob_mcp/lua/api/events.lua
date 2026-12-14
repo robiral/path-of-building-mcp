@@ -191,6 +191,14 @@ U.addGapEstimates({
 	{ "^Physical Damage of Enemies Hitting you is Unlucky", false, enemyLuck(-1, { "Physical" }), static = true },
 	{ "^Damage of Hits against you is Lucky$", false, enemyLuck(1, ENEMY_DAMAGE_TYPES), static = true },
 	{ "^Lightning Damage of Enemies Hitting you is Lucky$", false, enemyLuck(1, { "Lightning" }), static = true },
+	{ "^Four seconds after each Hit you take, lose Life equal to (%d+)%% of the Damage taken from that Hit$", false,
+		function(_, percent)
+			return { values = { lifeLostPerDamageTaken = 1 + percent / 100 },
+				how = string.format("each hit costs its damage now and %d%% of it again as Life 4 seconds later, so over "
+					.. "more than 4 seconds you lose lifeLostPerDamageTaken x the hit damage PoB shows taken; PoB's "
+					.. "maximum hit is right (the loss comes later), its sustained damage taken is that much too low",
+					percent) }
+		end, static = true },
 	{ "^Reflects (%d+) (%a+) Damage to [%a ]*Attackers", false, function(_, amount, damageType)
 		return reflected(nil, amount, amount, damageType)
 	end, static = true },

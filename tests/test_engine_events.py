@@ -249,3 +249,12 @@ def test_bow_attack_trigger_chance_waits_out_the_tick_rounded_cooldown(engine, s
     assert values["attacksPerSecond"] == pytest.approx(speed, abs=0.01) and values["cooldownSeconds"] == 0.33
     assert values["triggersPerSecond"] == pytest.approx(speed / attacks, abs=0.01)
     assert (values["triggersPerSecond"] < speed / 4 - 0.01) == bool(speed_mod)
+
+
+DELAYED = "Four seconds after each Hit you take, lose Life equal to 40% of the Damage taken from that Hit"
+
+
+def test_delayed_life_loss_after_hits_scales_sustained_damage_taken(engine):
+    engine.call("build_new", className="Scion", level=90)
+    found = estimates(engine, "Four seconds after each Hit", scope="all")[DELAYED]
+    assert found["values"] == {"lifeLostPerDamageTaken": 1.4} and "40% of it again" in found["how"]
