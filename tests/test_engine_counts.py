@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from conftest import lua_exec
 
 pytestmark = pytest.mark.engine
 
@@ -70,3 +71,22 @@ def test_skills_cast_on_frostbolt_set_pobs_option_once_frostbolt_is_in_the_build
     before = engine.call("calc_stats", stats=names)["values"]
     engine.call("config_set", values=found["config"])
     assert engine.call("calc_stats", stats=names)["values"] != before
+
+
+EXTRA_SPIRIT = "30% chance to summon an extra Minion"
+
+
+def test_raging_spirits_alive_while_casting(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=[{"name": "Summon Raging Spirit", "quality": 20}], setMain=True)
+    speed = lua_exec(engine, "return POBMCP.util.output().Speed")
+    seconds = lua_exec(engine, "return POBMCP.util.output().Duration")
+    each = lua_exec(engine, "return POBMCP.util.output().Minion.TotalDPS")
+    values = findings(engine, EXTRA_SPIRIT)[EXTRA_SPIRIT]["values"]
+    alive = speed * 1.3 * seconds
+    assert values["spiritsPerCast"] == 1.3 and values["maximumSpirits"] == 20 and 10 < alive < 20
+    assert values["spiritsWhileCasting"] == pytest.approx(alive, abs=0.01)
+    assert values["dpsWhileCasting"] == pytest.approx(each * alive, rel=1e-3)
+    engine.call("config_custom_mods", text="100% increased Skill Effect Duration")
+    values = findings(engine, EXTRA_SPIRIT)[EXTRA_SPIRIT]["values"]
+    assert values["spiritsWhileCasting"] == 20 and values["dpsWhileCasting"] == pytest.approx(each * 20, rel=1e-3)

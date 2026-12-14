@@ -475,6 +475,11 @@ See §8 for audit findings and fixes.
   sure and the rest roll PoB's crit chance: hit damage multiplier (0.25 x CritMultiplier + 0.75 x CritEffect) /
   CritEffect, the same averaging PoB uses for Spell Echo's final repeat; crit-dependent ailments are not raised.
   Reason-only lines 377 -> 376 unique. Mutants 8/8; Windows and Linux 432 passed, 2 skipped.
+- 2026-12-13: Summon Raging Spirit's quality chance to summon an extra minion (counts.lua;
+  tests/test_engine_counts.py). Casting without pause at PoB's cast rate, each cast summons 1 + chance spirits that
+  last the skill's duration, so the spirits alive are casts x spirits per cast x duration up to PoB's limit (the
+  model Dominated Sentinels already uses), with PoB's DPS per spirit; fewer are alive between casts.
+  Reason-only lines 376 -> 375 unique. Mutants 7/7; Windows and Linux 433 passed, 2 skipped.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

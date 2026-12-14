@@ -132,6 +132,21 @@ local function dominatedSentinels(out, chance)
 		.. "normal Sentinel that lasts the skill's secondary duration, up to the gem's maximum of normal Sentinels" }
 end
 
+-- WHY: while you cast continuously at PoB's cast rate, each cast summons 1 + chance spirits on average that last the
+-- skill's duration, so the spirits alive are casts x spirits per cast x duration (Little's law), up to the limit.
+local function extraRagingSpirits(out, chance)
+	local perCast, limit = 1 + chance / 100, out.ActiveMinionLimit or 0
+	local alive = math.min(limit, (out.Speed or 0) * perCast * (out.Duration or 0))
+	local values = { spiritsPerCast = perCast, castsPerSecond = round(out.Speed), spiritSeconds = round(out.Duration),
+		maximumSpirits = limit, spiritsWhileCasting = round(alive) }
+	local each = out.Minion and out.Minion.TotalDPS
+	if each then
+		values.dpsPerSpirit, values.dpsWhileCasting = round(each), round(each * alive)
+	end
+	return { values = values, how = "PoB calculates one spirit; casting without pause at PoB's cast rate keeps "
+		.. "spiritsWhileCasting alive (fewer between casts), each dealing dpsPerSpirit" }
+end
+
 local function bladeTrap(out, rotations)
 	local hits = 2 * rotations
 	return { values = { rotations = rotations, hitsPerTrap = hits, damagePerTrap = round(hits * (out.AverageDamage or 0)),
@@ -281,6 +296,7 @@ U.addGapEstimates({
 	{ "^This Skill is Triggered when Projectiles from Kinetic Rain explode$", false, grantedSkill("Kinetic Anomaly") },
 	{ "^Living Lightning Minions Attack (%d+) times? before dissipating$", false, livingLightning },
 	{ "^(%d+)%% Chance to Summon a Normal Sentinel of Dominance on Hitting$", true, dominatedSentinels },
+	{ "^(%d+)%% chance to summon an extra Minion$", true, extraRagingSpirits },
 	{ "^The first and final shots of the sequence fire (%d+) additional Projectiles simultaneously$", true, barrageEnds },
 	{ "^With at least 40 Dexterity in Radius, Barrage fires an additional (%d+) projectiles simultaneously on the first "
 		.. "and final attacks$", false, barrageEnds },
