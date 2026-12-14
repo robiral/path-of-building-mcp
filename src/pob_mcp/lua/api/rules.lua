@@ -1,5 +1,6 @@
 -- Checks the build against restriction lines PoB does not enforce (which minions, heralds, flasks or keystones it may
--- have, which weapons Fissure's supported skills need) and names what breaks each rule.
+-- have, which weapons Fissure's supported skills need, what Eternal and Guardian's Blessing switch off) and names
+-- what breaks each rule.
 local U = POBMCP.util
 local M = {}
 
@@ -89,8 +90,54 @@ local function fissureWeapons()
 		.. "still calculates them; wield an axe, mace, sceptre or staff (or remove the support)")
 end
 
+-- WHY: every copy counts here (the same minion skill may sit in a supported group and in another one).
+local function supportedSkills(stat)
+	local found = {}
+	for _, skill in ipairs(U.env().player.activeSkillList or {}) do
+		if not (skill.skillFlags or {}).disable and supportedWith(skill, stat) then
+			found[#found + 1] = { skill = skill, name = skill.activeEffect.grantedEffect.name }
+		end
+	end
+	return found
+end
+
+local function eternalBlessing()
+	local disabled = {}
+	if #supportedSkills("skill_aura_also_disables_non_blessing_mana_reservation_skills") > 0 then
+		for _, entry in ipairs(enabledSkills()) do
+			if (entry.skill.skillData.ManaReservedBase or 0) > 0 then
+				disabled[#disabled + 1] = entry.name
+			end
+		end
+	end
+	return result(disabled, "disabledSkills", "these skills reserve mana and are not blessings, so the supported aura "
+		.. "disables them, while PoB still applies them and their reservation")
+end
+
+-- WHY: the gem supports minion skills through its own minion half, which carries a different stat.
+local GUARDIAN_MINIONS = "support_guardians_blessing_summoned_minions_are_guardians_blessing_minions"
+local GUARDIAN_AURAS = "support_guardians_blessing_aura_only_enabled_while_support_minion_is_summoned"
+
+local function guardiansBlessing()
+	local withMinions, auras = {}, {}
+	for _, entry in ipairs(supportedSkills(GUARDIAN_MINIONS)) do
+		withMinions[entry.skill.socketGroup or entry] = true
+	end
+	for _, entry in ipairs(supportedSkills(GUARDIAN_AURAS)) do
+		if not withMinions[entry.skill.socketGroup or entry] then
+			auras[#auras + 1] = entry.name
+		end
+	end
+	return result(auras, "aurasWithoutMinions", "no minion skill in these auras' group is supported too, so they do "
+		.. "not apply to you, while PoB still applies them; add a minion skill to the group")
+end
+
 U.addGapEstimates({
 	{ "^Supported Skills can only be used with Axes, Maces, Sceptres or Staves$", false, fissureWeapons },
+	{ "^Your Non%-Blessing Skills which Reserve Mana are Disabled while you have an Aura from a Supported Skill on you$",
+		false, eternalBlessing },
+	{ "^Supported Skills cannot apply Auras on you unless you have Minions from a Supported Skill$", false,
+		guardiansBlessing },
 	{ "^Cannot have Minions other than (.+)$", false, function(_, allowed)
 		return onlyMinions({ minionKind(allowed) })
 	end },

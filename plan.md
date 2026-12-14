@@ -450,6 +450,12 @@ See §8 for audit findings and fixes.
   allowing the weapons of the Fissure it triggers (unarmed included). The trap and mine 'Melee Weapons' lines stay
   reasons: PoB's stat is 'disable if melee attack' and it keeps Blade Trap with a dagger, so the rule is ambiguous.
   Reason-only lines 386 -> 383 unique. Mutants 8/8; Windows and Linux 425 passed, 2 skipped.
+- 2026-12-13: Eternal and Guardian's Blessing rules (rules.lua; tests/test_engine_rules.py). PoB maps neither
+  restriction: Eternal Blessing's aura disables your other mana reservations (the check lists the enabled skills
+  that still reserve mana), and Guardian's Blessing auras apply only with a supported minion skill in the group (its
+  minion half is a separate grant with its own stat; the check lists auras without one). Every copy of a skill counts.
+  Reason-only lines 383 -> 381 unique. Mutants 6/6 (2 redundant checks removed); Windows and Linux 427 passed,
+  2 skipped.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

@@ -154,3 +154,30 @@ def test_fissure_names_supported_skills_the_main_hand_cannot_use(engine):
     assert estimates(engine, "Axes, Maces")[FISSURE_LINE]["values"]["followsRule"] is True
     engine.call("items_remove", slot="Weapon 1")
     assert estimates(engine, "Axes, Maces")[FISSURE_LINE]["values"]["followsRule"] is True
+
+
+ETERNAL_LINE = ("Your Non-Blessing Skills which Reserve Mana are Disabled while you have an Aura from a Supported Skill "
+                "on you")
+GUARDIAN_LINE = "Supported Skills cannot apply Auras on you unless you have Minions from a Supported Skill"
+
+
+def test_eternal_blessing_names_the_mana_reservations_it_disables(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=["Grace"])
+    engine.call("skills_add_group", gems=["Fireball"], setMain=True)
+    engine.call("skills_add_group", gems=["Hatred", "Eternal Blessing"])
+    values = estimates(engine, "Non-Blessing")[ETERNAL_LINE]["values"]
+    assert values == {"followsRule": False, "disabledSkills": ["Grace"]}
+    engine.call("skills_update_group", index=3, gems=[{"name": "Hatred", "enabled": False}, "Eternal Blessing"])
+    assert estimates(engine, "Non-Blessing")[ETERNAL_LINE]["values"]["followsRule"] is True
+
+
+def test_guardians_blessing_names_auras_without_a_supported_minion_skill(engine):
+    engine.call("build_new", className="Witch", level=90)
+    engine.call("skills_add_group", gems=["Raise Zombie", "Purity of Fire", "Guardian's Blessing"], setMain=True)
+    engine.call("skills_add_group", gems=["Raise Zombie"])
+    engine.call("skills_add_group", gems=["Purity of Ice", "Guardian's Blessing"])
+    values = estimates(engine, "unless you have Minions")[GUARDIAN_LINE]["values"]
+    assert values == {"followsRule": False, "aurasWithoutMinions": ["Purity of Ice"]}
+    engine.call("config_custom_mods", text="Your Spells are disabled")
+    assert estimates(engine, "unless you have Minions")[GUARDIAN_LINE]["values"]["followsRule"] is True
