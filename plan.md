@@ -462,6 +462,14 @@ See §8 for audit findings and fixes.
   applies them. Its delayed loss (40% of each hit's damage again as Life 4 seconds later) is a static estimate: life
   lost is 1.4 x the hit damage PoB shows over spans longer than 4 seconds; PoB's maximum hit stays right.
   Reason-only lines 381 -> 379 unique. Mutants 5/5; Windows and Linux 429 passed, 2 skipped.
+- 2026-12-13: lines that happen when an enemy hits you, from PoB's enemy model (uptime.lua, estimates.lua;
+  tests/test_engine_uptime.py). Hits taken per second are one enemy attack or cast per enemySkillTime, less each
+  damage category's chance not to be hit; whether blocked hits count is not documented, so both ends are reported.
+  Dreadmaidens' Sacrament: flask uptime from its charges per hit with PoB's own gain, cost and duration arithmetic.
+  Lesson of the Seasons: Bark lost to spell hits against Barkskin's 2 Bark per second (poedb); a spell-only enemy
+  acting at most twice a second leaves between maximum - spell hits per second and maximum Bark, faster unblocked
+  spell hits than regrowth sets barkskinStacks 0. The flask lookup is shared as U.equippedFlaskWith.
+  Reason-only lines 379 -> 377 unique. Mutants 26/26 (two redundant branches removed); Windows and Linux 431 passed, 2 skipped.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

@@ -157,3 +157,71 @@ def test_life_recovered_as_held_fortification_expires(engine):
     found = estimate(engine, FORTIFY)
     assert found["values"]["fortificationHeld"] == 7 and found["values"]["fortificationSeconds"] == 12
     assert found["values"]["lifePerSecond"] == pytest.approx(7 / 12 * 100, abs=0.01)
+
+
+DREADMAIDENS = "Charges when you are Hit by an Enemy"
+BARK = "Lose 1 Bark when Hit by Enemy Spell Damage"
+LESSON_OF_THE_SEASONS = 11597
+
+
+def estimate_with(engine, text):
+    found = engine.call("data_coverage", scope="build", query=text, limit=5)["findings"]
+    return next((f["line"], f["model"]["estimate"]) for f in found if text in f["line"])
+
+
+def test_flask_uptime_from_charges_gained_when_hit(engine):
+    engine.call("build_new", className="Ranger", level=90)
+    engine.call("items_equip_unique", name="Dreadmaidens' Sacrament", slot="Flask 1")
+    line, found = estimate_with(engine, DREADMAIDENS)
+    charges, values = int(line.split()[1]), found["values"]
+    assert values["hitsPerSecond"] == pytest.approx(1 / 0.7, abs=0.01) and values["chargesPerHit"] == charges
+    assert values["chargesPerUse"] == 40 and values["effectSeconds"] == 8 and values["uptime"] == 1
+    engine.call("config_set", values={"enemySpeed": 4000})
+    mods = ("+40% Chance to Block Attack Damage\n+40% Chance to Block Spell Damage\n"
+            "50% increased Flask Charges gained\n25% reduced Flask Charges used\n50% increased Flask Effect Duration")
+    engine.call("config_custom_mods", text=mods)
+    values, gained = estimate_with(engine, DREADMAIDENS)[1]["values"], charges * 1.5
+    assert values["chargesPerHit"] == gained and values["chargesPerUse"] == 30 and values["effectSeconds"] == 12
+    assert values["hitsPerSecond"] == 0.25 and values["unblockedHitsPerSecond"] == pytest.approx(0.15, abs=0.01)
+    assert values["uptime"] == pytest.approx(0.25 * gained * 12 / 30, abs=1e-3)
+    assert values["uptimeIfBlockedHitsDoNotCount"] == pytest.approx(0.15 * gained * 12 / 30, abs=1e-3)
+    engine.call("config_set", values={"enemyDamageType": "Melee"})
+    engine.call("config_custom_mods", text="30% chance to Avoid All Damage from Hits")
+    values = estimate_with(engine, DREADMAIDENS)[1]["values"]
+    assert values["hitsPerSecond"] == pytest.approx(0.175, abs=0.01)
+    assert values["unblockedHitsPerSecond"] == pytest.approx(0.105, abs=0.01)
+    engine.call("config_set", values={"enemyDamageType": "DamageOverTime"})
+    values = estimate_with(engine, DREADMAIDENS)[1]["values"]
+    assert values["hitsPerSecond"] == values["uptime"] == 0
+    engine.call("config_set", values={"enemyIsBoss": "Uber", "presetBossSkills": "Shaper Slam"})
+    values = estimate_with(engine, DREADMAIDENS)[1]["values"]
+    assert values["unblockedHitsPerSecond"] == values["hitsPerSecond"] == pytest.approx(0.175, abs=0.01)
+
+
+def test_bark_held_against_spell_hits(engine):
+    engine.call("build_new", className="Ranger", ascendancy="Warden", level=90)
+    engine.call("tree_allocate", nodes=[LESSON_OF_THE_SEASONS])
+    found = estimate_with(engine, BARK)[1]
+    assert found["values"]["attackHitsPerSecond"] == found["values"]["spellHitsPerSecond"] == pytest.approx(0.71)
+    engine.call("config_custom_mods", text="+20000 to Evasion Rating")
+    found = estimate_with(engine, BARK)[1]
+    assert found["values"]["spellHitsPerSecond"] == pytest.approx(0.71) and found["values"]["attackHitsPerSecond"] < 0.6
+    assert "also attacks" in found["how"] and "barkHeldAtLeast" not in found["values"] and "config" not in found
+    engine.call("config_set", values={"enemyDamageType": "Spell"})
+    values = estimate_with(engine, BARK)[1]["values"]
+    assert values["attackHitsPerSecond"] == 0 and values["maximumBark"] == 10
+    assert values["barkHeldAtLeast"] == pytest.approx(10 - 1 / 0.7, abs=0.01) and values["barkHeldAtMost"] == 10
+    engine.call("config_set", values={"enemySpeed": 500})
+    assert estimate_with(engine, BARK)[1]["config"] == {"barkskinStacks": 0}
+    engine.call("config_custom_mods", text="+50% Chance to Block Spell Damage")
+    found = estimate_with(engine, BARK)[1]
+    assert found["values"]["unblockedSpellHitsPerSecond"] == 1 and found["values"]["barkHeldAtLeast"] == 8
+    assert "config" not in found
+    engine.call("config_set", values={"enemySpeed": 400})
+    found = estimate_with(engine, BARK)[1]
+    assert "acts more often" in found["how"] and "barkHeldAtLeast" not in found["values"] and "config" not in found
+    groups = engine.call("skills_list")["groups"]
+    barkskin = next(g["index"] for g in groups if any(s["name"] == "Barkskin" for s in g["activeSkills"]))
+    engine.call("skills_add_group", gems=["Fireball"], setMain=True)
+    engine.call("skills_update_group", index=barkskin, enabled=False)
+    assert "allocate the Warden node" in estimate_with(engine, BARK)[1]["how"]

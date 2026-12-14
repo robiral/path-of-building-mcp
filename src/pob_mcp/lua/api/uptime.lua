@@ -1,7 +1,8 @@
 -- Uptime of buffs that hits grant for a base duration (Cruelty from the skill's own hits, Feeding Frenzy from its
 -- minions' hits) from PoB's hit rates, and the Configuration values that stand in for it; the phantasms Summon Phantasm
 -- keeps up from hits on a rare or unique enemy; life recovered as held Fortification expires; Corrupting Fever
--- refreshed by the life the main skill spends, and tincture effects lingering for the Mana Burn set in Configuration.
+-- refreshed by the life the main skill spends, and tincture effects lingering for the Mana Burn set in Configuration;
+-- from PoB's enemy hit rate, a flask kept up by charges gained when hit and the Bark that spell hits remove.
 local U = POBMCP.util
 local M = {}
 
@@ -161,7 +162,96 @@ local function fortificationLost(out, life)
 			.. "line's Life; the custom mod adds it as regeneration, so PoB also applies regeneration rate modifiers to it" }
 end
 
+local CATEGORIES = { "Melee", "Projectile", "Spell", "SpellProjectile" }
+local KINDS = { Melee = "attack", Projectile = "attack", Spell = "spell", SpellProjectile = "spell" }
+
+-- WHY: PoB's enemy acts once per enemySkillTime (the enemy speed in Configuration) and a hit lands unless evasion,
+-- dodge or avoidance stops it (the category's NotHitChance; Average splits the enemy evenly over the four typed
+-- categories). poedb does not say whether a blocked hit counts as being Hit, so the lower number also takes out block
+-- chance.
+local function hitsTaken(out, kind)
+	local env = U.env()
+	local configured = env.configInput.enemyDamageType or "Average"
+	local seconds = out.enemySkillTime
+	if not seconds or seconds <= 0 then
+		return 0, 0
+	end
+	local categories = configured == "Average" and CATEGORIES or { configured }
+	local unblockable = env.enemy.modDB:Flag(nil, "CannotBeBlocked")
+	local most, least = 0, 0
+	for _, category in ipairs(categories) do
+		if not kind or KINDS[category] == kind then
+			local landed = (1 - (out[category .. "NotHitChance"] or 0) / 100) / seconds / #categories
+			local block = (category == "Melee" or category == "Untyped") and out.EffectiveBlockChance
+				or out["Effective" .. category .. "BlockChance"]
+			most, least = most + landed, least + landed * (1 - (unblockable and 0 or block or 0) / 100)
+		end
+	end
+	return most, least
+end
+
+-- WHY: the charge arithmetic is PoB's own (its Iron Flask check): charges gained scale by the flask's gain modifier and
+-- increased Flask Charges gained, a use by increased Flask Charges used; Flask Effect Duration scales the effect.
+local function chargesWhenHit(out, charges)
+	local flask = U.equippedFlaskWith("Charges when you are Hit by an Enemy")
+	if not flask then
+		return { how = "equip the flask (equip_unique) for its charges and duration" }
+	end
+	local modDB = U.env().player.modDB
+	local gained = charges * flask.flaskData.gainMod * (1 + modDB:Sum("INC", nil, "FlaskChargesGained") / 100)
+	local used = flask.flaskData.chargesUsed * (1 + modDB:Sum("INC", nil, "FlaskChargesUsed") / 100)
+	local seconds = flask.flaskData.duration * (1 + modDB:Sum("INC", nil, "FlaskDuration") / 100)
+	local most, least = hitsTaken(out)
+	local function uptime(hits)
+		return round(math.min(1, hits * gained * seconds / used), 3)
+	end
+	return { values = { hitsPerSecond = round(most), unblockedHitsPerSecond = round(least),
+			chargesPerHit = round(gained), chargesPerUse = round(used), effectSeconds = round(seconds),
+			uptime = uptime(most), uptimeIfBlockedHitsDoNotCount = uptime(least) },
+		how = "PoB's enemy hits you hitsPerSecond (one attack or cast per enemy speed in Configuration, less what you "
+			.. "evade, dodge or avoid), each giving chargesPerHit; a use costs chargesPerUse for effectSeconds, so these "
+			.. "charges alone keep the flask up hits x charges x seconds / chargesPerUse of the time (kills add more); "
+			.. "PoB counts the flask as up while it is active (set_flask_active)" }
+end
+
+-- poedb: Barkskin gains 2 Bark each second unless an enemy Attack hit you recently (4 seconds); a hit removes 1.
+local BARK_PER_SECOND = 2
+
+-- WHY: while the enemy acts at most BARK_PER_SECOND times a second, no more Bark is missing than regrows in a second,
+-- so each lost Bark is back within a second and the Bark missing on average is at most the hits per second (Little's
+-- law).
+local function barkLostToSpells(out)
+	local most = U.env().player.modDB:Sum("BASE", nil, "Multiplier:BarkskinMaxStacks")
+	if most <= 0 then
+		return { how = "allocate the Warden node granting Barkskin for its Bark" }
+	end
+	local spells, unblocked = hitsTaken(out, "spell")
+	local attacks = hitsTaken(out, "attack")
+	local actions = out.enemySkillTime and out.enemySkillTime > 0 and 1 / out.enemySkillTime or 0
+	local result = { values = { spellHitsPerSecond = round(spells), unblockedSpellHitsPerSecond = round(unblocked),
+		attackHitsPerSecond = round(attacks), barkRegrowthPerSecond = BARK_PER_SECOND, maximumBark = most } }
+	if attacks > 0 then
+		result.how = "the configured enemy (enemyDamageType) also attacks, and Barkskin stops regrowing for 4 seconds "
+			.. "after an attack hit, so Bark falls with or without spells; set barkskinStacks (set_config) for the Bark "
+			.. "you expect, or enemyDamageType Spell for an enemy that only casts"
+	elseif unblocked >= BARK_PER_SECOND then
+		result.config = { barkskinStacks = 0 }
+		result.how = "spell hits remove Bark faster than Barkskin regrows it, so it runs out: config sets barkskinStacks 0"
+	elseif actions <= BARK_PER_SECOND then
+		result.values.barkHeldAtLeast = round(most - spells)
+		result.values.barkHeldAtMost = most
+		result.how = "Barkskin regrows each Bark a spell hit removes within a second, so on average you hold between "
+			.. "barkHeldAtLeast and barkHeldAtMost; set barkskinStacks (set_config) in that range"
+	else
+		result.how = "the enemy acts more often than Barkskin regrows Bark, so Bark can fall further than one second of "
+			.. "hits; set barkskinStacks (set_config) for the Bark you expect"
+	end
+	return result
+end
+
 U.addGapEstimates({
+	{ "^Gain (%d+) Charges when you are Hit by an Enemy$", false, chargesWhenHit },
+	{ "^Lose 1 Bark when Hit by Enemy Spell Damage$", false, barkLostToSpells },
 	{ "^Recover (%d+) Life for each Fortification lost$", false, fortificationLost },
 	{ "^Cruelty has a Base Duration of ([%d%.]+) seconds$", true, cruelty },
 	{ "^Feeding Frenzy base Duration is ([%d%.]+) seconds$", true, feedingFrenzy },

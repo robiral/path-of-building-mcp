@@ -174,12 +174,13 @@ local function sharedSuffering()
 			.. "removed from you; apply config (set_config) for the enemy and clear your own once they are shared" }
 end
 
-local function equippedFlaskWith(line)
+--- The equipped flask with an explicit line containing text (plain text: an unrolled range stays in the line).
+function U.equippedFlaskWith(text)
 	local itemsTab = U.build().itemsTab
 	for name, slot in pairs(itemsTab.slots) do
 		local item = name:find("^Flask") and itemsTab.items[slot.selItemId]
 		for _, mod in ipairs(item and item.flaskData and item.explicitModLines or {}) do
-			if U.clean(mod.line) == line then
+			if U.clean(mod.line):find(text, 1, true) then
 				return item
 			end
 		end
@@ -187,7 +188,7 @@ local function equippedFlaskWith(line)
 end
 
 local function petrified()
-	local flask = equippedFlaskWith("Petrified during Effect")
+	local flask = U.equippedFlaskWith("Petrified during Effect")
 	if not flask then
 		return { how = "equip the flask (equip_unique) to get its effect duration" }
 	end
