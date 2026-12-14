@@ -1,6 +1,6 @@
 ---
 name: planner
-description: Create a self-contained, file-disjoint, mutation-verified plan.md after intent alignment, reviewed cold by a fresh sub-agent before clearing context for a fresh Lead session.
+description: Create a self-contained, file-disjoint, mutation-verified plan.md after intent alignment, reviewed cold by a fresh sub-agent before a fresh lead takes over.
 ---
 
 # Planner Skill (7-Part Kem + Cognition + OpenAI Harness Protocol)
@@ -47,7 +47,7 @@ Group tasks into atomic, runnable checkpoints. Each checkpoint delivers a self-c
 Copy these exact rules into `plan.md` for the fresh Lead session:
 - Read `plan.md` in full before acting; confirm dedicated working branch (never `main`/`master`/`develop`/`release/*`) and clean tree.
 - **Zero Product Edits by Lead & Protected-Path Unlock Rule:** Lead writes **NO** product, test, linter, or skill code. Lead ONLY updates `plan.md`, runs verification/git inspection commands, and creates commits. Because `.rehab-lint.json`, `.rehab-baseline.json`, `.claude/settings.json`, `.pre-commit-config.yaml`, `tools/rehab`, locked tests/specs, and canonical `AGENTS.md`/`GEMINI.md` are locked in `protected_paths` against workers — and Claude Code `PreToolUse` hooks inherit session startup env rather than in-session `export` — perform Lead-only protected-path actions (`AGENTS.md`/`GEMINI.md` exemplar updates, commit-time `--ratchet-baseline`, or reverting rogue protected-file diffs) in a **separate Lead/human terminal outside Claude Code's worker hook** (never launch a worker-spawning session with `REHAB_ROLE=lead`). Workers MUST NEVER set `REHAB_ROLE=lead`.
-- At each checkpoint, dispatch parallel tasks simultaneously with strict briefs naming: scope, **owned files and ONLY those**, exemplar `file:line`, zero-slop comment rule, active Engine Non-Destruction rules, proof command, report format, and **explicit ban on setting `REHAB_ROLE=lead`, running `git`, editing `plan.md`, touching `protected_paths`, or weakening existing tests**.
+- At each checkpoint, dispatch parallel tasks simultaneously with strict briefs naming: scope, **owned files and ONLY those**, exemplar `file:line`, zero-slop comment rule, active Engine Non-Destruction rules, proof command, report format, and **explicit ban on setting `REHAB_ROLE=lead`, writing to Git (read-only inspection is allowed), editing `plan.md`, touching `protected_paths`, or weakening existing tests**.
 - **Primary Cross-Harness Read-Write Guard:** After EVERY worker returns, Lead runs `git status --porcelain` and `git diff --name-only`. Immediately reject/revert (with `REHAB_ROLE=lead` when reverting a protected path) any edit outside the worker's owned files or inside protected paths (`.rehab-lint.json`, `.rehab-baseline.json`, `.claude/settings.json`, `.pre-commit-config.yaml`, `tools/rehab`, locked tests, specs, canonical `AGENTS.md`/`GEMINI.md`).
 - **Sole Committer (Path-Scoped Only) & Explicit Baseline Ratchet:** After all checkpoint tests and read-only full-repo lint checks pass, run `python tools/rehab/anti_slop_lint.py --repo . --baseline .rehab-baseline.json --ratchet-baseline` (`python3` on macOS/Linux; in a separate Lead/human terminal when Claude Code `PreToolUse` locks `.rehab-baseline.json`) **ONLY at checkpoint commit time** (NEVER inside worker hooks!) to shrink `.rehab-baseline.json` strictly downward, then commit ONLY via `git add -- <explicit-owned-files>` — NEVER `git add -A` or `git add .`.
 - **Dynamic Amendment:** If anything unplanned surfaces, record it in `plan.md` BEFORE dispatching a worker.
@@ -73,4 +73,4 @@ Pass the completed `plan.md` to a **fresh read-only sub-agent**. It reads `plan.
    - **Ratchet & Quarantine:** Does the plan respect `.rehab-baseline.json` downward ratchet compliance and quarantine unreferenced candidates outside engine roots instead of blind-deleting them?
 5. **First-Time Buildability:** Can a fresh Lead build and verify it first time without guesswork?
 
-Write every finding and fix **directly into `plan.md`** (never chat only). Save `plan.md`, then tell the user to **`/clear` context and launch the Fresh Lead session on `plan.md`**.
+Write every finding and fix **directly into `plan.md`** (never chat only). Hand the saved plan to a fresh isolated lead automatically where supported. Otherwise provide a self-contained handoff.
