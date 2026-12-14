@@ -470,6 +470,11 @@ See §8 for audit findings and fixes.
   acting at most twice a second leaves between maximum - spell hits per second and maximum Bark, faster unblocked
   spell hits than regrowth sets barkskinStacks 0. The flask lookup is shared as U.equippedFlaskWith.
   Reason-only lines 379 -> 377 unique. Mutants 26/26 (two redundant branches removed); Windows and Linux 431 passed, 2 skipped.
+- 2026-12-13: Cruel Retort's guaranteed critical strike on every fourth Retaliation skill (hits.lua;
+  tests/test_engine_hits.py). With a Retaliation main skill as the only one used, a quarter of its uses crit for
+  sure and the rest roll PoB's crit chance: hit damage multiplier (0.25 x CritMultiplier + 0.75 x CritEffect) /
+  CritEffect, the same averaging PoB uses for Spell Echo's final repeat; crit-dependent ailments are not raised.
+  Reason-only lines 377 -> 376 unique. Mutants 8/8; Windows and Linux 432 passed, 2 skipped.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

@@ -1,5 +1,6 @@
 -- Numbers for lines that change how often one enemy is hit or how impales pay out: Spell Cascade's extra areas, Call
--- of Steel and the impale removal mastery, and Steel Spirit's damage that grows with each Spectral Throw hit.
+-- of Steel and the impale removal mastery, Steel Spirit's damage that grows with each Spectral Throw hit, and the
+-- guaranteed critical strike on every fourth Retaliation skill.
 local U = POBMCP.util
 local M = {}
 
@@ -74,7 +75,27 @@ local function steelSpirit(_, percent)
 			.. (average % 1 > 0 and "; PoB's custom mods take whole percents, so it rounds the average down" or "") }
 end
 
+-- WHY: with the main skill as the only Retaliation skill you use, every fourth use crits for sure and the other three
+-- roll PoB's crit chance, so a hit averages a quarter of the crit damage and three quarters of PoB's crit-weighted
+-- damage (CritEffect = 1 - chance + chance x CritMultiplier, as PoB's own hit damage uses it).
+local function guaranteedCrit(every)
+	return function(out)
+		local skill = U.env().player.mainSkill
+		if not (skill and skill.skillTypes[SkillType.Retaliation]) then
+			return { how = "make a Retaliation skill the main skill (set_main_skill) for its numbers" }
+		end
+		local effect, share = out.CritEffect or 1, 1 / every
+		local multiplier = (share * (out.CritMultiplier or 1) + (1 - share) * effect) / effect
+		return { values = { averageCritChance = round(share * 100 + (1 - share) * (out.CritChance or 0)),
+				hitDamageMultiplier = U.round(multiplier, 3), pobDPS = round(out.TotalDPS),
+				dpsWithGuaranteedCrits = round((out.TotalDPS or 0) * multiplier) },
+			how = "hit damage only, while the main skill is the only Retaliation skill you use (others share the count); "
+				.. "ailments that depend on critical strikes are not raised" }
+	end
+end
+
 U.addGapEstimates({
+	{ "^Every fourth Retaliation Skill you use always Critically Strikes$", false, guaranteedCrit(4) },
 	{ "^Supported Area of Effect Skills also affect areas in front of and behind the targeted area$", true, extraAreas(2) },
 	{ "^Supported Area of Effect Skills also affect areas in front of, behind,", true, extraAreas(4) },
 	{ "^Call of Steel causes (%d+)%% increased Reflected Damage$", false, callOfSteel },

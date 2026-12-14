@@ -87,3 +87,26 @@ def test_steel_spirit_needs_no_rounding_for_an_even_percent(engine):
     engine.call("skills_add_group", gems=["Spectral Throw"], setMain=True)
     found = estimates(engine, "Spectral Throw")[STEEL_SPIRIT.format(4)]
     assert found["customMod"] == "2% increased Damage" and "rounds" not in found["how"]
+
+
+CRUEL_RETORT = "Every fourth Retaliation Skill you use always Critically Strikes"
+CRUEL_RETORT_NODE = 15226
+
+
+def test_every_fourth_retaliation_skill_crits(engine):
+    engine.call("build_new", className="Templar", level=90)
+    engine.call("tree_allocate", nodes=[CRUEL_RETORT_NODE])
+    engine.call("skills_add_group", gems=["Fireball"], setMain=True)
+    assert "Retaliation skill the main skill" in estimates(engine, CRUEL_RETORT)[CRUEL_RETORT]["how"]
+    engine.call("skills_add_group", gems=["Divine Retribution"], setMain=True)
+    engine.call("config_custom_mods", text="+40% to Critical Strike Multiplier\n200% increased Critical Strike Chance")
+    chance = lua_exec(engine, "return POBMCP.util.output().CritChance") / 100
+    crit = lua_exec(engine, "return POBMCP.util.output().CritMultiplier")
+    dps = lua_exec(engine, "return POBMCP.util.output().TotalDPS")
+    assert 0 < chance < 1 and crit > 1.5
+    values = estimates(engine, CRUEL_RETORT)[CRUEL_RETORT]["values"]
+    effect = 1 - chance + chance * crit
+    multiplier = (crit / 4 + effect * 3 / 4) / effect
+    assert values["averageCritChance"] == pytest.approx(25 + 75 * chance, abs=0.01)
+    assert values["hitDamageMultiplier"] == pytest.approx(multiplier, abs=1e-3)
+    assert values["dpsWithGuaranteedCrits"] == pytest.approx(dps * multiplier, rel=1e-3)
