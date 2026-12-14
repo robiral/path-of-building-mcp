@@ -9,7 +9,7 @@ local OUTSIDE = {
 	{ "non-combat", "changes experience, loot, fishing or looks, not combat stats",
 		{ "[Ee]xperience", "Footprints$", "Character Size", "^Glows", "[Ff]ish", "Rarity of Items", "Quantity of Items", "Shrine",
 			"Dropped", "drop an additional", "^Found %a+ Items", "Monster Category", "increased Stealth", "Runesmith", "Enchanted by",
-			"Uncorrupted Support Gems", "Worm Bait$", " Lure$", "^Light Radius" } },
+			"Uncorrupted Support Gems", "Worm Bait$", " Lure$", "^Light Radius", "open Chests", "steal a Modifier" } },
 	{ "not simulated", "PoB puts hexes on you only from Configuration (its 'Cursed with' options), so a line deciding which "
 		.. "hexes are on you changes none of its numbers until you set them (in scope 'build', model.estimate gives those "
 		.. "config values from the build's curse skills)",
@@ -29,30 +29,44 @@ local OUTSIDE = {
 		.. "luck of enemy damage changes none of its numbers (model.estimate gives the average multiplier from PoB's "
 		.. "monster damage spread and, in scope 'build', the enemy hit damage config scaled by it)",
 		{ "Hitting you is Unlucky", "Hits against you is Lucky", "Hitting you is Lucky$" } },
-	{ "not simulated", "changes minion behaviour or corpse availability, which PoB does not simulate; it calculates each minion's "
-		.. "and skill's values as if it is always in use",
+	{ "not simulated", "changes minion behaviour or corpse availability (including kills that shatter or destroy "
+		.. "the corpse), which PoB does not simulate; it calculates each minion's and skill's values as if it is always "
+		.. "in use",
 		{ "are Aggressive$", "do not require a [Cc]orpse", "does not require a [Cc]orpse", "count as corpses",
 			"do not travel between Areas", "cannot be Damaged$", "cannot be Re%-armed", "Effects do not Queue", "randomly chosen",
 			"are Defensive$", "Movement Speed is Capped", "^Doubles have .- Movement Speed", "^Illusion moves at",
-			"^Summoned Raging Spirits take %d+%% of their Maximum Life per second" } },
-	{ "not simulated", "changes enemies, allies, shells or ailments on you over time (enemy regeneration, spawned "
-		.. "enemies, Somatic Shell's shells, allies' action speed, Desecrated Ground, ailment stacking), which PoB "
-		.. "does not simulate; it models you, your minions and one enemy set in Configuration",
+			"^Summoned Raging Spirits take %d+%% of their Maximum Life per second", "Kill with Hits Shatter$",
+			"you Kill are destroyed$", "Killed by your Hits are destroyed" } },
+	{ "not simulated", "changes enemies, allies, shells or ailments on you over time (enemy regeneration, enemies "
+		.. "leeching from you or suppressing your spells, spawned enemies, Somatic Shell's shells, allies' action speed, "
+		.. "Desecrated Ground or burning hoofprints, ailment stacking or immunity after an ailment), which PoB does not "
+		.. "simulate; it models you, your minions and one enemy set in Configuration",
 		{ "Enemy cannot Regenerate", "Writhing Worm", "Desecrated Ground$",
 			"Cannot Be inflicted on you while you already have one", "Shell before target", "taken from Shells",
 			"new Shell", "Shell cannot be reapplied", "^Allies within %d+ metres cannot have their Action Speed",
-			"less Movement Speed when the Debuff starts" } },
-	{ "not simulated", "changes your totems' own recovery or slows applied to them, or interruption of your skills and Energy "
-		.. "Shield recharge by stuns or damage; PoB calculates totem life, stun and recharge values without a timeline of "
-		.. "hits taken, so these change none of its numbers (model.estimate gives totem regeneration from PoB's totem life)",
+			"less Movement Speed when the Debuff starts", "^Enemies Cannot Leech", "^Monsters cannot Suppress",
+			"create Desecrated Ground", "^Burning Hoofprints$",
+			"^You cannot be Chilled for [%d%.]+ seconds after being Chilled$" } },
+	{ "not simulated", "changes your totems' own recovery, or stuns or slows applied to them, stuns on you from only some "
+		.. "hits, recovery or retaliation when you are stunned, or interruption of your skills and Energy Shield recharge by "
+		.. "stuns or damage; PoB keeps one stun avoidance chance for every hit and calculates totem life, stun and recharge "
+		.. "values without a timeline of hits taken, so these change none of its numbers (model.estimate gives totem "
+		.. "regeneration from PoB's totem life)",
 		{ "^Totems' Action Speed cannot be modified", "^Totems Regenerate", "ignore interruption from Stuns",
-			"Recharge is not interrupted by Damage", "Recharge is not delayed by Damage", "Energy Shield starts at zero" } },
+			"Recharge is not interrupted by Damage", "Recharge is not delayed by Damage", "Energy Shield starts at zero",
+			"^Cannot be Stunned by", "^Totems cannot be Stunned$", "when Stunned$", "when you're Stunned$",
+			"from Stunning Hits is Recovered as" } },
+	{ "not simulated", "PoB uses each trap or mine once and never repeats its trigger or detonation; model.estimate "
+		.. "scales the main trap or mine skill's hit DPS by the expected uses",
+		{ "Chance for Traps? to Trigger an additional time$", "Detonated an [Aa]dditional [Tt]ime$" } },
 	{ "applied elsewhere", "PoB already applies this: the gem's skill types carry the tag, the line it labels is "
 		.. "calculated, the item data already lists the changed values, Corrupted is read as an item property (it counts "
 		.. "toward corrupted-item conditions), the trigger support PoB adds for the item already makes the spells "
-		.. "costless, or PoB's skill setup already leaves the other supports off (Constriction); nothing is missing",
+		.. "costless, PoB's skill setup already leaves the other supports off (Constriction), or the skill's calculation "
+		.. "already scales its strike or wave frequency by trap throwing speed; nothing is missing",
 		{ "also count as Blessing Skills$", "^Passage$", "^Implicit Modifier magnitudes are tripled$", "^Corrupted$",
-			"^Socketed Lightning Spells have no Cost if Triggered$", "^Supported Skills cannot be Supported by other Supports$" } },
+			"^Socketed Lightning Spells have no Cost if Triggered$", "^Supported Skills cannot be Supported by other Supports$",
+			"^Modifiers to Trap Throwing Speed also apply to [%a ]+Frequency$" } },
 	{ "grants skill", "grants or triggers a separate skill; PoB calculates a skill only as its own skill group, so add it with "
 		.. "add_skill_group when search_gems finds it (otherwise PoB cannot calculate it); a skill a support adds to its "
 		.. "group is already calculated there, and model.estimate gives its numbers when that group is the main skill",
@@ -79,7 +93,8 @@ local OUTSIDE = {
 			"travel distance$", "further away$", "cannot target additional Enemies", "additional enemies near the target",
 			"always target", "thrown randomly around", "already having Split", "^Central wave has",
 			"Area of Effect cannot be modified", "to length per", "chance for an additional$", "are Crab Totems$",
-			"target the previous location" } },
+			"target the previous location", "beam length$", "Cast at the targeted location",
+			"can be hit by your Projectiles up to" } },
 	{ "not simulated", "changes the timing of a buff, debuff or skill use (instant use, base duration, lingering, expiry) "
 		.. "that PoB treats as up while it is enabled; it calculates the effect while active, so this matters only if the "
 		.. "build cannot keep it up",

@@ -92,3 +92,38 @@ def test_lucky_enemy_lightning_scales_only_the_configured_lightning_hit(engine):
     estimate = next(f["model"]["estimate"] for f in found
                     if f["line"] == "Lightning Damage of Enemies Hitting you is Lucky")
     assert estimate["config"]["enemyLightningDamage"] == pytest.approx(1000 * factor, abs=0.05)
+
+
+def test_stuns_kills_and_enemy_effects_pob_never_simulates_get_no_config_hint(engine):
+    models, _ = coverage(engine)
+    reasons = {
+        "Cannot be Stunned by Hits that deal only Physical Damage": "one stun avoidance chance",
+        "Totems cannot be Stunned": "stuns or slows applied to them",
+        "Regenerate 5% of Life over 1 second when Stunned": "when you are stunned",
+        "25% chance to deal a Stunning Hit to Enemy Monsters within 6 metres when you're Stunned": "when you are stunned",
+        "10% of Damage taken from Stunning Hits is Recovered as Life": "when you are stunned",
+        "Enemies Killed by your Hits are destroyed": "shatter or destroy",
+        "Bleeding Enemies you Kill with Hits Shatter": "shatter or destroy",
+        "Cursed Enemies you Kill are destroyed": "shatter or destroy",
+        "Enemies Cannot Leech Life From you": "leeching from you",
+        "Monsters cannot Suppress your Spells": "suppressing your spells",
+        "25% chance to create Desecrated Ground when you Block": "Desecrated Ground",
+        "Burning Hoofprints": "burning hoofprints",
+        "25% chance to open Chests within 6 metres when you Cast a Spell": "not combat stats",
+        "steal a Modifier for this item (1 Modifier remaining)": "not combat stats",
+        "10% increased Scorching Ray beam length": "or shape",
+        "Nova Spells Cast at the targeted location instead of around you": "or shape",
+        "During initial Duration, can be hit by your Projectiles up to 20 times": "or shape",
+        "You cannot be Chilled for 3 seconds after being Chilled": "immunity after an ailment",
+        "Modifiers to Trap Throwing Speed also apply to strike Frequency": "by trap throwing speed",
+        "Modifiers to Trap Throwing Speed also apply to wave release Frequency": "by trap throwing speed",
+    }
+    for line, words in reasons.items():
+        model = models[line]
+        assert "config" not in model and "customMod" not in model, line
+        assert words in model["outsideCalc"]["reason"], line
+    covetous = models["Blinding a non-Blinded Pinnacle Atlas Boss with this Weapon will"]
+    assert covetous["outsideCalc"]["category"] == "non-combat" and "config" not in covetous
+    explode = models["Enemies Killed near your Banner have 20% chance to Explode, dealing a tenth of their Life as "
+                     "Physical Damage"]
+    assert "outsideCalc" not in explode

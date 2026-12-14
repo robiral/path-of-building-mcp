@@ -199,3 +199,43 @@ def test_combat_focus_limit_and_wild_strike_parts(engine):
     engine.call("skills_set_main", group=1, skill="Prismatic Burst")
     burst = estimates(engine, "Prismatic")[FIRE_BAN]["how"]
     assert burst.startswith("Prismatic Burst favours the element of your highest")
+
+
+TRAP_REPEAT = "10% Chance for Traps to Trigger an additional time"
+BLASTING_REPEAT = "50% Chance for Trap to Trigger an additional time"
+MINE_REPEAT = "Mines have a 15% chance to be Detonated an Additional Time"
+ROD_REPEAT = "Mines can be Detonated an additional time"
+
+
+def repeat_models(engine):
+    found = engine.call("data_coverage", scope="build", query="additional time", limit=20)["findings"]
+    return {f["line"]: f["model"] for f in found}
+
+
+def assert_repeats(model, uses, engine):
+    dps = lua_exec(engine, "return POBMCP.util.output().TotalDPS")
+    assert model["estimate"]["values"] == {"usesPer": uses, "pobDPS": pytest.approx(dps, abs=0.01),
+                                           "dpsWithRepeats": pytest.approx(dps * uses, abs=0.01)}
+    assert model["outsideCalc"]["category"] == "not simulated" and "config" not in model
+
+
+def test_traps_and_mines_used_an_additional_time(engine):
+    engine.call("build_new", className="Shadow", level=90)
+    engine.call("skills_add_group", gems=["Fireball"], setMain=True)
+    engine.call("tree_allocate", nodes=["Clever Construction", "Efficient Explosives"])
+    models = repeat_models(engine)
+    for line, noun in ((TRAP_REPEAT, "trap"), (MINE_REPEAT, "mine")):
+        how = f"make a {noun} skill the main skill (set_main_skill) for its numbers"
+        assert models[line]["estimate"] == {"how": how}
+    engine.call("skills_add_group", gems=["Fire Trap"], setMain=True)
+    engine.call("skills_add_group", gems=["Fire Trap of Blasting"])
+    models = repeat_models(engine)
+    assert_repeats(models[TRAP_REPEAT], 1.1, engine)
+    assert models[BLASTING_REPEAT]["estimate"]["how"].startswith("make Fire Trap of Blasting")
+    assert models[MINE_REPEAT]["estimate"]["how"].startswith("make a mine skill")
+    engine.call("skills_set_main", group=3)
+    assert_repeats(repeat_models(engine)[BLASTING_REPEAT], 1.5, engine)
+    engine.call("skills_add_group", gems=["Stormblast Mine"], setMain=True)
+    assert_repeats(repeat_models(engine)[MINE_REPEAT], 1.15, engine)
+    engine.call("items_equip_unique", name="Tremor Rod")
+    assert_repeats(repeat_models(engine)[ROD_REPEAT], 2, engine)

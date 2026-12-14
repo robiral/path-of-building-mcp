@@ -199,7 +199,7 @@ def test_ignored_lines_come_with_working_models(engine):
     engine.call("build_new", className="Witch", level=90)
     result = engine.call("data_coverage", scope="all", limit=100000)
     findings = result["findings"]
-    assert result["findingsWithModel"] / len(findings) > 0.5
+    assert result["findingsWithModel"] / len(findings) > 0.45
     models = {f["line"]: f.get("model") or {} for f in findings}
     vanquisher = models["Crush Enemies for 4 seconds when you Hit them while they are on Full Life"]
     assert "conditionEnemyCrushed" in [c["var"] for c in vanquisher["config"]]

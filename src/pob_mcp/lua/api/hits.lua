@@ -1,7 +1,7 @@
 -- Numbers for lines that change how often one enemy is hit or how impales pay out: Spell Cascade's extra areas, Call
 -- of Steel and the impale removal mastery, Steel Spirit's damage that grows with each Spectral Throw hit, the
--- guaranteed critical strike on every fourth Retaliation skill, and Prismatic skills averaged over the elements
--- Combat Focus leaves them.
+-- guaranteed critical strike on every fourth Retaliation skill, Prismatic skills averaged over the elements Combat
+-- Focus leaves them, and traps or mines used an additional time.
 local U = POBMCP.util
 local M = {}
 
@@ -183,7 +183,24 @@ local function prismaticChoice(out, element)
 			.. "set_main_skill part" or "") }
 end
 
+-- WHY: a trap triggering an additional time, or a mine detonated an additional time, repeats the skill's use at the
+-- same damage, so each trap or mine averages 1 + chance uses.
+local function repeatedUse(flag, noun)
+	return function(out, chance)
+		if not U.env().player.mainSkill.skillFlags[flag] then
+			return { how = "make a " .. noun .. " skill the main skill (set_main_skill) for its numbers" }
+		end
+		local uses = 1 + (tonumber(chance) or 100) / 100
+		return { values = { usesPer = uses, pobDPS = round(out.TotalDPS), dpsWithRepeats = round(out.TotalDPS * uses) },
+			how = "hit DPS for this line's chance alone: each repeat hits again at PoB's damage per " .. noun .. " use; "
+				.. "it also inflicts ailments again, which PoB's ailment DPS does not count" }
+	end
+end
+
 U.addGapEstimates({
+	{ "^(%d+)%% [Cc]hance for Traps? to Trigger an additional time$", "gem", repeatedUse("trap", "trap") },
+	{ "^Mines have a (%d+)%% chance to be Detonated an Additional Time$", "gem", repeatedUse("mine", "mine") },
+	{ "^Mines can be Detonated an additional time$", false, repeatedUse("mine", "mine") },
 	{ "^With 40 total %a+ and %a+ in Radius, Prismatic Skills cannot choose (%a+)$", false, prismaticChoice },
 	{ "^Every fourth Retaliation Skill you use always Critically Strikes$", false, guaranteedCrit(4) },
 	{ "^Supported Area of Effect Skills also affect areas in front of and behind the targeted area$", true, extraAreas(2) },
