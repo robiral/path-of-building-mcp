@@ -10,6 +10,24 @@ function U.main()
 	return __mainObject__.main
 end
 
+--- Every unique in PoB's database as { name, item }, sorted by name. The name is the title, or 'Title, Base' when
+--- uniques on several bases share the title (Combat Focus, Grand Spectrum), so each one can be named on its own.
+function U.uniques()
+	local shared, entries = {}, {}
+	for _, item in pairs(U.main().uniqueDB.list) do
+		local title = U.lower(item.title)
+		shared[title] = shared[title] ~= nil
+		table.insert(entries, { item = item })
+	end
+	for _, entry in ipairs(entries) do
+		entry.name = shared[U.lower(entry.item.title)] and entry.item.name or entry.item.title
+	end
+	table.sort(entries, function(a, b)
+		return a.name < b.name
+	end)
+	return entries
+end
+
 function U.build()
 	return __mainObject__.main.modes.BUILD
 end
@@ -171,6 +189,22 @@ end
 
 function U.env()
 	return U.build().calcsTab.mainEnv
+end
+
+--- PoB's output with the main gem calculated in another of its skill parts.
+-- SAFETY: the part changes only for one misc calculation and is restored even when that throws.
+function U.partOutput(index)
+	local source = U.env().player.mainSkill.activeEffect.srcInstance
+	local previous = source.skillPart
+	source.skillPart = index
+	local ok, result = pcall(function()
+		return U.build().calcsTab:GetMiscCalculator()({}, false)
+	end)
+	source.skillPart = previous
+	if not ok then
+		error(result)
+	end
+	return result
 end
 
 local function statValue(output, statData)

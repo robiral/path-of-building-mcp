@@ -25,6 +25,26 @@ def test_search_uniques_by_mod_text(blank):
     assert "Impossible Escape" in names
 
 
+def test_uniques_sharing_a_title_are_each_named_by_base(blank):
+    found = blank.call("data_search_uniques", query="Combat Focus")["uniques"]
+    names = ["Combat Focus, Cobalt Jewel", "Combat Focus, Crimson Jewel", "Combat Focus, Viridian Jewel"]
+    assert [u["name"] for u in found] == names and [u["base"] for u in found] == [n.split(", ")[1] for n in names]
+    choices = " \\| ".join(names)
+    with pytest.raises(PobError, match=f"'combat focus' comes on 3 bases; pass the name as one of: {choices}"):
+        blank.call("items_equip_unique", name="combat focus")
+    socket = blank.call("tree_search", query="Basic Jewel Socket", limit=1)["nodes"][0]["id"]
+    blank.call("tree_allocate", nodes=[socket])
+    blank.call("items_equip_unique", name="combat focus, cobalt jewel", slot=f"Jewel {socket}")
+    assert blank.call("items_get", slot=f"Jewel {socket}")["base"] == "Cobalt Jewel"
+    unsupported = blank.call("data_coverage", scope="all", query="Prismatic Skills cannot choose", limit=10)["findings"]
+    assert sorted((f["name"], f["line"].rsplit(" ", 1)[1]) for f in unsupported) == [
+        (names[0], "Fire"), (names[1], "Cold"), (names[2], "Lightning")]
+    assert [u["name"] for u in blank.call("data_search_uniques", query="Stormblood")["uniques"]] == [
+        "Stormblood, Sapphire Flask", "Stormblood, Topaz Flask"]
+    blank.call("items_equip_unique", name="doomfletch")
+    assert blank.call("items_get", slot="Weapon 1")["name"] == "Doomfletch, Royal Bow"
+
+
 def test_search_bases_sorted_by_level(blank):
     result = blank.call("data_search_bases", type="Ring", limit=50)
     levels = [b["levelRequirement"] for b in result["bases"]]

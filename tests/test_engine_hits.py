@@ -110,3 +110,92 @@ def test_every_fourth_retaliation_skill_crits(engine):
     assert values["averageCritChance"] == pytest.approx(25 + 75 * chance, abs=0.01)
     assert values["hitDamageMultiplier"] == pytest.approx(multiplier, abs=1e-3)
     assert values["dpsWithGuaranteedCrits"] == pytest.approx(dps * multiplier, rel=1e-3)
+
+
+LIGHTNING_BAN = "With 40 total Dexterity and Strength in Radius, Prismatic Skills cannot choose Lightning"
+FIRE_BAN = "With 40 total Intelligence and Dexterity in Radius, Prismatic Skills cannot choose Fire"
+COLD_BAN = "With 40 total Strength and Intelligence in Radius, Prismatic Skills cannot choose Cold"
+UNDER_40 = "under 40 of the two attributes on passives in this jewel's radius: the line does nothing here"
+ALL_BANNED = ("every element is banned, which only the config ignoreJewelLimits allows (the game limits Combat "
+              "Focus to 2): the skill cannot choose one")
+
+
+def part_dps(engine, group, *parts):
+    found = {}
+    for part in parts:
+        engine.call("skills_set_main", group=group, part=part)
+        found[part] = lua_exec(engine, "return POBMCP.util.output().TotalDPS or 0")
+    return found
+
+
+def part_numbers(found):
+    return {name: part["part"] for name, part in found["values"]["parts"].items()}
+
+
+def combat_focus(engine, colour, socket):
+    engine.call("items_equip_unique", name=f"Combat Focus, {colour} Jewel", slot=f"Jewel {socket}")
+
+
+def test_combat_focus_averages_prismatic_skills_over_the_elements_left(engine):
+    engine.call("build_new", className="Ranger", level=90)
+    engine.call("skills_add_group", gems=["Fireball"], setMain=True)
+    engine.call("tree_allocate", nodes=[34483, 36634, 33989, 61834])
+    combat_focus(engine, "Viridian", 36634)
+    assert estimates(engine, "Prismatic")[LIGHTNING_BAN] == {"values": {"attributesInRadius": 10}, "how": UNDER_40}
+    combat_focus(engine, "Viridian", 34483)
+    assert "make Elemental Hit, Wild Strike or Tornado" in estimates(engine, "Prismatic")[LIGHTNING_BAN]["how"]
+    engine.call("items_equip_unique", name="Quill Rain")
+    engine.call("skills_add_group", gems=["Blink Arrow of Prismatic Clones"], setMain=True)
+    assert "make Elemental Hit, Wild Strike or Tornado" in estimates(engine, "Prismatic")[LIGHTNING_BAN]["how"]
+    engine.call("items_remove", slot="Weapon 1")
+    engine.call("skills_add_group", gems=["Elemental Hit"], setMain=True)
+    dps = part_dps(engine, 3, 6, 5, 4, 3, 2, 1)
+    found = estimates(engine, "Prismatic")[LIGHTNING_BAN]
+    assert found["values"]["attributesInRadius"] == 60 and found["values"]["pobDPS"] == pytest.approx(dps[1], abs=0.01)
+    assert part_numbers(found) == {"Fire Attack": 1, "Cold Attack": 3}
+    assert found["values"]["parts"]["Cold Attack"]["dps"] == pytest.approx(dps[3], abs=0.01) and dps[1] != dps[3]
+    assert found["values"]["dpsAveragedOverElements"] == pytest.approx((dps[1] + dps[3]) / 2, abs=0.01)
+    assert found["how"].startswith("the skill picks Fire or Cold with equal chance; hit DPS only")
+    assert "no longer" not in found["how"]
+    assert lua_exec(engine, "return POBMCP.util.env().player.mainSkill.activeEffect.srcInstance.skillPart") == 1
+    engine.call("skills_set_main", group=3, part=6)
+    found = estimates(engine, "Prismatic")[LIGHTNING_BAN]
+    assert part_numbers(found) == {"Fire AoE": 2, "Cold AoE": 4}
+    assert found["values"]["dpsAveragedOverElements"] == pytest.approx((dps[2] + dps[4]) / 2, abs=0.01)
+    assert found["how"].endswith("the selected part is one the skill can no longer choose: pick another with "
+                                   "set_main_skill part")
+    engine.call("items_remove", slot="Jewel 36634")
+    combat_focus(engine, "Cobalt", 33989)
+    cold = part_dps(engine, 3, 3)[3]
+    found = estimates(engine, "Prismatic")
+    for line, attributes in ((LIGHTNING_BAN, 60), (FIRE_BAN, 90)):
+        assert found[line]["values"]["attributesInRadius"] == attributes
+        assert found[line]["values"]["parts"] == {"Cold Attack": {"part": 3, "dps": pytest.approx(cold, abs=0.01)}}
+        assert found[line]["values"]["dpsAveragedOverElements"] == pytest.approx(cold, abs=0.01)
+        assert found[line]["how"].startswith("the skill always chooses Cold; hit DPS only")
+
+
+def test_combat_focus_limit_and_wild_strike_parts(engine):
+    engine.call("build_new", className="Ranger", level=90)
+    engine.call("tree_allocate", nodes=[26196, 33989, 61834])
+    combat_focus(engine, "Viridian", 26196)
+    combat_focus(engine, "Cobalt", 33989)
+    engine.call("skills_add_group", gems=["Wild Strike"], setMain=True)
+    found = estimates(engine, "Prismatic")
+    assert found[LIGHTNING_BAN]["values"]["attributesInRadius"] == 40
+    assert found[FIRE_BAN]["values"]["parts"] == {"Cold hit": {"part": 5, "dps": 0}}
+    assert found[FIRE_BAN]["values"]["dpsAveragedOverElements"] == 0
+    engine.call("items_equip", text="Rarity: Normal\nRusted Sword", slot="Weapon 1")
+    wave = part_dps(engine, 1, 6)[6]
+    found = estimates(engine, "Prismatic")[FIRE_BAN]
+    assert found["values"]["parts"] == {"Icy wave": {"part": 6, "dps": pytest.approx(wave, abs=0.01)}} and wave > 0
+    combat_focus(engine, "Crimson", 61834)
+    left_out = estimates(engine, "Prismatic")[COLD_BAN]
+    assert left_out == {"how": "PoB leaves this jewel out: Combat Focus is Limited to 2, so the line does nothing here"}
+    engine.call("config_set", values={"ignoreJewelLimits": True})
+    found = estimates(engine, "Prismatic")
+    assert found[COLD_BAN] == {"values": {"attributesInRadius": 60}, "how": ALL_BANNED}
+    engine.call("skills_update_group", index=1, gems=["Wild Strike", "Prismatic Burst"])
+    engine.call("skills_set_main", group=1, skill="Prismatic Burst")
+    burst = estimates(engine, "Prismatic")[FIRE_BAN]["how"]
+    assert burst.startswith("Prismatic Burst favours the element of your highest")

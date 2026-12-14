@@ -1,6 +1,7 @@
 -- Numbers for lines that change how often one enemy is hit or how impales pay out: Spell Cascade's extra areas, Call
--- of Steel and the impale removal mastery, Steel Spirit's damage that grows with each Spectral Throw hit, and the
--- guaranteed critical strike on every fourth Retaliation skill.
+-- of Steel and the impale removal mastery, Steel Spirit's damage that grows with each Spectral Throw hit, the
+-- guaranteed critical strike on every fourth Retaliation skill, and Prismatic skills averaged over the elements
+-- Combat Focus leaves them.
 local U = POBMCP.util
 local M = {}
 
@@ -71,7 +72,7 @@ local function steelSpirit(_, percent)
 		values = { hitsOnOneTarget = 2, increasedOnSecondHit = percent, averageIncreased = average },
 		how = "a Spectral Throw projectile hits a target going out and coming back, the second hit with this much more "
 			.. "increased damage; the custom mod is the average of the two hits (exact for one target, needs 40 Dexterity "
-			.. "allocated in the jewel's radius; projectiles that pierce other enemies first gain more)"
+			.. "on passives in the jewel's radius, allocated or not; projectiles that pierce other enemies first gain more)"
 			.. (average % 1 > 0 and "; PoB's custom mods take whole percents, so it rounds the average down" or "") }
 end
 
@@ -94,7 +95,96 @@ local function guaranteedCrit(every)
 	end
 end
 
+local ELEMENTS = { Fire = true, Cold = true, Lightning = true }
+
+-- A Prismatic skill's parts by element, in order, or nil for one without a part per element (Blink Arrow of Prismatic
+-- Clones); a part whose name starts with no element (Wild Strike's Icy wave) belongs to the one before it.
+-- INVARIANT: every Prismatic skill with parts (Elemental Hit, Wild Strike and its transfigured gem,
+-- Tornado of Elemental Turbulence, Prismatic Burst) names an element first and gives each the same parts in order.
+local function elementParts(parts)
+	local groups, order, element = {}, {}, nil
+	for index, part in ipairs(parts or {}) do
+		local word = part.name:match("^%a+")
+		element = ELEMENTS[word] and word or element
+		if not groups[element] then
+			groups[element] = {}
+			table.insert(order, element)
+		end
+		table.insert(groups[element], index)
+	end
+	return #order == 3 and groups or nil, order
+end
+
+-- WHY: PoB totals the two attributes on every passive in a socketed Combat Focus's radius, allocated or not (the
+-- game's rule since 2.6.0), for its one threshold line, which tests the same two attributes as 'cannot choose'.
+local function prismaticBans(element)
+	local banned, total = {}, nil
+	for _, rad in ipairs(U.env().radiusJewelList) do
+		for _, mod in ipairs(rad.item.explicitModLines) do
+			local name = U.clean(mod.line):match("Prismatic Skills cannot choose (%a+)$")
+			if name and rad.data.total >= 40 then
+				banned[name] = true
+			end
+			if name == element then
+				total = math.max(total or 0, rad.data.total)
+			end
+		end
+	end
+	return banned, total
+end
+
+local function prismaticChoice(out, element)
+	local banned, total = prismaticBans(element)
+	if not total then
+		return { how = "PoB leaves this jewel out: Combat Focus is Limited to 2, so the line does nothing here" }
+	elseif not banned[element] then
+		return { values = { attributesInRadius = total },
+			how = "under 40 of the two attributes on passives in this jewel's radius: the line does nothing here" }
+	end
+	local skill = U.env().player.mainSkill
+	local effect = skill.activeEffect.grantedEffect
+	if effect.name == "Prismatic Burst" then
+		return { how = "Prismatic Burst favours the element of your highest attribute by a weighting neither PoB nor "
+			.. "poedb gives: compare the parts it can still choose with set_main_skill part" }
+	end
+	local groups, order = elementParts(skill.skillTypes[SkillType.RandomElement] and effect.parts)
+	if not groups then
+		return { how = "make Elemental Hit, Wild Strike or Tornado of Elemental Turbulence the main skill (set_main_skill) "
+			.. "for its numbers" }
+	end
+	local position, selected
+	for _, name in ipairs(order) do
+		for i, index in ipairs(groups[name]) do
+			if index == skill.skillPart then
+				position, selected = i, name
+			end
+		end
+	end
+	local values, allowed, sum = { attributesInRadius = total, pobDPS = round(out.TotalDPS), parts = {} }, {}, 0
+	for _, name in ipairs(order) do
+		if not banned[name] then
+			local index = groups[name][position]
+			local dps = U.partOutput(index).TotalDPS or 0
+			values.parts[effect.parts[index].name] = { part = index, dps = round(dps) }
+			table.insert(allowed, name)
+			sum = sum + dps
+		end
+	end
+	if #allowed == 0 then
+		return { values = { attributesInRadius = total }, how = "every element is banned, which only the config "
+			.. "ignoreJewelLimits allows (the game limits Combat Focus to 2): the skill cannot choose one" }
+	end
+	values.dpsAveragedOverElements = round(sum / #allowed)
+	local choice = #allowed == 1 and "the skill always chooses " .. allowed[1]
+		or "the skill picks " .. table.concat(allowed, " or ") .. " with equal chance"
+	return { values = values,
+		how = choice .. "; hit DPS only, as ignite, freeze and shock come only from their element's hits"
+			.. (banned[selected] and "; the selected part is one the skill can no longer choose: pick another with "
+			.. "set_main_skill part" or "") }
+end
+
 U.addGapEstimates({
+	{ "^With 40 total %a+ and %a+ in Radius, Prismatic Skills cannot choose (%a+)$", false, prismaticChoice },
 	{ "^Every fourth Retaliation Skill you use always Critically Strikes$", false, guaranteedCrit(4) },
 	{ "^Supported Area of Effect Skills also affect areas in front of and behind the targeted area$", true, extraAreas(2) },
 	{ "^Supported Area of Effect Skills also affect areas in front of, behind,", true, extraAreas(4) },

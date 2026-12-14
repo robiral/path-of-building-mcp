@@ -486,6 +486,15 @@ See §8 for audit findings and fixes.
   duration skeletons alive up to PoB's limit, with casts to reach the limit and PoB's DPS per skeleton. It replaces
   the counts.lua estimate that suggested a gem count, which ignored the skeleton limit.
   Reason-only lines 375 -> 374 unique. Mutants 10/10; Windows and Linux 434 passed, 2 skipped.
+- 2026-12-13: Uniques sharing a title, and Combat Focus (util.lua, items.lua, data.lua, coverage.lua, matcher.lua,
+  hits.lua, counts.lua; tests/test_engine_data.py, test_engine_hits.py, test_engine_coverage.py). PoB's byTitle keeps
+  one unique per title, which hid 7 (Combat Focus, Grand Spectrum, Doryani's Delusion, Stormblood) from equip_unique,
+  search, coverage and the matcher; U.uniques() lists every one, naming shared titles 'Title, Base', and equip_unique
+  asks for the base instead of picking one. Combat Focus's 'cannot choose' line: PoB already totals the attributes on
+  every passive in radius (the game's rule since 2.6.0), so the estimate averages PoB's DPS of the same kind of part
+  over the elements left (equal chance), flags a selected banned part, and says when the jewel is under 40, over its
+  limit, or the skill is Prismatic Burst (weighted by attributes, no formula given). U.partOutput is shared with
+  counts.lua. Reason-only lines 374 -> 373 unique. Mutants 28/28; Windows and Linux 437 passed, 2 skipped.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

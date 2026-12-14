@@ -196,20 +196,24 @@ function M.items_equip(args)
 end
 
 local function findUnique(name)
-	local db = U.main().uniqueDB
-	local item = db.byTitle[U.lower(name)]
-	if item then
-		return item
-	end
-	local matches = {}
-	for title, candidate in pairs(db.byTitle) do
-		if U.matches(title, name) then
-			table.insert(matches, candidate.title)
+	local wanted, bases, matches = U.lower(name), {}, {}
+	for _, entry in ipairs(U.uniques()) do
+		if U.lower(entry.name) == wanted then
+			return entry.item
+		elseif U.lower(entry.item.title) == wanted then
+			table.insert(bases, entry.name)
+		elseif U.matches(entry.name, name) then
+			table.insert(matches, entry)
 		end
 	end
-	table.sort(matches)
+	if #bases > 0 then
+		U.fail("'%s' comes on %d bases; pass the name as one of: %s", name, #bases, table.concat(bases, " | "))
+	end
 	if #matches == 1 then
-		return db.byTitle[U.lower(matches[1])]
+		return matches[1].item
+	end
+	for i, entry in ipairs(matches) do
+		matches[i] = entry.name
 	end
 	for baseName in pairs(U.build().data.itemBases) do
 		if U.lower(baseName) == U.lower(name) then

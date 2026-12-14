@@ -95,13 +95,14 @@ local function scanTree(state)
 end
 
 local function scanUniques(state)
-	for title, item in pairs(U.main().uniqueDB.byTitle) do
+	for _, unique in ipairs(U.uniques()) do
+		local item = unique.item
 		for _, list in ipairs({ item.implicitModLines or {}, item.explicitModLines or {} }) do
 			state.counts.unique.lines = state.counts.unique.lines + #list
 			for i, modLine in ipairs(list) do
 				if modLine.extra then
 					local status = next(modLine.modList or {}) and "partial" or "unrecognised"
-					addFinding(state, "unique", item.title or title, modLine.line, status, list[i - 1] and list[i - 1].line,
+					addFinding(state, "unique", unique.name, modLine.line, status, list[i - 1] and list[i - 1].line,
 						list[i + 1] and list[i + 1].line)
 				end
 			end

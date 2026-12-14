@@ -12,14 +12,14 @@ end
 
 function M.data_search_uniques(args)
 	local results = {}
-	for _, title in ipairs(U.sortedKeys(U.main().uniqueDB.byTitle)) do
-		local item = U.main().uniqueDB.byTitle[title]
+	for _, unique in ipairs(U.uniques()) do
+		local item = unique.item
 		local hay = item.title .. " " .. (item.baseName or "") .. " " .. (item.type or "")
 		if args.searchMods then
 			hay = hay .. " " .. (item.raw or "")
 		end
 		if U.matches(hay, args.query) and (not args.type or U.lower(item.type) == U.lower(args.type)) then
-			local entry = { name = item.title, base = item.baseName, type = item.type }
+			local entry = { name = unique.name, base = item.baseName, type = item.type }
 			if args.detail then
 				entry.levelRequirement = item.requirements and item.requirements.level or nil
 				entry.variants = item.variantList
