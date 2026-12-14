@@ -2,7 +2,8 @@
 -- minions' hits) from PoB's hit rates, and the Configuration values that stand in for it; the phantasms Summon Phantasm
 -- keeps up from hits on a rare or unique enemy; life recovered as held Fortification expires; Corrupting Fever
 -- refreshed by the life the main skill spends, and tincture effects lingering for the Mana Burn set in Configuration;
--- from PoB's enemy hit rate, a flask kept up by charges gained when hit and the Bark that spell hits remove.
+-- a flask kept up by charges gained when hit and the Bark that spell hits remove, both at PoB's enemy hit rate; and the
+-- skeletons From Dust keeps alive.
 local U = POBMCP.util
 local M = {}
 
@@ -249,7 +250,46 @@ local function barkLostToSpells(out)
 	return result
 end
 
+local function equippedSum(pattern)
+	local total = 0
+	for _, item in pairs(U.env().player.itemList or {}) do
+		for _, mod in ipairs(item.explicitModLines or {}) do
+			if item:CheckModLineVariant(mod) then
+				total = total + (tonumber(U.clean(mod.line):match(pattern)) or 0)
+			end
+		end
+	end
+	return total
+end
+
+-- WHY: PoB applies neither From Dust line (skeletons per cast, a cooldown). Each cast's skeletons last the skill's
+-- duration, so casting without pause keeps per cast / time between casts x duration alive (Little's law) up to PoB's
+-- limit; the count per cast sets how many casts refill it.
+local function skeletons(out)
+	local skill = U.env().player.mainSkill
+	if not (skill and skill.activeEffect.grantedEffect.name == "Summon Skeletons") then
+		return { how = "make Summon Skeletons the main skill (set_main_skill) for its skeleton count" }
+	end
+	local perCast = (out.SummonedMinionsPerCast or 0)
+		+ equippedSum("^Summon (%d+) additional Skeletons with Summon Skeletons$")
+	local interval = math.max(1 / out.Speed, (out.Cooldown or 0)
+		+ equippedSum("^%+(%d+) seconds? to Summon Skeleton Cooldown$"))
+	local limit = out.ActiveMinionLimit or 0
+	local alive = math.min(limit, perCast / interval * (out.Duration or 0))
+	local values = { skeletonsPerCast = perCast, secondsBetweenCasts = round(interval),
+		skeletonSeconds = round(out.Duration), maximumSkeletons = limit, skeletonsWhileCasting = round(alive),
+		castsToReachMaximum = perCast > 0 and math.ceil(limit / perCast) or nil }
+	local each = out.Minion and out.Minion.TotalDPS
+	if each then
+		values.dpsPerSkeleton, values.dpsWhileCasting = round(each), round(each * alive)
+	end
+	return { values = values, how = "both From Dust lines together: PoB calculates one skeleton; casting without pause "
+		.. "at secondsBetweenCasts keeps skeletonsWhileCasting alive, and castsToReachMaximum casts summon the limit" }
+end
+
 U.addGapEstimates({
+	{ "^Summon (%d+) additional Skeletons with Summon Skeletons$", false, skeletons },
+	{ "^%+(%d+) seconds? to Summon Skeleton Cooldown$", false, skeletons },
 	{ "^Gain (%d+) Charges when you are Hit by an Enemy$", false, chargesWhenHit },
 	{ "^Lose 1 Bark when Hit by Enemy Spell Damage$", false, barkLostToSpells },
 	{ "^Recover (%d+) Life for each Fortification lost$", false, fortificationLost },

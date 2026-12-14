@@ -480,6 +480,12 @@ See §8 for audit findings and fixes.
   last the skill's duration, so the spirits alive are casts x spirits per cast x duration up to PoB's limit (the
   model Dominated Sentinels already uses), with PoB's DPS per spirit; fewer are alive between casts.
   Reason-only lines 376 -> 375 unique. Mutants 7/7; Windows and Linux 433 passed, 2 skipped.
+- 2026-12-13: From Dust's skeletons (uptime.lua, counts.lua; tests/test_engine_uptime.py). PoB applies neither
+  line (skeletons per cast, an added cooldown), so both lines share one estimate from the active item list (the
+  selected variant only): casting without pause at the slower of cast time and cooldown keeps per cast / interval x
+  duration skeletons alive up to PoB's limit, with casts to reach the limit and PoB's DPS per skeleton. It replaces
+  the counts.lua estimate that suggested a gem count, which ignored the skeleton limit.
+  Reason-only lines 375 -> 374 unique. Mutants 10/10; Windows and Linux 434 passed, 2 skipped.
 - PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
   `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
   tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars

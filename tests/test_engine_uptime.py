@@ -225,3 +225,31 @@ def test_bark_held_against_spell_hits(engine):
     engine.call("skills_add_group", gems=["Fireball"], setMain=True)
     engine.call("skills_update_group", index=barkskin, enabled=False)
     assert "allocate the Warden node" in estimate_with(engine, BARK)[1]["how"]
+
+
+FROM_DUST_EXTRA = "Summon 4 additional Skeletons with Summon Skeletons"
+FROM_DUST_COOLDOWN = "+1 second to Summon Skeleton Cooldown"
+
+
+def test_skeletons_alive_with_from_dust(engine):
+    engine.call("build_new", className="Witch", level=90)
+    socket = engine.call("tree_search", query="Basic Jewel Socket", limit=1)["nodes"][0]["id"]
+    engine.call("tree_allocate", nodes=[socket])
+    engine.call("items_equip_unique", name="From Dust", slot=f"Jewel {socket}")
+    assert "Summon Skeletons the main skill" in estimate(engine, FROM_DUST_COOLDOWN)["how"]
+    engine.call("skills_add_group", gems=["Summon Skeletons"], setMain=True)
+    assert lua_exec(engine, "return POBMCP.util.output().SummonedMinionsPerCast") == 3
+    each = lua_exec(engine, "return POBMCP.util.output().Minion.TotalDPS")
+    values = estimate(engine, FROM_DUST_COOLDOWN)["values"]
+    assert values == estimate(engine, FROM_DUST_EXTRA)["values"]
+    assert values["skeletonsPerCast"] == 7 and values["secondsBetweenCasts"] == 1 and values["maximumSkeletons"] == 8
+    assert values["skeletonsWhileCasting"] == 8 and values["castsToReachMaximum"] == 2
+    assert values["dpsWhileCasting"] == pytest.approx(each * 8, rel=1e-3)
+    engine.call("config_custom_mods", text="95% reduced Skill Effect Duration")
+    seconds = lua_exec(engine, "return POBMCP.util.output().Duration")
+    values = estimate(engine, FROM_DUST_COOLDOWN)["values"]
+    assert seconds < 1.1 and values["skeletonsWhileCasting"] == pytest.approx(7 * seconds, abs=0.01)
+    engine.call("config_custom_mods", text="75% reduced Cast Speed")
+    values = estimate(engine, FROM_DUST_COOLDOWN)["values"]
+    assert values["secondsBetweenCasts"] == 2
+    assert values["skeletonsWhileCasting"] == pytest.approx(3.5 * seconds, abs=0.01)

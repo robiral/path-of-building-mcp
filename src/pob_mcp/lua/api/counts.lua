@@ -334,9 +334,6 @@ U.addGapEstimates({
 	{ "^Maximum (%d+) (Raised Zombies)$", true, minions },
 	{ "^Maximum (%d+) Ascended (Sentinels? of %a+)$", true, minions },
 	{ "^Summons (%d+) (.+)$", true, minions },
-	{ "^Summon (%d+) additional Skeletons with Summon Skeletons$", false, function(_, count)
-		return { values = { additionalSkeletons = count }, how = string.format(HOW, count) .. " more on Summon Skeletons" }
-	end },
 	{ "^Animates up to (%d+) (Weapons)$", true, minions },
 	{ "^Maximum (%d+) %a+ at a time$", true, instances },
 	{ "^Maximum of (%d+) %a+ at a time$", true, instances },
