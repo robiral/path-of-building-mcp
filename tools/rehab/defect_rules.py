@@ -12,7 +12,7 @@ CODE = {
     ".py", ".pyi", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts", ".vue", ".svelte", ".html", ".css",
     ".scss", ".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".cs", ".java", ".kt", ".swift", ".rs", ".go", ".rb", ".php",
     ".lua", ".gd", ".dart", ".sh", ".bash", ".zsh", ".ps1", ".bat", ".cmd", ".sql", ".r", ".scala", ".m", ".mm",
-    ".hlsl", ".glsl", ".shader",
+    ".hlsl", ".glsl", ".shader", ".yml", ".yaml",
 }
 
 
