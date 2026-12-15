@@ -6,6 +6,10 @@ week 2+ of a trade league) and must not be quoted as live prices. For live price
 prices"; the bands are the fallback when they fail (offline, rate limited, SSF).
 
 ## Live prices
+- `league_info()` first: the league every price uses (the trade site's current challenge league, or the
+  `POB_MCP_LEAGUE` setting), the other trade leagues, and whether PoB models the live patch. Price in the league
+  the user plays: Hardcore, Ruthless and Standard have separate economies and SSF has none. Tools accept
+  wordings such as "Covens of Umbra", "hc" or "standard" and refuse leagues that do not exist.
 - `price_check([names])`: poe.ninja chaos and divine prices for uniques, gems (`gem_level`, `gem_quality`,
   `corrupted` filters), Viscera and exchange currency, plus `chaosPerDivine`; current challenge league unless
   `league` is given. A price is the median of current listings, not a sale price; `lowConfidence` means fewer than

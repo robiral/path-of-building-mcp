@@ -54,6 +54,8 @@ def _build_prompt(goal: str, budget: str, league: str, minmax: bool, ascendancy:
         "Read guide('archetypes'), guide('progression'), guide('economy') and guide('endgame') first, and "
         "guide('workflow') for tool use. Derive every choice from PoB's own numbers (rank_supports, rank_passives, "
         "what_if, compare_items), not from an imported creator build; comparing with one afterwards is fine.\n"
+        "0. Call league_info: use its currentLeague for every price (or the league the user names), and pass a "
+        "warning about PoB modelling an older patch on to the user.\n"
         "1. Interpret the goal: ascendancy, damage archetype, budget tier, content target, trade or SSF. State the "
         "assumptions you make for anything the goal leaves out.\n"
         + _choice_step(ascendancy, skill, minmax)

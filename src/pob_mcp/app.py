@@ -41,6 +41,8 @@ Game context PoB lacks is in guides 'archetypes' (skill and ascendancy choice), 
 and ask the user which kind of improvement they want unless they said so.
 Live prices: price_check (poe.ninja), trade_search (official trade site), price_build (build total); leveling
 stages are PoB loadouts made with manage_loadouts(action='create', name=..., copy_from=...).
+Call league_info first in a build session: it names the league prices come from (the trade site's current
+challenge league unless POB_MCP_LEAGUE is set) and warns when Path of Building models an older patch.
 """
 
 

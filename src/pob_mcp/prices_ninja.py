@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import time
 from collections.abc import Callable, Iterable
@@ -38,6 +39,7 @@ EXCHANGE_TYPES = ("Currency", "Fragment", "Thread", "Essence", "Fossil", "Omen",
 SEARCH_ORDER = UNIQUE_TYPES + ("SkillGem", "Viscera", "ClusterJewel") + EXCHANGE_TYPES
 
 _NON_CHALLENGE = re.compile(r"standard|hardcore|\bhc\b|ruthless|\bssf\b", re.I)
+LEAGUE_ENV = "POB_MCP_LEAGUE"
 
 
 class Ninja:
@@ -47,18 +49,54 @@ class Ninja:
         self._request = request
         self._cache = TTLCache(clock, ttl)
 
-    def current_league(self) -> str:
-        """The current softcore trade challenge league, or ``Standard`` when none is running."""
+    def trade_leagues(self) -> list[str]:
+        """PC league ids the official trade site accepts, in the site's order (challenge leagues first)."""
 
-        def load() -> str:
+        def load() -> list[str]:
             body, _ = self._request(TRADE + "data/leagues", net.TRADE_HOSTS, path_prefix=net.TRADE_PREFIX, timeout=TIMEOUT)
-            for league in read_json(body, "the trade API").get("result") or []:
-                name = str(league.get("id") or "") if isinstance(league, dict) else ""
-                if name and league.get("realm") == "pc" and not _NON_CHALLENGE.search(name):
-                    return name
-            return "Standard"
+            rows = read_json(body, "the trade API").get("result") or []
+            return [str(r["id"]) for r in rows if isinstance(r, dict) and r.get("id") and r.get("realm") == "pc"]
 
-        return self._cache.get(("league",), load)
+        return self._cache.get(("leagues",), load)
+
+    def challenge_league(self) -> str:
+        """The current softcore trade challenge league, or ``Standard`` when none is running."""
+        return next((name for name in self.trade_leagues() if not _NON_CHALLENGE.search(name)), "Standard")
+
+    def current_league(self) -> str:
+        """The default league for prices: ``POB_MCP_LEAGUE`` when set (validated), else the challenge league."""
+        override = os.environ.get(LEAGUE_ENV, "").strip()
+        return self.resolve_league(override, use_default=False) if override else self.challenge_league()
+
+    def resolve_league(self, league: str | None, use_default: bool = True) -> str:
+        """Map a user's league wording to a trade league id, or raise ValueError listing the valid ids.
+
+        Accepts the exact id in any case, ``current``, ``hc``/``hardcore`` (the hardcore challenge league) and a
+        longer or shorter form of an id (``Covens of Umbra`` -> ``Covens``).
+        """
+        text = (league or "").strip()
+        if use_default and text.lower() in ("", "current", "league", "challenge"):
+            return self.current_league()
+        leagues = self.trade_leagues()
+        lowered = {name.lower(): name for name in leagues}
+        key = text.lower()
+        if key in lowered:
+            return lowered[key]
+        if re.search(r"\bssf\b|solo self.found", key):
+            raise ValueError(
+                "Solo Self-Found leagues have no trade site or prices; price against the matching trade league "
+                f"(e.g. '{self.challenge_league()}') only as a guide, or use the economy guide's bands. "
+                f"Trade leagues: {', '.join(leagues)}"
+            )
+        if key in ("hc", "hardcore challenge", "hc challenge", "hardcore current"):
+            hardcore = f"hardcore {self.challenge_league().lower()}"
+            if hardcore in lowered:
+                return lowered[hardcore]
+        for name in leagues:
+            low = name.lower()
+            if key.startswith(low + " ") or low.startswith(key + " "):
+                return name
+        raise ValueError(f"Unknown league '{text}'. Trade leagues right now: {', '.join(leagues)}")
 
     def overview(self, league: str, kind: str, type: str) -> dict:
         """Raw poe.ninja overview for ``kind`` ``item`` (stash) or ``exchange`` and a ninja ``type``."""

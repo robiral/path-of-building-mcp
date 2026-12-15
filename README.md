@@ -27,6 +27,7 @@ A desktop PoB *installation* is never used directly: it self-updates and owns yo
 | `POB_PATH` | Path to a PoB Community source checkout |
 | `POB_MCP_HOME` | Data folder (default `~/.pob-mcp`); the only folder the Lua engine may write to |
 | `POB_BUILDS_DIR` | Where `save_build` writes (default: `Documents/Path of Building/Builds` if it exists) |
+| `POB_MCP_LEAGUE` | Trade league for prices (e.g. `Hardcore Covens`, `Standard`); default: the trade site's current challenge league |
 
 ## Connect a client
 
@@ -53,7 +54,7 @@ Or point `command` at the environment's interpreter with `"args": ["-m", "pob_mc
 | Coverage | `unsupported_mechanics` (every passive, ascendancy, mastery, unique and gem line PoB ignores, or just the current build's, each with a suggested model: matching config options and a parseable condition-free custom mod, or why the line is outside PoB's calculations) |
 | Game data | `search_uniques`, `search_bases`, `search_mods` (tiers, ilvl, spawn weights, crafted, essence, veiled, influenced), `search_enchantments`, `search_anoints` |
 | Knowledge | `guide`: mechanics (workflow, damage, defences, ailments, buffs, items, tree, skills, config, modifiers) and game context for planning (archetypes, progression, economy, endgame, improve); `poedb_search`, `poedb_page` |
-| Prices | `price_check` (poe.ninja medians for uniques, gems by level/quality/corruption, Viscera and currency, plus the Divine rate), `trade_search` (cheapest official trade listings from mod lines, pseudo totals or item text, each with `itemText` for `what_if`/`compare_items`), `price_build` (the build's or a loadout's cost with an unpriced list) |
+| Prices | `league_info` (the league prices use, every trade league, the patch PoB models and a warning when they differ), `price_check` (poe.ninja medians for uniques, gems by level/quality/corruption, Viscera and currency, plus the Divine rate), `trade_search` (cheapest official trade listings from mod lines, pseudo totals or item text, each with `itemText` for `what_if`/`compare_items`), `price_build` (the build's or a loadout's cost with an unpriced list) |
 
 Every mutating tool returns `statChanges` (before -> after) and, when the main skill is disabled,
 `mainSkillProblem` naming the gem whose weapon restriction excludes the equipped weapon. Resources: `pob://guides`, `pob://guides/{topic}`,

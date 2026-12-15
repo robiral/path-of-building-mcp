@@ -3,18 +3,23 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 import statistics
 from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Annotated, Any
+from urllib.parse import quote
 
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel, Field
 
 from . import net
 from .app import run, server, to_text, user_error
+from .gameinfo import pob_game_version, same_league
+from .paths import find_pob_root
 from .prices import Ninja, Trade
+from .prices_ninja import LEAGUE_ENV
 
 _ninja = Ninja()
 _trade = Trade(ninja=_ninja)
@@ -29,7 +34,7 @@ TAGGED_FLAGS = ("enchant", "crafted", "fractured")
 _ANNOTATION = re.compile(r"\s*\[(?:NOT SUPPORTED BY POB|no calculation effect|applied to the passives).*\]$")
 _FLAGS = re.compile(r"\s*\(((?:enchant|crafted|fractured|disabled)(?:, (?:enchant|crafted|fractured|disabled))*)\)$")
 
-League = Annotated[str | None, Field(description="Trade league id, e.g. 'Standard'; omit for the current challenge league")]
+League = Annotated[str | None, Field(description="Trade league, e.g. 'Standard', 'Hardcore Covens'; omit for the current league (see league_info)")]
 
 
 class ModRequest(BaseModel):
@@ -45,9 +50,7 @@ def _seq(value: Any) -> list:
 
 
 def _league(league: str | None) -> str:
-    if not league or league.strip().lower() == "current":
-        return _ninja.current_league()
-    return league.strip()
+    return _ninja.resolve_league(league)
 
 
 async def _threaded(func: Callable[..., Any], *args: Any) -> Any:
@@ -343,3 +346,45 @@ async def price_build(
     listings when include_rares, with totals in chaos and divines, the league, pricedAt and the unpriced items."""
     items, skills = await _read_build(loadout)
     return to_text(await _threaded(_price_build, items, skills, league, include_rares, rare_limit))
+
+
+def league_report(ninja: Ninja, pob: dict) -> dict:
+    """What league prices default to, which leagues exist, and whether PoB's data matches the live league."""
+    challenge = ninja.challenge_league()
+    current = ninja.current_league()
+    leagues = ninja.trade_leagues()
+    report: dict = {
+        "currentLeague": current,
+        "challengeLeague": challenge,
+        "override": os.environ.get(LEAGUE_ENV) or None,
+        "tradeLeagues": leagues,
+        "tradeUrl": f"https://www.pathofexile.com/trade/search/{quote(current)}",
+        "pob": pob,
+        "notes": [
+            "Prices, trade searches and price_build use currentLeague unless a tool gets league=...",
+            "Hardcore, Ruthless and Standard have separate economies; poe.ninja does not track Ruthless leagues.",
+            "Solo Self-Found has no trade: plan gear from drops, crafting and vendor recipes (guide 'economy').",
+            "Items and mechanics of a league (e.g. Viscera in Covens of Umbra) exist only in that league and"
+            " Standard after it ends.",
+        ],
+        "warnings": [],
+    }
+    if challenge == "Standard":
+        report["warnings"].append("No challenge league is running on the trade site; prices default to Standard.")
+    elif not same_league(challenge, pob.get("league")):
+        report["warnings"].append(
+            f"The live challenge league is '{challenge}' but this Path of Building models patch {pob.get('patch')}"
+            f" ({pob.get('league')}): new skills, items, tree changes and balance from the new patch are missing."
+            " Update the PoB source (pob-mcp setup) and tell the user PoB's numbers may be out of date."
+        )
+    return report
+
+
+@server.tool()
+async def league_info() -> str:
+    """The game league the MCP prices against (current challenge league from the trade site, or POB_MCP_LEAGUE),
+    every trade league, the patch and league the bundled Path of Building models, and a warning when they differ.
+    Call it at the start of a build session."""
+    root = find_pob_root()
+    pob = pob_game_version(root) if root else {"pobVersion": None, "patch": None, "league": None}
+    return to_text(await _threaded(league_report, _ninja, pob))
