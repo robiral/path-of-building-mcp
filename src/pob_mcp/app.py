@@ -36,6 +36,9 @@ Typical workflow to create a build:
 Every mutating tool returns 'statChanges' (before -> after). Read the 'guide' tool for mechanics
 (damage, defences, ailments, item text format). unsupported_mechanics(scope='build') lists node/item/gem lines PoB
 ignores; research those with poedb_search/poedb_page and model them with custom_mods or set_config.
+Game context PoB lacks is in guides 'archetypes' (skill and ascendancy choice), 'progression' (leveling stages),
+'economy' (budget tiers and costs) and 'endgame' (content targets). To improve an existing build, read 'improve'
+and ask the user which kind of improvement they want unless they said so.
 """
 
 

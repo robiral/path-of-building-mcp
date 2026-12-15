@@ -52,11 +52,12 @@ Or point `command` at the environment's interpreter with `"args": ["-m", "pob_mc
 | Math | `get_stats`, `explain_stat` (PoB's hover breakdown, plus composed breakdowns for summed stats, with a `check` that the shown math reproduces the value), `calc_sections` (every Calcs-tab row, value and cell breakdown, also checked), `mod_sources`, `parse_mod`, `what_if` (apply + measure + revert), `rank_passives` (per-point node value), `compare_items` |
 | Coverage | `unsupported_mechanics` (every passive, ascendancy, mastery, unique and gem line PoB ignores, or just the current build's, each with a suggested model: matching config options and a parseable condition-free custom mod, or why the line is outside PoB's calculations) |
 | Game data | `search_uniques`, `search_bases`, `search_mods` (tiers, ilvl, spawn weights, crafted, essence, veiled, influenced), `search_enchantments`, `search_anoints` |
-| Knowledge | `guide` (workflow, damage, defences, ailments, buffs, items, tree, skills, config, modifiers), `poedb_search`, `poedb_page` |
+| Knowledge | `guide`: mechanics (workflow, damage, defences, ailments, buffs, items, tree, skills, config, modifiers) and game context for planning (archetypes, progression, economy, endgame, improve); `poedb_search`, `poedb_page` |
 
 Every mutating tool returns `statChanges` (before -> after) and, when the main skill is disabled,
 `mainSkillProblem` naming the gem whose weapon restriction excludes the equipped weapon. Resources: `pob://guides`, `pob://guides/{topic}`,
-`pob://build/summary`. Prompts: `create_build`, `review_build`.
+`pob://build/summary`. Prompts: `create_build` (skill choice, budget and a plan per progression stage),
+`improve_build` (asks what to improve when no focus is given), `review_build`.
 
 ## Security model
 

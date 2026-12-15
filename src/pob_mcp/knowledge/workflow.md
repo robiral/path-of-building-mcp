@@ -3,6 +3,10 @@
 The server runs the real Path of Building (PoE1) calculation engine. Treat its numbers as ground truth and
 prove claims with tool output rather than memory.
 
+PoB does not know prices, leveling stages, content difficulty or how skills feel. Before designing a build read
+guides `archetypes` (skill and ascendancy choice), `progression` (stage-by-stage plan), `economy` (budget
+tiers) and `endgame` (DPS and defence targets per content). To improve an existing build, follow guide `improve`.
+
 ## Creating a build from scratch
 1. `list_classes` → pick class + ascendancy. `new_build(class_name, ascendancy, level=90)`.
 2. Main skill: `search_gems` / `gem_info` to choose; `add_skill_group(gems=[skill, 5 supports], set_main=true)`.

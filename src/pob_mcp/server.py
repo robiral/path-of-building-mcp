@@ -32,24 +32,57 @@ async def current_build() -> str:
 
 
 @server.prompt()
-def create_build(goal: str, budget: str = "any", league: str = "current") -> str:
-    """Plan and assemble a complete build with the Path of Building tools."""
+def create_build(goal: str, budget: str = "league start", league: str = "current") -> str:
+    """Plan and assemble a complete build, from leveling to endgame, within a budget."""
     return (
         f"Create a Path of Exile build for this goal: {goal}. Budget: {budget}. League/patch: {league}.\n"
-        "Work step by step with the path-of-building tools and verify every claim with PoB's numbers:\n"
-        "1. Read guide('workflow') and guide('damage') if unsure about mechanics.\n"
-        "2. new_build with a fitting class/ascendancy at level 90.\n"
-        "3. add_skill_group for the main skill (set_main=true); fill it to 5-6 supports with rank_supports, "
-        "then check list_skills for errors.\n"
-        "4. Add auras/heralds/curses/guard/movement groups; keep mana/life reservation under 100% (build_info warnings).\n"
-        "5. Use rank_passives (mode add) and search_passives to path to key notables/keystones/masteries; "
-        "respect available passive points from build_info.\n"
-        "6. Equip a weapon and armour: equip_unique for build-enabling uniques, craft_rare for rares "
-        "(real tiers from mod requests; equip_item for hand-written text). Cap elemental resistances (75%) and meet attribute requirements.\n"
-        "7. set_config for realistic conditions (search_config only_relevant=true), e.g. charges, enemy boss type.\n"
-        "8. Check explain_stat for the main DPS stat and for Life/EHP; iterate with what_if and compare_items.\n"
-        "9. Run build_audit and fix every entry under fix, then build_info, export_build and present the code with a short "
-        "explanation."
+        "Read guide('archetypes'), guide('progression'), guide('economy') and guide('endgame') first, and "
+        "guide('workflow') for tool use. Verify every claim with PoB's numbers:\n"
+        "1. Interpret the goal: ascendancy, damage archetype, budget tier, content target, trade or SSF. State the "
+        "assumptions you make for anything the goal leaves out.\n"
+        "2. Shortlist 2-4 skills that fit the ascendancy and archetype and compare them as guide('archetypes') "
+        "describes (DPS, feel, league-start viability, cost); pick one and say why.\n"
+        "3. Endgame version at level 90: new_build; main skill with rank_supports; auras, curse, guard and movement "
+        "groups within reservation; passives with rank_passives and search_passives; ascendancy nodes; gear inside "
+        "the budget (equip_unique, craft_rare with realistic tiers); realistic set_config.\n"
+        "4. Compare with guide('endgame') targets for the content the budget reaches: fix defensive floors "
+        "(resistances, life/ES, max hits, ailments) before adding damage; iterate with what_if and compare_items.\n"
+        "5. Earlier stages from guide('progression'): leveling (acts), early maps and any budget steps; snapshot and "
+        "export_build each stage and write the plan into notes.\n"
+        "6. Run build_audit until nothing is under fix. Present: the share code per stage, the estimated cost per "
+        "stage, how it plays (clear, single target, buttons), what PoB does not model, and the next upgrades past "
+        "the budget."
+    )
+
+
+@server.prompt()
+def improve_build(focus: str = "", budget: str = "", content: str = "") -> str:
+    """Improve the currently loaded build; asks what kind of improvement is wanted when no focus is given."""
+    given = (
+        f"Focus: {focus or 'not given'}. Budget: {budget or 'not given'}. Content target: {content or 'not given'}.\n"
+    )
+    if focus.strip():
+        start = (
+            "The focus is given: confirm only the missing details that change the answer (budget for gear changes, "
+            "content target), then follow the matching recipe in guide('improve').\n"
+        )
+    else:
+        start = (
+            "The focus is not given. Inspect the build first (build_info, build_audit, list_skills, full_dps, "
+            "search_config(only_set=true)), then ask the user ONE question with the menu from guide('improve'): "
+            "damage, survivability, passive tree only, item upgrades, gems and links, fix problems, cheaper or "
+            "league-start or leveling version, playstyle, balanced review. Put what you found next to the matching "
+            "options, propose a default, and ask for budget, trade or SSF, content target and constraints with "
+            "defaults. Wait for the answer before changing the build.\n"
+        )
+    return (
+        "Improve the Path of Exile build currently loaded in Path of Building.\n"
+        + given
+        + "If no build is loaded (no skills and no items), ask for a share code, URL or saved build and load_build it.\n"
+        + start
+        + "Read guide('improve') and follow it: snapshot first, fix unrealistic config, prove every change with "
+        "what_if, report the DPS and the EHP/defence change of each proposal, keep resistances capped, and price "
+        "gear with guide('economy'). Finish with a table of changes, compare_snapshot, build_audit and export_build."
     )
 
 

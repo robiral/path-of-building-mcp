@@ -116,12 +116,21 @@ def test_guides_and_prompts():
         guide = await call(client, "guide", topic="ailments")
         prompts = (await client.list_prompts()).prompts
         prompt = await client.get_prompt("create_build", {"goal": "league starter"})
-        return index, damage, guide, prompts, prompt
+        ask = await client.get_prompt("improve_build", {})
+        focused = await client.get_prompt("improve_build", {"focus": "survivability", "budget": "10 divines"})
+        return index, damage, guide, prompts, prompt, ask, focused
 
-    index, damage, guide, prompts, prompt = session(scenario)
+    index, damage, guide, prompts, prompt, ask, focused = session(scenario)
     topics = {t["topic"] for t in json.loads(index.contents[0].text)}
     assert {"workflow", "damage", "defences", "ailments", "items", "tree", "config", "skills", "modifiers"} <= topics
+    assert {"archetypes", "progression", "economy", "endgame", "improve"} <= topics
     assert "Conversion" in damage.contents[0].text or "conversion" in damage.contents[0].text
     assert "Ignite" in json.dumps(guide)
-    assert {p.name for p in prompts} == {"create_build", "review_build"}
+    assert {p.name for p in prompts} == {"create_build", "improve_build", "review_build"}
     assert "league starter" in prompt.messages[0].content.text
+    assert "guide('progression')" in prompt.messages[0].content.text
+    ask_text = ask.messages[0].content.text
+    assert "ONE question" in ask_text and "survivability" in ask_text and "Wait for the answer" in ask_text
+    focused_text = focused.messages[0].content.text
+    assert "Focus: survivability" in focused_text and "10 divines" in focused_text
+    assert "ONE question" not in focused_text
