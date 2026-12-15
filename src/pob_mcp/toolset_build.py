@@ -6,7 +6,7 @@ import asyncio
 import json
 import re
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
@@ -227,10 +227,43 @@ async def loadouts(
     skill_set: Annotated[int | None, Field(description="Activate skill set #")] = None,
     config_set: Annotated[int | None, Field(description="Activate config set #")] = None,
 ) -> str:
-    """List passive trees, item sets, skill sets and config sets; pass ids to switch the active ones."""
+    """List passive trees, item sets, skill sets and config sets; pass ids to switch the active ones.
+    For named PoB Loadouts (create, copy, rename, delete) use manage_loadouts."""
     if all(v is None for v in (passive_tree, item_set, skill_set, config_set)):
         return await run_text("build_loadouts")
     return await run_text("build_set_loadout", passiveTree=passive_tree, itemSet=item_set, skillSet=skill_set, configSet=config_set)
+
+
+_LOADOUT_ARGS = {"switch": ("name",), "rename": ("name", "new_name"), "delete": ("name",), "create": ("name",)}
+
+
+@server.tool()
+async def manage_loadouts(
+    action: Annotated[Literal["list", "create", "switch", "rename", "delete"], Field(description="What to do")] = "list",
+    name: Annotated[str | None, Field(description="Loadout to create, switch to, rename or delete (as listed)")] = None,
+    copy_from: Annotated[str | None, Field(description="create: loadout to copy; defaults to the active loadout")] = None,
+    new_name: Annotated[str | None, Field(description="rename: the new name")] = None,
+    blank: Annotated[bool, Field(description="create: start from PoB's fresh loadout (new Scion tree at the latest version, no items or skills) instead of a copy")] = False,
+) -> str:
+    """PoB Loadouts, as in the desktop app's Loadouts dropdown: each loadout is a passive tree, item set, skill set and
+    config set sharing one name (e.g. 'Act 1', 'Act 2', 'Endgame'). 'create' copies the active loadout (or copy_from)
+    and switches to it; blank=true creates an empty one. Level, bandit and pantheon are shared by all loadouts.
+    Loadouts are saved in the build code. The 'loadouts' tool lists and switches the raw sets by number instead."""
+    given = {"name": name, "new_name": new_name}
+    missing = [arg for arg in _LOADOUT_ARGS.get(action, ()) if not given[arg]]
+    if missing:
+        raise ToolError(f"action='{action}' needs {' and '.join(missing)}")
+    if action == "create":
+        if blank and copy_from:
+            raise ToolError("Pass either copy_from or blank=true, not both")
+        return await run_text("build_loadout_new", name=name, copyFrom=copy_from, blank=blank or None)
+    if action == "switch":
+        return await run_text("build_loadout_switch", name=name)
+    if action == "rename":
+        return await run_text("build_loadout_rename", name=name, newName=new_name)
+    if action == "delete":
+        return await run_text("build_loadout_delete", name=name)
+    return await run_text("build_loadout_list")
 
 
 @server.tool()

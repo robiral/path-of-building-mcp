@@ -1,0 +1,206 @@
+"""Cached poe.ninja economy client: unique, gem, Viscera and exchange prices plus the Divine Orb rate."""
+
+from __future__ import annotations
+
+import re
+import time
+from collections.abc import Callable, Iterable
+from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urlencode
+
+from . import net
+from .prices_core import NINJA, TIMEOUT, TRADE, Request, TTLCache, as_number, read_json
+
+NINJA_MAX_BYTES = 32 * 1024 * 1024
+OVERVIEW_WORKERS = 4
+LOW_CONFIDENCE_LISTINGS = 5
+UNIQUE_TYPES = (
+    "UniqueWeapon",
+    "UniqueArmour",
+    "UniqueAccessory",
+    "UniqueFlask",
+    "UniqueJewel",
+    "UniqueRelic",
+    "UniqueTincture",
+)
+ITEM_TYPES = UNIQUE_TYPES + (
+    "SkillGem",
+    "Viscera",
+    "ClusterJewel",
+    "BaseType",
+    "Beast",
+    "Map",
+    "Invitation",
+    "UniqueMap",
+    "BlightedMap",
+)
+EXCHANGE_TYPES = ("Currency", "Fragment", "Thread", "Essence", "Fossil", "Omen", "Oil")
+SEARCH_ORDER = UNIQUE_TYPES + ("SkillGem", "Viscera", "ClusterJewel") + EXCHANGE_TYPES
+
+_NON_CHALLENGE = re.compile(r"standard|hardcore|\bhc\b|ruthless|\bssf\b", re.I)
+
+
+class Ninja:
+    """Cached poe.ninja economy client (overviews refreshed every ``ttl`` seconds)."""
+
+    def __init__(self, request: Request = net.request, clock: Callable[[], float] = time.time, ttl: float = 1800.0):
+        self._request = request
+        self._cache = TTLCache(clock, ttl)
+
+    def current_league(self) -> str:
+        """The current softcore trade challenge league, or ``Standard`` when none is running."""
+
+        def load() -> str:
+            body, _ = self._request(TRADE + "data/leagues", net.TRADE_HOSTS, path_prefix=net.TRADE_PREFIX, timeout=TIMEOUT)
+            for league in read_json(body, "the trade API").get("result") or []:
+                name = str(league.get("id") or "") if isinstance(league, dict) else ""
+                if name and league.get("realm") == "pc" and not _NON_CHALLENGE.search(name):
+                    return name
+            return "Standard"
+
+        return self._cache.get(("league",), load)
+
+    def overview(self, league: str, kind: str, type: str) -> dict:
+        """Raw poe.ninja overview for ``kind`` ``item`` (stash) or ``exchange`` and a ninja ``type``."""
+        if kind not in ("item", "exchange"):
+            raise ValueError("kind must be 'item' or 'exchange'")
+        path = "stash/current/item/overview" if kind == "item" else "exchange/current/overview"
+        url = NINJA + path + "?" + urlencode({"league": league, "type": type})
+
+        def load() -> dict:
+            body, _ = self._request(
+                url, net.NINJA_HOSTS, path_prefix=net.NINJA_PREFIX, timeout=TIMEOUT, max_bytes=NINJA_MAX_BYTES
+            )
+            return read_json(body, "poe.ninja")
+
+        return self._cache.get((league, kind, type), load)
+
+    def rates(self, league: str) -> dict:
+        """``{"chaosPerDivine", "chaos": {trade id or lowercase name: chaos value}}`` from the Currency exchange."""
+        data = self.overview(league, "exchange", "Currency")
+        chaos: dict[str, float] = {"chaos": 1.0, "chaos orb": 1.0}
+        for row in _exchange_rows(data, "Currency"):
+            chaos[row["id"]] = row["chaos"]
+            chaos[row["name"].lower()] = row["chaos"]
+        per_divine = chaos.get("divine")
+        if not per_divine:
+            divines_per_chaos = as_number(((data.get("core") or {}).get("rates") or {}).get("divine"))
+            per_divine = 1.0 / divines_per_chaos if divines_per_chaos else None
+        if not per_divine:
+            raise net.NetError(f"poe.ninja has no Divine Orb price for league '{league}'")
+        return {"chaosPerDivine": per_divine, "chaos": chaos}
+
+    def lookup(
+        self,
+        names: Iterable[str] | str,
+        league: str,
+        item_type: str | None = None,
+        gem_level: int | None = None,
+        gem_quality: int | None = None,
+        corrupted: bool | None = None,
+        links: int | None = None,
+        limit: int = 8,
+    ) -> dict[str, list[dict]]:
+        """Price lines per name: exact case-insensitive name matches from the first type that has one, else substrings."""
+        wanted = [names] if isinstance(names, str) else list(names)
+        types = self._types(item_type)
+        per_divine = self.rates(league)["chaosPerDivine"]
+        filters = {"gem_level": gem_level, "gem_quality": gem_quality, "corrupted": corrupted, "links": links}
+        exact: dict[str, list[dict]] = {}
+        partial: dict[str, list[dict]] = {name: [] for name in wanted}
+        for start in range(0, len(types), OVERVIEW_WORKERS):
+            if all(name in exact for name in wanted):
+                break
+            batch = types[start : start + OVERVIEW_WORKERS]
+            for type_name, rows in zip(batch, self._rows(league, batch, per_divine)):
+                for name in wanted:
+                    if name in exact:
+                        continue
+                    query = name.strip().lower()
+                    hits = [row for row in rows if row["name"].lower() == query]
+                    if hits:
+                        exact[name] = [_public(row) for row in hits if _passes(row, filters)]
+                    else:
+                        partial[name] += [_public(row) for row in rows if query in row["name"].lower() and _passes(row, filters)]
+        return {name: (exact[name] if name in exact else partial[name])[: max(0, limit)] for name in wanted}
+
+    def _types(self, item_type: str | None) -> tuple[str, ...]:
+        if item_type is None:
+            return SEARCH_ORDER
+        known = {name.lower(): name for name in ITEM_TYPES + EXCHANGE_TYPES}
+        if item_type.lower() not in known:
+            raise ValueError(f"Unknown item_type '{item_type}'; use one of: {', '.join(known.values())}")
+        return (known[item_type.lower()],)
+
+    def _rows(self, league: str, batch: tuple[str, ...], per_divine: float) -> list[list[dict]]:
+        def load(type_name: str) -> list[dict]:
+            if type_name in EXCHANGE_TYPES:
+                rows = _exchange_rows(self.overview(league, "exchange", type_name), type_name)
+                return [{**row, "divine": row["chaos"] / per_divine} for row in rows]
+            return _item_rows(self.overview(league, "item", type_name), type_name, per_divine)
+
+        if len(batch) == 1:
+            return [load(batch[0])]
+        with ThreadPoolExecutor(max_workers=min(OVERVIEW_WORKERS, len(batch))) as pool:
+            return list(pool.map(load, batch))
+
+
+def _item_rows(data: dict, type_name: str, per_divine: float) -> list[dict]:
+    rows = []
+    for line in data.get("lines") or []:
+        chaos = as_number(line.get("chaosValue")) if isinstance(line, dict) else None
+        if chaos is None or not line.get("name"):
+            continue
+        count = line.get("listingCount")
+        rows.append(
+            {
+                "name": str(line["name"]),
+                "type": type_name,
+                "baseType": line.get("baseType"),
+                "variant": line.get("variant"),
+                "links": line.get("links"),
+                "gemLevel": line.get("gemLevel"),
+                "gemQuality": line.get("gemQuality"),
+                "corrupted": line.get("corrupted"),
+                "chaos": chaos,
+                "divine": as_number(line.get("divineValue")) or chaos / per_divine,
+                "listingCount": count,
+                "lowConfidence": count < LOW_CONFIDENCE_LISTINGS if isinstance(count, int) else None,
+            }
+        )
+    return rows
+
+
+def _exchange_rows(data: dict, type_name: str) -> list[dict]:
+    core = data.get("core") or {}
+    factor = 1.0 if core.get("primary", "chaos") == "chaos" else as_number((core.get("rates") or {}).get("chaos"))
+    names = {
+        item.get("id"): item.get("name")
+        for item in [*(core.get("items") or []), *(data.get("items") or [])]
+        if isinstance(item, dict)
+    }
+    rows = []
+    for line in data.get("lines") or []:
+        value = as_number(line.get("primaryValue")) if isinstance(line, dict) else None
+        name = names.get(line.get("id")) if isinstance(line, dict) else None
+        if value is None or not factor or not name:
+            continue
+        rows.append({"id": str(line["id"]), "name": str(name), "type": type_name, "chaos": value * factor})
+    return rows
+
+
+def _passes(row: dict, filters: dict) -> bool:
+    if filters["gem_level"] is not None and row.get("gemLevel") != filters["gem_level"]:
+        return False
+    if filters["gem_quality"] is not None and (row.get("gemQuality") or 0) != filters["gem_quality"]:
+        return False
+    if filters["corrupted"] is not None and bool(row.get("corrupted")) != filters["corrupted"]:
+        return False
+    return filters["links"] is None or (row.get("links") or 0) == filters["links"]
+
+
+def _public(row: dict) -> dict:
+    out = {key: value for key, value in row.items() if value is not None and key != "id"}
+    out["chaos"] = round(out["chaos"], 2)
+    out["divine"] = round(out["divine"], 3)
+    return out

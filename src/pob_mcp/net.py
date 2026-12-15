@@ -1,12 +1,15 @@
-"""Minimal allow-listed HTTPS client used for build-site imports and poedb lookups."""
+"""Minimal allow-listed HTTPS client used for build-site imports, poedb lookups and price queries."""
 
 from __future__ import annotations
 
+import json
 import urllib.error
 import urllib.request
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
-USER_AGENT = "pob-mcp/0.1 (+https://github.com/PathOfBuildingCommunity/PathOfBuilding)"
+from . import __version__
+
+USER_AGENT = f"pob-mcp/{__version__} (+https://github.com/robiral/path-of-building-mcp)"
 DEFAULT_TIMEOUT = 20.0
 DEFAULT_MAX_BYTES = 8 * 1024 * 1024
 
@@ -24,14 +27,31 @@ BUILD_SITE_HOSTS = frozenset(
     }
 )
 POEDB_HOSTS = frozenset({"poedb.tw", "cdn.poedb.tw"})
+NINJA_HOSTS = frozenset({"poe.ninja"})
+TRADE_HOSTS = frozenset({"www.pathofexile.com"})
+NINJA_PREFIX = "/poe1/api/economy/"
+TRADE_PREFIX = "/api/trade/"
+POST_PREFIX = "/api/trade/search/"
 
 
 class NetError(RuntimeError):
     """Raised when a fetch is refused or fails."""
 
 
-def check_url(url: str, allowed: frozenset[str]) -> str:
-    """Return ``url`` if it is HTTPS on an allowed host, otherwise raise :class:`NetError`."""
+class RateLimited(NetError):
+    """HTTP 429 or a local rate-limit refusal; ``retry_after`` is the advised wait in seconds."""
+
+    def __init__(self, message: str, retry_after: float, headers: dict[str, str] | None = None):
+        super().__init__(message)
+        self.retry_after = retry_after
+        self.headers = headers or {}
+
+
+def check_url(url: str, allowed: frozenset[str], path_prefix: str | None = None) -> str:
+    """Return ``url`` if it is HTTPS on an allowed host (and under ``path_prefix``), otherwise raise :class:`NetError`.
+
+    Hosts in :data:`TRADE_HOSTS` only ever accept paths under :data:`TRADE_PREFIX`.
+    """
     parts = urlsplit(url)
     host = (parts.hostname or "").lower()
     if parts.scheme != "https":
@@ -42,16 +62,82 @@ def check_url(url: str, allowed: frozenset[str]) -> str:
         raise NetError("Only the default HTTPS port is allowed")
     if host not in allowed:
         raise NetError(f"Host '{host}' is not on the allow-list: {', '.join(sorted(allowed))}")
+    prefixes = [prefix for prefix in (path_prefix, TRADE_PREFIX if host in TRADE_HOSTS else None) if prefix]
+    segments = unquote(parts.path).replace("\\", "/").split("/")
+    for prefix in prefixes:
+        if not parts.path.startswith(prefix) or ".." in segments or "." in segments:
+            raise NetError(f"Path '{parts.path}' on {host} is outside {prefix}")
     return url
 
 
+def _check_post(url: str) -> None:
+    parts = urlsplit(url)
+    if (parts.hostname or "").lower() not in TRADE_HOSTS or not parts.path.startswith(POST_PREFIX):
+        raise NetError(f"POST is only allowed to https://www.pathofexile.com{POST_PREFIX}...")
+
+
 class _AllowListRedirect(urllib.request.HTTPRedirectHandler):
-    def __init__(self, allowed: frozenset[str]):
+    def __init__(self, allowed: frozenset[str], path_prefix: str | None = None):
         self.allowed = allowed
+        self.path_prefix = path_prefix
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401 - urllib hook
-        check_url(newurl, self.allowed)
+        check_url(newurl, self.allowed, self.path_prefix)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _error_detail(exc: urllib.error.HTTPError) -> str:
+    try:
+        error = json.loads(exc.read(4096) or b"{}").get("error") or {}
+    except (ValueError, AttributeError, OSError):
+        return ""
+    message = error.get("message") if isinstance(error, dict) else None
+    return f": {str(message)[:200]}" if message else ""
+
+
+def request(
+    url: str,
+    allowed: frozenset[str],
+    *,
+    data: bytes | None = None,
+    content_type: str | None = None,
+    path_prefix: str | None = None,
+    timeout: float = DEFAULT_TIMEOUT,
+    max_bytes: int = DEFAULT_MAX_BYTES,
+) -> tuple[bytes, dict[str, str]]:
+    """GET (or POST ``data``) an allow-listed URL; return the body and the response headers (lowercase keys).
+
+    Every redirect hop must stay on the allow-list and under ``path_prefix``. POST is refused except to the
+    trade search endpoint. No cookies or credentials are ever sent. HTTP 429 raises :class:`RateLimited`.
+    """
+    check_url(url, allowed, path_prefix)
+    headers = {"User-Agent": USER_AGENT, "Accept": "*/*"}
+    if data is not None:
+        _check_post(url)
+        headers["Content-Type"] = content_type or "application/json"
+    opener = urllib.request.build_opener(_AllowListRedirect(allowed, path_prefix))
+    req = urllib.request.Request(url, data=data, headers=headers, method="POST" if data is not None else "GET")
+    host = urlsplit(url).hostname
+    try:
+        with opener.open(req, timeout=timeout) as response:
+            body = response.read(max_bytes + 1)
+            response_headers = {key.lower(): value for key, value in response.headers.items()}
+    except urllib.error.HTTPError as exc:
+        error_headers = {key.lower(): value for key, value in (exc.headers or {}).items()}
+        if exc.code == 429:
+            try:
+                retry_after = float(error_headers.get("retry-after") or 0)
+            except ValueError:
+                retry_after = 0.0
+            raise RateLimited(f"Rate limited by {host}; retry in {retry_after:.0f} s", retry_after, error_headers) from exc
+        raise NetError(f"HTTP {exc.code} from {host}{_error_detail(exc)}") from exc
+    except urllib.error.URLError as exc:
+        raise NetError(f"Could not reach {host}: {exc.reason}") from exc
+    except TimeoutError as exc:
+        raise NetError(f"Timed out fetching {host}") from exc
+    if len(body) > max_bytes:
+        raise NetError(f"Response from {host} exceeds {max_bytes} bytes")
+    return body, response_headers
 
 
 def fetch(
@@ -62,18 +148,4 @@ def fetch(
     max_bytes: int = DEFAULT_MAX_BYTES,
 ) -> bytes:
     """GET ``url`` (and any redirects) only if every hop is HTTPS on an allowed host; cap the body size."""
-    check_url(url, allowed)
-    opener = urllib.request.build_opener(_AllowListRedirect(allowed))
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
-    try:
-        with opener.open(request, timeout=timeout) as response:
-            body = response.read(max_bytes + 1)
-    except urllib.error.HTTPError as exc:
-        raise NetError(f"HTTP {exc.code} from {urlsplit(url).hostname}") from exc
-    except urllib.error.URLError as exc:
-        raise NetError(f"Could not reach {urlsplit(url).hostname}: {exc.reason}") from exc
-    except TimeoutError as exc:
-        raise NetError(f"Timed out fetching {urlsplit(url).hostname}") from exc
-    if len(body) > max_bytes:
-        raise NetError(f"Response from {urlsplit(url).hostname} exceeds {max_bytes} bytes")
-    return body
+    return request(url, allowed, timeout=timeout, max_bytes=max_bytes)[0]
