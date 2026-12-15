@@ -61,15 +61,24 @@ requirements) and the official patch notes; leveling-skill advice is community p
   increased physical damage. Check exact recipes in game; they change between patches.
 
 ## Building the stages with the tools
-`loadouts` switches between existing passive trees, item sets and skill sets but cannot create new ones, so make
-each stage a separate snapshot and export:
-1. Build the endgame version first (the goal), `snapshot("endgame")`, `export_build`.
-2. For each earlier stage: `set_character(level=N)`; `set_config` the matching `resistancePenalty`; trim the tree
-   to `build_info.passivePoints.availableAtLevel` (`rank_passives(mode="remove")`, then re-add with `mode="add"`); keep
-   ascendancy points to the stage's count (`build_info.ascendancyPoints`); set gem levels the character can have and drop gems whose requirement
-   is above level N; equip leveling or budget items (`equip_unique`, `craft_rare` with low tiers, `item_level`
-   near the stage); check `build_audit`; then `snapshot("<stage>")` and `export_build`.
-3. Write the plan into `notes`: per stage the skill, links, key passives in order, gear, ascendancy order, and the
-   switch points. Present one share code per stage.
-4. Passive order: take life and the damage nodes nearest the start for the leveling skill first, path toward the
+Each stage is a PoB loadout (a passive tree, item set, skill set and config set sharing one name, as in the
+desktop app's Loadouts dropdown), so one build code carries every stage:
+1. Build the endgame version first (the goal), then `manage_loadouts(action="rename", name="Default",
+   new_name="Endgame")` (a new build starts with one loadout named "Default").
+2. For each earlier stage, from the latest back: `manage_loadouts(action="create", name="Act 4-10 (33-68)",
+   copy_from=<next stage>)` copies that loadout and switches to it (`blank=true` starts from an empty Scion tree
+   instead). Level, bandit and pantheon are shared by all loadouts, so `set_character(level=N)` before judging a
+   stage. In the stage: `set_config` the matching `resistancePenalty`; trim the tree to
+   `build_info.passivePoints.availableAtLevel` (`rank_passives(mode="remove")`, then re-add with `mode="add"`); keep
+   ascendancy points to the stage's count (`build_info.ascendancyPoints`); set gem levels the character can have
+   and drop gems whose requirement is above level N; equip leveling or budget items (`equip_unique`, `craft_rare`
+   with low tiers, `item_level` near the stage); check `build_audit`.
+3. `manage_loadouts(action="switch", name=...)` moves between stages; `manage_loadouts()` lists them. Each
+   loadout's tree, gems, items and config change on their own, but `remove_item` deletes an item from every
+   loadout unless `keep_in_inventory=true`. `undo` reverts loadout changes too.
+4. Before `export_build`, switch to the loadout you present first and restore the final level
+   (`set_character(level=...)`); loadouts are saved in the code. `price_build(loadout=...)` prices each stage.
+5. Write the plan into `notes`: per stage the skill, links, key passives in order, gear, ascendancy order, and the
+   switch points.
+6. Passive order: take life and the damage nodes nearest the start for the leveling skill first, path toward the
    final skill's clusters, and leave late-value nodes (cluster jewel sockets, big defensive wheels) for maps.

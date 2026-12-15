@@ -43,7 +43,7 @@ Or point `command` at the environment's interpreter with `"args": ["-m", "pob_mc
 
 | Area | Tools |
 |---|---|
-| Build lifecycle | `new_build`, `load_build` (code, XML, pobb.in / pob.codes / poe.ninja / maxroll / pastebin / rentry / poedb URL or `pob://` link, saved build), `export_build`, `save_build`, `list_saved_builds`, `set_character`, `loadouts`, `notes`, `import_character_json`, `build_info`, `build_audit` (what is still missing: resistances, points, gear, warnings), `list_classes` |
+| Build lifecycle | `new_build`, `load_build` (code, XML, pobb.in / pob.codes / poe.ninja / maxroll / pastebin / rentry / poedb URL or `pob://` link, saved build), `export_build`, `save_build`, `list_saved_builds`, `set_character`, `loadouts`, `manage_loadouts` (PoB Loadouts: create by copying or blank, switch, rename, delete; one per leveling stage, saved in the build code), `notes`, `import_character_json`, `build_info`, `build_audit` (what is still missing: resistances, points, gear, warnings), `list_classes` |
 | History | `undo`, `history`, `snapshot`, `restore_snapshot`, `compare_snapshot` |
 | Passive tree | `search_passives`, `passive_info`, `allocate_passives` (shortest path), `deallocate_passives`, `set_mastery`, `allocated_passives`, `reset_tree`, `export_tree_url`, `import_tree_url` |
 | Items | `equip_item` (PoB or in-game text, jewels into tree sockets, cluster jewels; rares and magic items get a `craftCheck` of whether their mods could exist), `craft_rare` (rares, magic items and flasks from mod requests with real tiers), `rank_item_mods` (which mods raise a stat most in a slot), `equip_unique`, `list_items`, `get_item`, `remove_item`, `set_flask_active` |
@@ -53,19 +53,24 @@ Or point `command` at the environment's interpreter with `"args": ["-m", "pob_mc
 | Coverage | `unsupported_mechanics` (every passive, ascendancy, mastery, unique and gem line PoB ignores, or just the current build's, each with a suggested model: matching config options and a parseable condition-free custom mod, or why the line is outside PoB's calculations) |
 | Game data | `search_uniques`, `search_bases`, `search_mods` (tiers, ilvl, spawn weights, crafted, essence, veiled, influenced), `search_enchantments`, `search_anoints` |
 | Knowledge | `guide`: mechanics (workflow, damage, defences, ailments, buffs, items, tree, skills, config, modifiers) and game context for planning (archetypes, progression, economy, endgame, improve); `poedb_search`, `poedb_page` |
+| Prices | `price_check` (poe.ninja medians for uniques, gems by level/quality/corruption, Viscera and currency, plus the Divine rate), `trade_search` (cheapest official trade listings from mod lines, pseudo totals or item text, each with `itemText` for `what_if`/`compare_items`), `price_build` (the build's or a loadout's cost with an unpriced list) |
 
 Every mutating tool returns `statChanges` (before -> after) and, when the main skill is disabled,
 `mainSkillProblem` naming the gem whose weapon restriction excludes the equipped weapon. Resources: `pob://guides`, `pob://guides/{topic}`,
 `pob://build/summary`. Prompts: `create_build` (skill choice, budget and a plan per progression stage),
-`improve_build` (asks what to improve when no focus is given), `review_build`.
+`minmax_build` (ascendancy + skill minmaxed from PoB's numbers: staged leveling loadouts, then the best gear for a
+live-priced budget), `improve_build` (asks what to improve when no focus is given), `review_build`.
 
 ## Security model
 
 - No tool runs arbitrary Lua or shell commands. `what_if` accepts only an allow-list of mutating tools.
 - The embedded Lua state has no `ffi`, C module loaders, `io.popen` or `os.execute`, and cannot write, delete
   or rename files outside `POB_MCP_HOME`; Python attribute access from Lua is blocked.
-- Network access is limited to HTTPS GETs to known build-sharing hosts and poedb.tw, with redirect checks,
-  timeouts and a size cap. Decompressed build codes are capped at 32 MB.
+- Network access is limited to HTTPS GETs to known build-sharing hosts, poedb.tw, poe.ninja's economy API
+  (`/poe1/api/economy/`) and the official trade API (`www.pathofexile.com/api/trade/`), with redirect checks,
+  timeouts and a size cap. The only POST allowed is a trade search (`/api/trade/search/`); no cookies or
+  credentials are ever sent, and listings omit account and character names. Decompressed build codes are capped
+  at 32 MB.
 - `save_build` only writes inside the builds folder and refuses to overwrite unless `overwrite=true`.
 
 ## Development
@@ -78,7 +83,8 @@ python tools/rehab/anti_slop_lint.py --repo . --baseline .rehab-baseline.json
 
 Engine tests skip when no PoB source is found. Opt-in extras: `POB_MCP_LIVE_TESTS=1` imports a real pobb.in
 build and compares every keystone, notable, ascendancy and bloodline node and mastery effect with poedb's list pages
-in both directions (about 75 seconds); `POB_MCP_FULL_SWEEP=1` equips all ~1300 uniques instead of a sample (about 8 minutes).
+in both directions (about 75 seconds), and checks one poe.ninja price and one trade search;
+`POB_MCP_FULL_SWEEP=1` equips all ~1300 uniques instead of a sample (about 8 minutes).
 
 The suite sweeps every active gem (each sidebar stat must have a breakdown whose math reproduces its value), every
 support gem, every keystone, the unique catalogue and 13 build archetypes (every sidebar stat and Calcs cell is

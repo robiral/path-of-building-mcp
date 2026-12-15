@@ -5,7 +5,8 @@ prove claims with tool output rather than memory.
 
 PoB does not know prices, leveling stages, content difficulty or how skills feel. Before designing a build read
 guides `archetypes` (skill and ascendancy choice), `progression` (stage-by-stage plan), `economy` (budget
-tiers) and `endgame` (DPS and defence targets per content). To improve an existing build, follow guide `improve`.
+tiers and live prices) and `endgame` (DPS and defence targets per content). To improve an existing build, follow
+guide `improve`.
 
 ## Creating a build from scratch
 1. `list_classes` → pick class + ascendancy. `new_build(class_name, ascendancy, level=90)`.
@@ -28,7 +29,9 @@ tiers) and `endgame` (DPS and defence targets per content). To improve an existi
 8. Verify: `build_audit` lists what is still missing with a `how` for each (fix everything under `fix`); `build_info` sidebar;
    `explain_stat` on the DPS stat, Life/ES, resistances; `get_stats(query=...)`.
 9. Iterate with `what_if` (atomic multi-change test that auto-reverts), `snapshot`/`compare_snapshot`, `undo`.
-10. `export_build` → share code; `save_build` → file for the desktop app.
+10. Leveling stages: `manage_loadouts(action="create", name=..., copy_from=...)` per stage (guide `progression`).
+    Prices: `price_check` (uniques, gems, currency), `trade_search` (rares), `price_build` (whole build).
+11. `export_build` → share code (with every loadout); `save_build` → file for the desktop app.
 
 ## Checklist for a viable endgame build (league-start to mapping)
 - Elemental resistances 75% (`FireResist`, `ColdResist`, `LightningResist` after the Act 10 −60% penalty);

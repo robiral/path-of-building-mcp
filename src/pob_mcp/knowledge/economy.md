@@ -2,13 +2,29 @@
 
 PoB knows mods and numbers, not prices. Use this guide to put every item in a cost tier and keep a build inside the
 user's budget. Prices move every league and every week: the bands below are rough (league 3.22-3.30 experience,
-week 2+ of a trade league) and must not be quoted as live prices. When the user needs exact prices, tell them to
-check poe.ninja/economy (uniques, gems, currency) or the official trade site (rares, rolled items).
+week 2+ of a trade league) and must not be quoted as live prices. For live prices use the tools under "Live
+prices"; the bands are the fallback when they fail (offline, rate limited, SSF).
+
+## Live prices
+- `price_check([names])`: poe.ninja chaos and divine prices for uniques, gems (`gem_level`, `gem_quality`,
+  `corrupted` filters), Viscera and exchange currency, plus `chaosPerDivine`; current challenge league unless
+  `league` is given. A price is the median of current listings, not a sale price; `lowConfidence` means fewer than
+  5 listings.
+- `trade_search`: cheapest online listings on the official trade site for rares and rolled items, from `mods`
+  lines, `pseudo` totals (e.g. `{"total life": 70}`) or an item's `item_text`. Each listing has chaos and divine
+  prices, the trade URL and `itemText`; feed that to `what_if([{tool:"equip_item", args:{text, slot}}])` or
+  `compare_items` to rank listings by stat gain per chaos. Searches are anonymous and rate limited: search less
+  often rather than retrying.
+- `price_build(include_rares, rare_limit, loadout)`: the build's cost (uniques, gems and Viscera from poe.ninja;
+  rares from trade listings when `include_rares`), with totals, `pricedAt`, league and an `unpriced` list to
+  price by hand or by band.
+- Report prices with league and date; they are a snapshot.
 
 ## Currency and units
 - Chaos Orb (c) prices cheap items; Divine Orb (div) prices everything above ~1 div; Mirror of Kalandra marks the top.
 - Divine:Chaos is usually 120-250c and drifts during a league (in 3.30 reported ~170-220c early, ~120-135c later;
-  low confidence). Hold budgets in divines; convert chaos prices with ~150c/div unless the user gives a rate.
+  low confidence). Hold budgets in divines; convert chaos prices with `chaosPerDivine` from `price_check`, else
+  the user's rate, else ~150c/div.
 - Currency Exchange (Faustus, since 3.25) trades currency, fragments, essences and similar items for a gold fee.
 
 ## Budget tiers (community convention; use the user's number when they give one)
@@ -80,8 +96,9 @@ and any gem fits any socket (matching colour gives +10% quality), so off-colour 
    cost; extra defence (suppression, max resistances, recovery) often helps more than damage there.
 
 ## Writing a budgeted plan with the tools
-- Price each item you add with this guide and keep a running total against the budget. Mark items above the budget
-  as "later upgrade" instead of equipping them in the budget version.
+- Price each item you add (live prices first, bands as fallback) and keep a running total against the budget;
+  `price_build` checks the total. Mark items above the budget as "later upgrade" instead of equipping them in
+  the budget version.
 - Rares: `craft_rare` with realistic tiers (lower `tier` or `roll` for cheap versions); `craftCheck` must pass.
-- When the budget is fixed, rank candidate upgrades by `what_if` gain divided by their cost band, then fill
-  the budget from the top. Report the total spend and the next three upgrades past the budget.
+- When the budget is fixed, rank candidate upgrades by `what_if` gain divided by their price (or cost band), then
+  fill the budget from the top. Report the total spend and the next three upgrades past the budget.

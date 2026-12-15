@@ -80,9 +80,12 @@ Skip the question only when the request already names the kind ("more damage", "
 2. Write the target item with `craft_rare(base, mods=[...], item_level=...)` (realistic tiers; `craftCheck` must
    pass) or pick uniques with `search_uniques` + `compare_items`. Keep resistances capped after the swap: the new
    item must replace every resistance and attribute the old one gave, or another slot must pick it up.
-3. Put each upgrade in a cost tier (guide `economy`) and sort by gain per cost. Output a shopping list: slot,
-   base, required mods with minimum values (trade-search ready), expected stat changes, cost tier, and the order
-   to buy them in. In SSF, prefer bench crafts, essences and the methods listed in guide `economy`.
+3. Price each target: `price_check` for uniques and gems, `trade_search` (`mods` with minimum values, `pseudo`
+   totals or the crafted item's `item_text`) for rares. Rank real listings by running each one's `itemText`
+   through `what_if` with `equip_item` or `compare_items`. Fall back to the cost tiers in guide `economy` when
+   pricing fails, and sort by gain per chaos. Output a shopping list: slot, base, required mods with minimum
+   values, expected stat changes, price (league and date) or cost tier, and the order to buy them in. In SSF,
+   prefer bench crafts, essences and the methods listed in guide `economy`.
 
 ### Gems and links
 `rank_supports` per damaging group, `gem_info` for level / quality value, reservation in

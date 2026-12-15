@@ -13,7 +13,8 @@ current popularity). Read node text with `search_passives(ascendancy="<name>")` 
 4. Shoot-out: same class, level 90 and generic gear for each candidate; `add_skill_group` + `rank_supports` to
    fill 5 supports; take the main ascendancy nodes; compare `CombinedDPS` / `TotalDot` / `FullDPS`. Weigh in feel
    (table below), league-start viability and cost. Pick one and say why.
-5. Build the endgame version, then the stages (guide `progression`) and the budget (guide `economy`).
+5. Build the endgame version, then the stages as loadouts (`manage_loadouts`, guide `progression`) and the budget
+   with live prices (`price_check`, `trade_search`, `price_build`; guide `economy`).
 
 ## Damage archetypes
 | Archetype | Budget scaling | Expensive scaling | Natural defences | League start |

@@ -39,6 +39,8 @@ ignores; research those with poedb_search/poedb_page and model them with custom_
 Game context PoB lacks is in guides 'archetypes' (skill and ascendancy choice), 'progression' (leveling stages),
 'economy' (budget tiers and costs) and 'endgame' (content targets). To improve an existing build, read 'improve'
 and ask the user which kind of improvement they want unless they said so.
+Live prices: price_check (poe.ninja), trade_search (official trade site), price_build (build total); leveling
+stages are PoB loadouts made with manage_loadouts(action='create', name=..., copy_from=...).
 """
 
 
