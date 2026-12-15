@@ -190,9 +190,10 @@ def _exchange_rows(data: dict, type_name: str) -> list[dict]:
 
 
 def _passes(row: dict, filters: dict) -> bool:
-    if filters["gem_level"] is not None and row.get("gemLevel") != filters["gem_level"]:
+    gem = row.get("type") == "SkillGem"
+    if gem and filters["gem_level"] is not None and row.get("gemLevel") != filters["gem_level"]:
         return False
-    if filters["gem_quality"] is not None and (row.get("gemQuality") or 0) != filters["gem_quality"]:
+    if gem and filters["gem_quality"] is not None and (row.get("gemQuality") or 0) != filters["gem_quality"]:
         return False
     if filters["corrupted"] is not None and bool(row.get("corrupted")) != filters["corrupted"]:
         return False

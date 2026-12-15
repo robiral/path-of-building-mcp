@@ -1,0 +1,17 @@
+{
+  "root_cause": "Ninja lookup applied gem_level and gem_quality filters to every poe.ninja row, so a mixed price_check of uniques, currency and gems with a gem filter returned no rows for the non-gem names.",
+  "prevention": "The filter now applies gem level and quality only to SkillGem rows, and an offline regression test looks up a unique and a gem together with gem filters and requires both to return their rows.",
+  "scope": "Searched src/pob_mcp/prices*.py and toolset_prices.py for gem_level, gem_quality and gemLevel uses; only prices_ninja._passes filtered rows by gem fields; price_build passes item_type SkillGem for gems so it was not affected.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob_mcp/prices_ninja.py", "tests/test_prices.py"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_prices.py",
+    "command": ".venv\\Scripts\\python -m pytest -q tests/test_prices.py",
+    "failure": "With the old behaviour the new test failed: assert [] == [80] for Kaom's Heart in test_ninja_gem_filters_leave_non_gems_in_a_mixed_lookup (1 failed, 20 passed).",
+    "success": "After the fix tests/test_prices.py passes (21 passed) and the price test files pass together (42 passed).",
+    "mutation": "Replaced `gem = row.get(\"type\") == \"SkillGem\"` with `gem = True` in prices_ninja._passes; the new test failed as expected; the exact reverse edit restored green.",
+    "sha256": "b3cc16c56ff05dc36714ed98c5d02f08725c3fff7f5f764371a9f67d07948a86"
+  }
+}

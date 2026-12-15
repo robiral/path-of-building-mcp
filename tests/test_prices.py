@@ -158,6 +158,13 @@ def test_ninja_lookup_links_filter():
     assert [row["chaos"] for row in ninja.lookup(["Voltaxic Rift"], "Covens", links=0)["Voltaxic Rift"]] == [20]
 
 
+def test_ninja_gem_filters_leave_non_gems_in_a_mixed_lookup():
+    ninja = prices.Ninja(request=FakeHTTP(NINJA_ROUTES))
+    found = ninja.lookup(["Kaom's Heart", "Arc"], "Covens", gem_level=20, gem_quality=20)
+    assert [row["chaos"] for row in found["Kaom's Heart"]] == [80]
+    assert {row["variant"] for row in found["Arc"]} == {"20/20", "20/20c"}
+
+
 def test_ninja_lookup_stops_at_first_exact_type_and_caches():
     http = FakeHTTP(NINJA_ROUTES)
     ninja = prices.Ninja(request=http)
