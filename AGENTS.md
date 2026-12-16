@@ -3,8 +3,16 @@
 On any defect, follow `tools/rehab/DEFECTS.md` immediately and run `python -IB tools/rehab/verify_changes.py --fix` before completion.
 
 ## Verification
-- Install dependencies with `python -m pip install -e ".[dev]"` when needed. Check syntax with `python -m compileall -q src`.
-- Run `python -m pytest -q`. Engine tests need the pinned source in `vendor/PathOfBuilding` (see CI). Report skips.
+- On Windows, run these PowerShell commands from the repository root. Skip setup when the environment and pinned engine are already installed.
+
+```powershell
+python -m venv .venv
+.venv/Scripts/python -m pip install -e ".[dev]"
+.venv/Scripts/python -m pob_mcp setup
+```
+
+- Setup installs the source pinned by `paths.POB_TESTED_REF` under `vendor/PathOfBuilding`. Run `.venv/Scripts/python -m pob_mcp selftest` to check engine startup and calculation.
+- Check syntax with `.venv/Scripts/python -m compileall -q src`. Run `.venv/Scripts/python -m pytest -q -rs` and report skips. Keep pytest's `-p no:faulthandler` setting to avoid LuaJIT exception noise on Windows.
 - **Anti-Slop & Architecture Guard:** `python tools/rehab/anti_slop_lint.py --repo . --changed-only --baseline .rehab-baseline.json` *(use `python3` on macOS/Linux)*
 
 ## Scope and ownership
@@ -18,6 +26,12 @@ On any defect, follow `tools/rehab/DEFECTS.md` immediately and run `python -IB t
 ## Boundaries
 - **Dependency Layers (forward-only):** `types` -> `data` -> `systems` -> `runtime` -> `ui`
 - Never bundle authoring tools under shipping dirs (`game/`, `product/`, `Assets/`, `Source/`).
+- Run Lua on the engine's single worker thread. Restrict Lua writes to the data directory selected by `POB_MCP_HOME` (default `~/.pob-mcp`). Never expose a raw Lua execution tool.
+- Route network calls through `net.fetch` or `net.request` with the service's host allowlist and applicable path restrictions.
+- Keep Lua files at 400 lines or fewer.
+
+## Examples
+Follow `src/pob_mcp/lua/api/config.lua` for Lua handlers, `src/pob_mcp/toolset_calc_data.py` for MCP tools and `tests/test_engine_calc.py` for engine tests.
 
 ## On-demand skills
 | Task Trigger | Skill ID / Path | Scope |

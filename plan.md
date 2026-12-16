@@ -509,9 +509,4 @@ See §8 for audit findings and fixes.
   373 -> 407 unique. The removed hints were counted as models, so the coverage floor in test_engine_verification.py
   drops from 0.5 to 0.45 of ignored lines with a model (now about 48%); a mutant adding an over-broad reason still
   breaks it. Mutants 34/35 (1 equivalent); Windows and Linux 439 passed, 2 skipped.
-- PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
-  `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
-  tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars
-  `src/pob_mcp/lua/api/config.lua`, `src/pob_mcp/toolset_calc_data.py`, `tests/test_engine_calc.py`; deltas: PoB pinned by
-  `paths.POB_TESTED_REF`, one Lua worker thread, Lua writes only under POB_MCP_HOME, never a raw-Lua tool, network via
-  `net.fetch` allow-list only, pytest `-p no:faulthandler` (LuaJIT SEH noise), Lua files <= 400 lines.
+- Updated `AGENTS.md` with setup, verification, examples and engine boundaries. The network guidance includes `net.request` for pricing clients.
