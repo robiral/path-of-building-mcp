@@ -6,6 +6,10 @@ local OUTSIDE = {
 	{ "PoB gap", "PoB parses only the older Rigwald's Quills wording 'Projectiles Fork' and ignores 'Arrows Fork'; "
 		.. "arrows are your attack projectiles, so 'Projectiles from Attacks Fork' carries it",
 		{ "^Arrows Fork$" } },
+	{ "PoB gap", "PoB knows this radius jewel line (Hazardous Research before 3.17) only as 'With at least 40 "
+		.. "Intelligence in Radius, Spark fires 2 additional Projectiles'; equip the jewel with that wording (equip_item) "
+		.. "so PoB adds the projectiles",
+		{ "^With at least 40 Intelligence in Radius, 2 additional Spark Projectiles$" } },
 	{ "non-combat", "changes experience, loot, fishing or looks, not combat stats",
 		{ "[Ee]xperience", "Footprints$", "Character Size", "^Glows", "[Ff]ish", "Rarity of Items", "Quantity of Items", "Shrine",
 			"Dropped", "drop an additional", "^Found %a+ Items", "Monster Category", "increased Stealth", "Runesmith", "Enchanted by",

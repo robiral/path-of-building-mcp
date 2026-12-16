@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import pytest
+from conftest import lua_exec
 
 pytestmark = pytest.mark.engine
 
 COLD_SNAP = ("With at least 40 Intelligence in Radius, Cold Snap's Cooldown can be bypassed by Power Charges "
              "instead of Frenzy Charges")
 SPECTRAL = "Skills used by Spectral Totems deal (40-50)% less Damage"
+SPARK = "With at least 40 Intelligence in Radius, {} Projectiles"
+COBALT = "Rarity: Unique\nHazardous Research\nCobalt Jewel\nLimited to: 1\nRadius: Medium\n"
 
 
 def coverage(engine):
@@ -127,3 +130,17 @@ def test_stuns_kills_and_enemy_effects_pob_never_simulates_get_no_config_hint(en
     explode = models["Enemies Killed near your Banner have 20% chance to Explode, dealing a tenth of their Life as "
                      "Physical Damage"]
     assert "outsideCalc" not in explode
+
+
+def test_legacy_spark_jewel_line_points_to_the_wording_pob_counts(engine):
+    models, _ = coverage(engine)
+    legacy, known = SPARK.format("2 additional Spark"), SPARK.format("Spark fires 2 additional")
+    reason = models[legacy]["outsideCalc"]
+    assert reason["category"] == "PoB gap" and f"'{known}'" in reason["reason"]
+    engine.call("skills_add_group", gems=["Spark"], setMain=True)
+    engine.call("tree_allocate", nodes=[61834])
+    counts = []
+    for line in (legacy, known):
+        engine.call("items_equip", text=COBALT + line, slot="Jewel 61834")
+        counts.append(lua_exec(engine, "return POBMCP.util.output().ProjectileCount"))
+    assert counts[1] == counts[0] + 2
