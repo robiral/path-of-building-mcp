@@ -88,3 +88,18 @@ PoB's LuaJIT syntax extensions (`?.`, `+=`, ...) are down-levelled at load time 
 
 Path of Building Community is © its authors under the MIT licence; it is downloaded by
 `pob-mcp setup`, not redistributed here.
+
+## Documentation & Wiki
+
+- [GitHub Wiki](https://github.com/robiral/path-of-building-mcp/wiki) (source markdown in [`wiki/`](wiki/Home.md))
+- [Bundled guides](src/pob_mcp/knowledge/) exposed via `guide(topic)` and `pob://guides`
+
+## Contributing & Security
+
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for test suites, hygiene checks, and PR guidelines.
+- See [SECURITY.md](SECURITY.md) for the LuaJIT sandbox model and private vulnerability reporting.
+- Participation is governed by our [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+`pob-mcp` is licensed under the [MIT License](LICENSE).

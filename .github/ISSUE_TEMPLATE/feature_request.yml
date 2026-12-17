@@ -1,0 +1,19 @@
+name: Feature Request
+description: Suggest a new MCP tool, calculation check, or guide improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Workflow Gap
+      description: What Path of Building workflow is missing or hard to drive right now?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the desired tool, arguments, guide, or output fields.
+    validations:
+      required: true
