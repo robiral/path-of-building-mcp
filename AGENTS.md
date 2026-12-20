@@ -11,7 +11,7 @@ python -m venv .venv
 .venv/Scripts/python -m pob_mcp setup
 ```
 
-- Setup installs the source pinned by `paths.POB_TESTED_REF` under `vendor/PathOfBuilding`. Run `.venv/Scripts/python -m pob_mcp selftest` to check engine startup and calculation.
+- Setup installs the source pinned by `paths.POB_TESTED_REF` into `~/.pob-mcp/PathOfBuilding` (or `--dest vendor/PathOfBuilding` for a repo-local copy). Run `.venv/Scripts/python -m pob_mcp selftest` to check engine startup and calculation.
 - Check syntax with `.venv/Scripts/python -m compileall -q src`. Run `.venv/Scripts/python -m pytest -q -rs` and report skips. Keep pytest's `-p no:faulthandler` setting to avoid LuaJIT exception noise on Windows.
 - **Anti-Slop & Architecture Guard:** `python tools/rehab/anti_slop_lint.py --repo . --changed-only --baseline .rehab-baseline.json` *(use `python3` on macOS/Linux)*
 
