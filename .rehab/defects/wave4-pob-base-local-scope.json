@@ -1,0 +1,19 @@
+{
+  "root_cause": "local_scope classified bases by keyword regexes and defaulted every unmatched name to 'weapon'. Base names outside the keyword lists (Treads, Sollerets, Sabatons, Caligae, Gages, Bracers, Coif, Crest, Wreath, Mantle, Wyvernscale, Golden Flame, Golden Hoop, Golden Obi, the Charms, Mycelium Core, every Graft and all Wickerman Viscera) therefore searched weapon-local trade stats or treated global mods as local.",
+  "prevention": "_ARMOUR and _NON_LOCAL now cover every missing armour and global token, and a _VISCERA name table catches Viscera whose names reuse weapon or armour words (Lunar Bow, Solar Shield, Justicar's Helm). One _non_local helper drives both local_scope and parse_item_text['local']. tests/test_base_classification.py pins each formerly missed base and sweeps every itemBases entry in PoB src/Data/Bases/*.lua by its type field: any new base or unknown base type that misclassifies fails the test.",
+  "scope": "Swept all 23 files in vendor/PathOfBuilding/src/Data/Bases (1294 entries, 27 base types, PoB 55021d3) through local_scope against each entry's type: 202 misclassified before the fix (14 armour, 6 jewellery/jewel, 16 grafts, 166 viscera entries), 0 after. Searched src/pob_mcp for _NON_LOCAL, local_scope and local_base callers: parse_item_text was the second classification site and now shares the helper; toolset_prices and prices call local_scope.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob_mcp/prices_items.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_base_classification.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -rs tests/test_base_classification.py",
+    "failure": "Before the fix local_scope('Runic Sabatons') returned 'weapon', local_scope('Golden Hoop') returned 'weapon' and the PoB sweep reported 202 mismatches.",
+    "success": "All 1294 PoB base entries match their type category with 0 mismatches; the file passes 50 tests and the related pricing suites pass 207 tests.",
+    "mutation": "Removing 'treads' from _ARMOUR failed 4 tests (Basemetal, Darksteel and Brimstone Treads plus the PoB sweep); removing 'hoop' from _NON_LOCAL failed 3 tests (Golden Hoop, parse_item_text and the sweep). Reverting each restored 50 passed.",
+    "sha256": "1ebb26be8e56e812a067787d15e002e39c196c426234ee25ac8ace3a5446e588"
+  }
+}

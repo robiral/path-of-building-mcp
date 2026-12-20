@@ -8,13 +8,50 @@ from typing import Any, Literal
 from .prices_core import to_chaos
 
 _NON_LOCAL = re.compile(
-    r"\b(rings?|amulets?|belts?|vise|sash|jewels?|talismans?|flasks?|quivers?|tinctures?)\b", re.I
+    r"\b(rings?|amulets?|belts?|vise|sash|obi|hoop|jewels?|talismans?|charms?|mycelium core|flasks?|quivers?"
+    r"|tinctures?|\w*grafts?|viscera)\b",
+    re.I,
 )
+_VISCERA = (
+    "Scorched Arm", "Severed Rhoa Head", "Sea Witch's Tentacle", "Crustacean's Claw", "Totemic Visage",
+    "Skeletal Archer's Arm", "Skeletal Warrior's Leg", "Warden's Arm", "Goatman's Horn", "Mariner's Tricorne",
+    "Elemental Essence", "Galvanic Tentacle", "Siren's Tentacle", "Cutthroat's Head", "Golemic Stone",
+    "Gargantuan Claws", "Hollowed Skull", "Bonestalker's Ribcage", "Templar Skull", "Arachnid Fangs",
+    "Severed Stinger", "Bandit Rogue's Head", "Poacher's Leg", "Cobra Tail", "Bandit Witch's Head", "Arachnid Leg",
+    "Vaal Appendage", "Bandit Warrior's Head", "Primate Foot", "Ursine Flesh", "Artificial Appendage",
+    "Severed Scythe-hand", "Captain's Leg", "Spined Claws", "Molten Core", "Defaced Bust", "Spectral Hood",
+    "Soldier's Head", "Flaming Ribbon", "Statue Leg", "Voidbearer's Leg", "Voltaic Apparatus", "General's Head",
+    "Brute's Arm", "Thaumaturge's Head", "Spiked Carapace", "Skeletal Beast Leg", "Scholar's Arm",
+    "Aristocrat's Torso", "Despot's Fist", "Vulture's Gut", "Templar Banner", "Pocked Leg", "Pocked Arm",
+    "Flesh-fused Lantern", "Carved Haunches", "Blazing Skull", "Gladiator's Heart", "Swordmaster's Blade",
+    "Chitinous Leg", "Engorged Eye", "Corrupted Carapace", "Vendigo Claws", "Overseer's Whip", "Justicar's Helm",
+    "Flaming Furnace", "Adherent's Crown", "Heretical Tome", "Hallowed Descry", "Skeletal Tail", "Scholar's Leg",
+    "Ravenous Skull", "Noble's Head", "Conjoined Hound Head", "Scout's Bow", "Ancestor's Club", "Skeleton Wheel",
+    "Osseous Talon", "Flayed Visage", "Bear Head", "Boar Head", "Stag Head", "Arachnid Egg Sac", "Infested Torso",
+    "King Crab's Claw", "Calcified Leg", "Wraith Claws", "Infected Leg", "Inquisitor's Claw", "Necromancer's Mask",
+    "Ornate Torso", "Devourer's Antenna", "Blackened Lungs", "Construct's Head", "Spider Queen's Head",
+    "Dessicated Head", "Hag's Stomach", "Ghostly Claw", "Terrifying Maw", "Armoured Leg", "Blackguard's Leg",
+    "Champion's Banner", "Lunar Bow", "Golden Ankh", "Gemling Torso", "Scarecrow's Pitchfork", "Charred Leg",
+    "Sun-bleached Breastplate", "Resplendent Sceptre", "Solar Shield", "Crescent Blade", "Smuggler's Hand",
+    "Coagulated Essence", "Gelid Fangs", "Desert Sword", "Scorpion Stinger", "Lithic Haunches", "Chimeral Eye",
+    "Chaos Golem's Core", "Desert Queen's Crown", "Voltaic Skull", "Flayed Arm", "Inquisitor's Head", "Witch's Head",
+    "Hag's Head", "Diseased Wing", "Bloodied Arm", "Prosthetic Leg", "Distended Stomach", "Smouldering Leg",
+    "Broken Bust", "Osseous Scythe", "Flaming Goat Hoof", "Maven's Orrery", "Sirus' Head",
+    "Incarnation of Dread's Head", "Incarnation of Neglect's Cube", "Incarnation of Fear's Head",
+    "Searing Exarch's Descry", "Eater of Worlds' Head", "Elder's Head", "Shaper's Head", "Venarius' Scripture",
+    "Minotaur's Head", "Hydra's Head", "Chimera's Head", "Phoenix's Head", "Constrictor's Head", "Purifier's Head",
+    "Enslaver's Head", "Eradicator's Head", "Baran's Head", "Veritania's Head", "Drox's Head", "Al-Hezmin's Head",
+    "Pit Fighter's Helm", "Lion's Claws", "Bat's Wings", "Nightmarish Book of Depravity",
+    "Nightmarish Head of Uhtred", "Nightmarish Core of the Unbreakable", "Nightmarish Wings of Lycia",
+    "Nightmarish Wings of Catarina", "Coven Queen's Crown",
+)
+_VISCERA_NAME = re.compile(r"(?<!\w)(" + "|".join(map(re.escape, _VISCERA)) + r")(?!\w)", re.I)
 _ARMOUR = re.compile(
     r"\b(armours?|helmets?|helm|sallet|bascinet|burgonet|circlet|crown|tricorne|hood|pelt|mask|cage|cap|hat"
     r"|plate|chestplate|brigandine|doublet|jacket|coat|garb|vestment|robe|regalia|silks|raiment|vest|tunic|jerkin"
-    r"|hauberk|lamellar|ringmail|chainmail|mail|wyrmscale|dragonscale|leather|wrap|gloves|mitts|gauntlets|greaves"
-    r"|boots|slippers|shoes|shields?|buckler|bundle)\b",
+    r"|hauberk|lamellar|ringmail|chainmail|mail|wyrmscale|dragonscale|leather|wrap"
+    r"|wyvernscale|mantle|gloves|mitts|gauntlets|gages|bracers|greaves|boots|slippers|shoes|treads|sollerets|sabatons"
+    r"|caligae|coif|crest|wreath|shields?|buckler|bundle|golden flame)\b",
     re.I,
 )
 LocalScope = Literal["weapon", "armour"]
@@ -58,10 +95,15 @@ _FLAGS = frozenset(
 )
 
 
+def _non_local(text: str) -> bool:
+    return bool(_NON_LOCAL.search(text) or _VISCERA_NAME.search(text))
+
+
 def local_scope(text: str | None) -> LocalScope | None:
     """``"armour"`` for a helmet, body armour, gloves, boots or shield base (or item class), ``"weapon"`` for any other
-    non-jewellery base, None for jewellery, belts, jewels, flasks, quivers, tinctures or no base."""
-    if not (text and text.strip()) or _NON_LOCAL.search(str(text)):
+    non-jewellery base, None for jewellery, belts, jewels, charms, flasks, quivers, tinctures, grafts, Wickerman viscera
+    or no base."""
+    if not (text and text.strip()) or _non_local(str(text)):
         return None
     return "armour" if _ARMOUR.search(str(text)) else "weapon"
 
@@ -179,7 +221,7 @@ def parse_item_text(text: str) -> dict:
             mods.append(("implicit" if implicits_left > 0 else "explicit", line))
             implicits_left = max(0, implicits_left - 1)
     two_lines = len(header) == 2
-    local = not _NON_LOCAL.search(" ".join(header + [item_class]))
+    local = not _non_local(" ".join(header + [item_class]))
     return {
         "rarity": rarity,
         "name": header[0] if two_lines else None,
