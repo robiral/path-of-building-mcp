@@ -126,7 +126,11 @@ Bloodline lines PoB does not parse (cached as unparsed in `ModCache.lua`):
   - Deadeye: Avidity, Far Shot, Focal Point, Ricochet, Occupying Force, Wind Ward.
   - Saboteur: Bomb Specialist, Calculated Risk, Chain Reaction, Demolitions Specialist, Perfect Crime, Shrapnel
     Specialist.
-  - Pathfinder: the Master Alchemist, Master Distiller, Master Surgeon and Master Toxicist flask lines.
+  - Pathfinder: Master Toxicist's "When you kill a Poisoned Enemy during any Flask Effect, Enemies within 1.5
+    metres are Poisoned" (`ModCache.lua` caches it unparsed) and Master Alchemist's "Removes Ailments when you
+    use a Flask". Master Toxicist's "Poisons you inflict during any Flask Effect have 20% chance to deal 100% more
+    Damage" **is** parsed (as 20% more poison damage while using a flask), as are Master Distiller and Master
+    Surgeon.
   - Assassin: Deathmarked, Toxic Delivery. Juggernaut: Unflinching, Untiring, Unyielding.
 
 See `guide('archetypes')` for ascendancy choice, `guide('endgame')` for targets and `guide('layering')` for

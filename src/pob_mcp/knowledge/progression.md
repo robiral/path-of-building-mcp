@@ -21,6 +21,26 @@ requirements) and the official patch notes; leveling-skill advice is community p
 - 3.30 Covens of Umbra league: disrupting coven rites lets you add Fates to an area's boss (harder, more
   rewards); optional.
 
+## Quest points, bandits and labyrinths (PoB `Build.lua` and `CalcSetup.lua`)
+| Act reached | Suggested level | Cumulative quest points |
+|---|---|---|
+| Act 1 | 1 | 0 |
+| Act 2 | 12 | 2 |
+| Act 3 | 22 | 4 |
+| Act 4 | 32 | 6 |
+| Act 5 | 40 | 7 |
+| Act 6 | 44 | 9 |
+| Act 7 | 50 | 12 |
+| Act 8 | 54 | 15 |
+| Act 9 | 60 | 18 |
+| Act 10 | 64 | 20 |
+| After Act 10 | 67 | 23 |
+- Usable passive points = (level − 1) + quest points + 1 if all bandits are killed, so 99 + 23 + 1 = 123 at
+  level 100 before tree or league extras.
+- Bandits (Act 2): Alira +15% to all elemental resistances, Kraityn +8% increased movement speed, Oak +40 maximum
+  life, Kill all +1 passive point. Set it with `set_character`.
+- Labyrinth levels PoB suggests: Normal 33, Cruel 55, Merciless 68, Eternal (Uber) 75, two ascendancy points each.
+
 ## Gem availability
 - Acts 1-3: quest rewards and vendors offer class-restricted choices; Siosa then sells all of them to any class.
   Lilly Roth (Act 6) sells almost every normal skill and support gem at level 1.
@@ -28,10 +48,24 @@ requirements) and the official patch notes; leveling-skill advice is community p
   Exceptional gems include the four active Pact spells; Awakened Empower, Enlighten and Enhance are Exceptional,
   while the other Awakened supports are legacy. Exceptional gems cannot be imbued (`guide('covens')`).
   Transfigured gems come from drops, trade, or the Divine Font after any labyrinth.
-- Level requirements gate supports: most need level 1, 4, 8, 18, 31 or 38. Examples: Added Fire, Faster Attacks,
-  Minion Damage at 8; Elemental Focus, Controlled Destruction, Melee Physical Damage at 18; Inspiration at 31;
-  Spell Echo, Multistrike, Brutality, Greater Multiple Projectiles, Unleash at 38. `gem_info` shows the gem's
-  requirement at each level.
+- Level requirements gate gems at level 1 of the gem. The milestones in PoB's gem data are 1, 4, 8, 10, 12, 16,
+  18, 24, 28, 31, 34 and 38 (a few late gems need 72):
+
+  | Level | Examples |
+  |---|---|
+  | 1 | Raise Zombie, Freezing Pulse, Spark |
+  | 4 | Summon Raging Spirit |
+  | 8 | Added Fire, Faster Attacks, Minion Damage, Infernal Legion, Unbound Ailments, Void Manipulation |
+  | 10 | Wither |
+  | 12 | Arc, Toxic Rain, Essence Drain |
+  | 16 | Righteous Fire |
+  | 18 | Elemental Focus, Controlled Destruction, Melee Physical Damage, Deadly Ailments |
+  | 24 | Alchemist's Mark, Despair |
+  | 28 | Boneshatter |
+  | 31 | Inspiration, Swift Affliction, Burning Damage, Critical Strike Affliction |
+  | 38 | Spell Echo, Multistrike, Brutality, Greater Multiple Projectiles, Unleash, Ignite Proliferation, Bonechill |
+
+  `gem_info` shows the gem's requirement at each level.
 - Since 3.29 any gem fits any socket colour, so socket colours no longer limit leveling links. A gem whose colour
   (R, G or B) matches its socket gets +10% quality; PoB needs `add_skill_group(slot=...)` and the gem order to match
   the socket colours. White sockets give no bonus unless the item says it always grants the socket colour bonus.
@@ -58,11 +92,15 @@ requirements) and the official patch notes; leveling-skill advice is community p
 | Karui Ward | 5 | Projectile damage and movement speed |
 | Praxis / Le Heup of All | 22 / 24 | Mana cost / damage and resistances |
 
+Common map-stage uniques and their requirements: Headhunter 40, Mageblood 44, Nimis 48, Ynda's Stand 52,
+Ashes of the Stars 60, Badge of the Brotherhood 60. Tabula Rasa and Goldrim have no level
+requirement. `guide('stacking')` covers the attribute and charge uniques.
+
 - Priorities: movement-speed boots, life on every slot, resistances (bench-craft the gaps), a current weapon or a
   +gem-level caster weapon.
-- Vendor recipes: boots + Quicksilver Flask + Orb of Augmentation = 10% movement speed; weapon + Ruby/Sapphire/
-  Topaz flask + Orb of Augmentation = added elemental damage; weapon + Rustic Sash + Blacksmith's Whetstone =
-  increased physical damage. Check exact recipes in game; they change between patches.
+- Vendor recipes (community practice, not PoB data; check them in game): movement-speed boots from boots and a
+  Quicksilver Flask, added elemental damage weapons from a weapon and an elemental flask, and increased physical
+  damage weapons from a weapon and a Rustic Sash.
 
 ## Building the stages with the tools
 Each stage is a PoB loadout (a passive tree, item set, skill set and config set sharing one name, as in the

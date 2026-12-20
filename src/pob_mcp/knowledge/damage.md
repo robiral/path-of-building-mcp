@@ -41,6 +41,21 @@ against the enemy (see Enemy). Min and max are computed separately; average = (m
 - Base crit multiplier is +150% total (50% extra from Base). Elemental Overload sets "crits deal no extra
   damage"; Resolute Technique means never crit. `CritEffect = 1 + crit% × (CritMultiplier − 1)`.
 - Lucky crit chance rolls twice. Non-crit damage is weighted `(1 − crit)`, crit `crit × CritMultiplier`.
+- Crit multiplier does not scale ailments: a crit adds a flat +50% damage over time multiplier to the ailment
+  it inflicts (+30% for minions and monsters, whose base crit multiplier is 130%). `guide('ailments')` covers
+  Perfect Agony and Critical Strike Affliction, the exceptions.
+
+## Charges and delivery limits (character constants)
+| Source | Base | Per unit |
+|---|---|---|
+| Frenzy Charges | max 3 | 4% increased attack and cast speed, 4% more damage |
+| Power Charges | max 3 | 50% increased critical strike chance |
+| Endurance Charges | max 3 | 4% physical and 4% elemental damage reduction |
+| Rage | max 30 | per-Rage bonuses come from the granting source |
+| Totems / traps / mines / brands | 1 / 15 / 15 / 3 | each counts as its own source; set counts in config |
+| Curses on an enemy | 1 | extra curses come from "additional curse" lines (`guide('crafting')`) |
+Charges only apply while the config says they are up (`useFrenzyCharges` ...; see `guide('buffs')`).
+"Count as having maximum" and charge-stacking uniques are in `guide('stacking')`.
 
 ## Speed, hit chance and DPS
 - `Speed` = 1 / (base time / ((1 + ΣINC speed) × ΠMORE speed)), capped by cooldowns and `30.3 × Repeats`

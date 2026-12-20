@@ -22,11 +22,18 @@ formulas with `guide('defences')`, `guide('buffs')` and `guide('skills')`.
 | Lightning Coil | 50% phys from hits as lightning; −60% lightning res |
 | Cloak of Flame | 40% phys as fire (not "from hits", so it mitigates phys DoT too) |
 | Dawnbreaker | 10–20% phys, cold and lightning as fire; +20–25% block |
-| Veiled craft | 8–10% phys as fire or lightning |
+| Influenced body prefix (Warlord, Crusader, Redeemer, Hunter) | 8–12% / 13–15% phys as fire, lightning, cold or chaos; Elevated 16–18% (with 7–10% recoup of that element, or +1% maximum chaos resistance for Hunter) |
+| Influenced helmet prefix (Warlord, Crusader, Redeemer) | 4–6% / 7–10% phys as fire, lightning or cold; Elevated 11–13% |
+| Shaper/Elder body prefix | 8–12% / 13–15% (Elder fire; Shaper cold or lightning) |
+| Synthesis implicit | 7–10% phys as fire, cold or lightning; 5–8% as chaos |
+| Delve `of the Underground` suffix | 10% phys as fire, cold, lightning or chaos (`ModDelve.lua`; weight 0 in normal rolls and absent from PoB's Delve drop list, so treat as rare/legacy) |
+| Incursion helmet suffix | 3–5% phys as fire, cold or lightning with +(46–48)% matching resistance |
 | Doppelgänger Guise | Not conversion: 30–40% less phys and chaos taken while Sane (`conditionInsane` off) |
 
 Outdated physical-taken-as sources (do not use for phys mitigation): `Taste of Hate` v5 (gives fire/lightning
 taken as cold, no phys-taken-as), `The Formless Inferno` (lost phys-as-fire), and `Crystal Vault` (unobtainable).
+The veiled Gravicius' (8–9% as fire and lightning) and Korell's (9–10% as fire) prefixes and the corrupted
+6–8% implicits have weight 0 in PoB 3.30 data: they exist only on legacy items. Rolling sources: `guide('crafting')`.
 
 ## 100% spell suppression checklist
 Base prevention is 40%, chance cap is 100%. Avoid `Acrobatics` on suppression builds (it converts suppression
@@ -73,8 +80,12 @@ into spell dodge at 50% value, capped at 75%).
 - **Full elemental ailment immunity:**
   1. `Purity of Elements` (50% reserve, +39% all ele res, full immunity). Note: `Purity of Ice` and
      `Purity of Lightning` **no longer grant immunity**.
-  2. `Stormshroud` + 100% chance to avoid shock (Exarch boots 33–50%, 70% pinnacle presence; Abyss jewels
-     41–50%; flask suffix; `Insulated` (cluster notable) 30%; regular jewels 20–25%).
+  2. `Stormshroud` + 100% chance to avoid shock (Exarch boots 33–50%, 70% pinnacle presence; Crusader boots
+     51–60%; Deafening Essence of Torment 56–60% on boots or belt; Abyss jewel suffixes 31–40% / 41–50%;
+     corrupted Abyss jewel implicit 20–25%; flask suffix; `Insulated` (cluster notable) 30%). Regular jewels
+     cannot roll shock avoidance (their 20–25% corrupted implicit has weight 0). The same essence tier gives
+     56–60% freeze avoidance (Suffering) or ignite avoidance (Anguish) on boots or belt; Deafening Essence of
+     Loathing boots give 31–35% to avoid all elemental ailments.
   3. `Ancestral Vision` (50% of suppression applies as elemental ailment avoidance — 50% at cap, add 50% from
      boots/shield/tree).
   4. `Firesong` (ignite duration on you applies to all elemental ailments).
@@ -91,7 +102,8 @@ into spell dodge at 50% value, capped at 75%).
   Mastery (50% ES added to stun threshold), `Brine King` (only if stunned in the past 2 s), Exarch boots.
   `Immutable Force` ((500–1000)% increased Stun and Block Recovery) pairs with `Bloodnotch` (current: 20–30% of
   damage taken from stunning hits recovered as life; nerfed from 40–60% in 3.28).
-- **Curses:** `Yugul` minor (30% reduced effect), Armour and ES Mastery (20%), `Asylum` (18%), jewel mod (20–25%),
+- **Curses:** `Yugul` minor upgraded with Varhesh's soul (30% reduced effect; the base soul only prevents +50% of
+  reflected damage and reflects hexes), Armour and ES Mastery (20%), `Asylum` (18%), jewel mod (20–25%),
   flask suffix, and Protection Mastery (elemental resistances cannot be lowered by curses).
 
 ## Reservation, aura stacks and skill cost sustain
@@ -106,8 +118,10 @@ PoB (`CalcPerform.lua`) truncates each step:
   Petrified Blood (35%), Tempest Shield / Arctic Armour (25%), flat Vitality (233) / Clarity (279) / Precision
   (186).
 - Cost sustain (3.29+): `cost = round(chainedMult / (1 + costEfficiency)) + totalCost`. Stack Cost Efficiency
-  (Mana Mastery 15%, `Contemplative Meditation` 20%, Exarch helm 25–36% / 55% pinnacle presence), Elreon
-  ring/amulet craft (−7 to −6 total mana cost), `Inspiration` (39% less cost), `Lifetap`, `Eldritch Battery`, or
+  (Mana Mastery 15%, `Contemplative Meditation` 20%, Exarch helm 25–36% / 55% pinnacle presence, corrupted ring
+  implicit 20–25%, veiled "Chosen" ring/amulet prefix 13–15% with +51–55 mana), flat cost on rings/amulets (bench
+  craft non-channelling −(7–6) or channelling −3 at ilvl 81; unveiled Elreon's prefix non-channelling −(10–9) or
+  channelling −4; `Praxis` −(8–4)), `Inspiration` (39% less cost), `Lifetap`, `Eldritch Battery`, or
   Life/Attack Mastery (15%/20% of mana cost paid as life).
 
 ## Standard utility socket packages

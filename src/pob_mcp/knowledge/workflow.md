@@ -7,8 +7,10 @@ PoB does not know prices, leveling stages, content difficulty or how skills feel
 guides `archetypes` (skill and ascendancy choice), `progression` (stage-by-stage plan), `economy` (budget
 tiers and live prices), `endgame` (DPS and defence targets per content), `layering` (defence, ailment,
 reservation and utility recipes), `covens` (3.30 Bloodlines, Viscera and Exceptional/Imbued supports), `gear`
-(flasks, tinctures, clusters, jewels, anoints and rare tiers), and as relevant `triggers`, `minions` and
-`scaling`. To improve an existing build, follow guide `improve`.
+(flasks, tinctures, clusters, jewels, anoints and rare tiers), and as relevant `triggers`, `minions`, `scaling`,
+`crafting` (corrupted, synthesised, essence, veiled, Delve and Incursion mods), `bossing` (boss presets, boss
+skills, Delirium and map mods) and `stacking` (attribute, mana, defence, Ward and charge stacking uniques). To
+improve an existing build, follow guide `improve`.
 
 ## Creating a build from scratch
 1. `list_classes` → pick class + ascendancy. `new_build(class_name, ascendancy, level=90)`.
@@ -77,8 +79,9 @@ reservation and utility recipes), `covens` (3.30 Bloodlines, Viscera and Excepti
   minion and instance counts get the total for the main skill (a gem's `count` makes `full_dps` add them up);
   target limits, splash and spreading ailments get the damage each extra enemy in a pack takes; returning
   projectiles get the return hit's DPS, forks and detonation-sequence mines the projectile counts; reflect
-  prevention lines get the reflect map mod's damage per hit (Map Tier in Configuration) before and after them,
-  and leech from reflect the life per melee hit taken; Call of Steel and impale removal lines get the payout from
+  prevention lines get the reflect map mod's damage per hit before and after them (PoB's legacy 13/15/18%
+  percentage reflect by Map Tier in Configuration; the 3.29 Thorns values are patch-note figures PoB does not
+  model, see `guide('bossing')`), and leech from reflect the life per melee hit taken; Call of Steel and impale removal lines get the payout from
   PoB's impale numbers; Spell Cascade gets the hits per cast on one large target, Steel Spirit an average.
   Lines that decide a condition on you become `config`: socketed hexes reflected to you (curse levels), Hex
   Reflection (clears them), reflected Blind, ailments removed on flask use or warcry, lingering consecrated or

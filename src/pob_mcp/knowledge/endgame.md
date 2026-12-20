@@ -74,9 +74,12 @@ DoT and minion builds read `TotalDot` / `FullDPS`; ramp-up builds (poison stacks
 ## Map mods that can stop a build
 No regeneration, no leech, less recovery rate, reduced maximum resistances, elemental weakness or vulnerability,
 temporal chains, enfeeble, monsters avoid ailments, reduced flask charges, less cooldown recovery, extra damage as an
-element, penetration and crit. Since 3.29, reflect mods are replaced by Thorns: rare monsters reflect a fixed
-amount (red maps: 800 physical, 1500 elemental) that your defences can mitigate. Note which of these mods the
-build cannot run.
+element, penetration and crit. Since 3.29 the patch notes replace percentage reflect with Thorns (rare monsters
+deal fixed retaliation damage your defences mitigate; the notes give 800 physical and 1500 elemental for red
+maps). Those Thorns figures are patch-note values, not PoB data: PoB's `ModMap.lua` still models the old
+"Monsters reflect 13/15/18% of Physical/Elemental Damage" prefixes by Map Tier, and `unsupported_mechanics`
+estimates reflect from them. Note which of these mods the build cannot run; map-mod configuration and boss
+presets are in `guide('bossing')`.
 
 ## Current-patch systems (3.27-3.30) that change build plans
 Full detail, tables and MCP workflows: `guide('covens')`.
@@ -109,6 +112,7 @@ a map makes it Deified, and certain bosses killed there drop a filled vessel.
 - Minor: `Gruthkul` (physical), `Garukhan` (60% reduced shock effect), `Abberath` (60% less ignite duration,
   not immunity), `Shakari` (50% less poison duration; immune at 3+ poisons), `Ralakesh` (25% reduced phys DoT
   while moving, no extra moving bleed damage, Corrupted Blood immunity only at 5+ stacks — not bleed immunity),
-  `Yugul` (30% reduced curse effect, reflect), `Ryslatha` (life flasks), `Tukohama` (stationary).
+  `Yugul` (base soul: you and your minions prevent +50% of reflected damage, 50% chance to reflect hexes; the
+  Varhesh upgrade adds 30% reduced effect of curses on you), `Ryslatha` (life flasks), `Tukohama` (stationary).
 - Set them with `set_character(pantheon_major=..., pantheon_minor=...)` using exactly these values (other
   spellings are accepted silently and do nothing); check `statChanges`.

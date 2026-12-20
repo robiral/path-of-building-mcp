@@ -12,6 +12,19 @@ Inspect with `explain_stat` on `Life`, `EnergyShield`, `Mana`, `Armour`, `Evasio
 - Ward: flat absorption restored after the ward delay (2 s).
 - Low life threshold is 50% (`LowPoolThreshold`).
 
+## Caps at a glance (character constants and `data.misc`)
+| Layer | Base | Hard cap |
+|---|---|---|
+| Elemental and chaos resistance | 75% maximum | 90% maximum resistance |
+| Physical damage reduction | — | 90% (monsters 75%; 50% per type with `Imbalanced Guard`) |
+| Attack and spell block | 75% maximum | 90% |
+| Evade chance | — | 95% |
+| Spell suppression | 40% prevented | 100% chance |
+| Avoid damage / avoid ailment chance | — | 75% |
+| Fortification | 20 stacks, 6 s base duration | 1% less hit damage per stack |
+| Leech | 2%/s of the pool per instance | 10% of the pool per instance; 20%/s life and mana, 10%/s ES total |
+| ES recharge | 33.3% of maximum per second after 2 s | — |
+
 ## Resistances
 - Elemental max resistance 75% (raise with "+X% to maximum Fire Resistance"), hard cap 90%. Chaos max 75%.
 - Act 10 penalty −60% applies to all (config `resistancePenalty`). Over-cap is shown as `FireResistOverCap`.
@@ -20,7 +33,8 @@ Inspect with `explain_stat` on `Life`, `EnergyShield`, `Mana`, `Armour`, `Evasio
 
 ## Armour (physical hit mitigation)
 `Reduction = Armour / (Armour + 5 × RawHit)`, summed with flat physical reduction and capped at 90% (50% with
-`Imbalanced Guard`). Step order: "taken as" conversion splits the hit first, resistance multiplies each
+`Imbalanced Guard`, whose full text is "100% chance to Defend with 200% of Armour; Maximum Damage Reduction for
+any Damage Type is 50%"). Step order: "taken as" conversion splits the hit first, resistance multiplies each
 converted share, and armour applies only to the remaining physical damage; enemy overwhelm subtracts after the
 cap. Big hits are mitigated far less than small hits, so check `PhysicalMaximumHitTaken`. Armour can apply to
 elemental hits via "X% of Armour applies to Fire Damage taken from Hits".
@@ -48,6 +62,12 @@ Acrobatics/"chance to avoid" mods are separate `Avoid*Chance` stats.
   if lost recently),
   Endurance charges (+4% physical damage reduction and +4% elemental damage reduction each), Determination, Grace,
   Purity auras. See `guide('layering')` for practical recipes, ailment/stun/curse immunity and utility packages.
+- Timeless jewel keystones rewrite a layer, so model them through the jewel before trusting EHP: `Divine Flesh`
+  (all damage bypasses ES, 50% of elemental damage taken as chaos, +5% maximum chaos resistance),
+  `Corrupted Soul` (50% of non-chaos damage bypasses ES, 15% of life as extra ES), `Transcendence` (armour
+  applies to elemental hits instead of physical, −15% maximum elemental resistances), `Inner Conviction`
+  (Power Charges instead of Frenzy Charges, 3% more spell damage per Power Charge) and `Power of Purpose`
+  (80% of maximum mana converted to twice as much armour). See `guide('stacking')` for builds around them.
 
 ## EHP and max hit
 PoB simulates enemy hits using the configured enemy damage (config "Enemy Stats": `enemyIsBoss` sets boss

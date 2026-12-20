@@ -1,0 +1,26 @@
+{
+  "root_cause": "Earlier guide passes wrote ailment, reflect, pantheon, buff and cost-sustain facts from memory and patch notes instead of PoB data, so the guides claimed crit multiplier scales ailments, cited a regular-jewel shock-avoidance roll and a veiled 8-10% conversion craft that cannot roll, marked Master Toxicist's parsed 20%-more line as unparsed, presented 3.29 Thorns figures as PoB data, credited Yugul's base soul with the Varhesh upgrade's 30% curse reduction, and listed an unimplemented 25% Wither chance for Unholy Might while omitting Elusive, Fanaticism and Temporal Chains values and the Elreon veiled and corrupted-ring cost sources.",
+  "prevention": "Added tests/test_guide_expansion_v2.py, which checks each corrected claim offline in ailments, archetypes, damage, layering, covens, endgame, workflow, buffs, skills, defences and progression, and with requires_pob validates them against vendor data: character constants (Data/Misc.lua, Modules/Data.lua), the moving-bleed multiplier (CalcSetup.lua), Elusive, Fanaticism, Unholy Might, boss and Delirium config (ConfigOptions.lua, CalcPerform.lua), Yugul and Varhesh lines (Pantheons.lua), ModCache parse status, legacy reflect values (ModMap.lua), stacking unique lines (Data/Uniques), essences, corrupted, Delve and Incursion mods.",
+  "scope": "Audited every knowledge guide for crit-ailment scaling, shock-avoidance sources, veiled and Delve conversion rows, Pathfinder parse status, reflect and Thorns wording, Yugul, Unholy Might, Elusive, Temporal Chains and mana-cost sources against vendor/PathOfBuilding (Data/Misc.lua, Modules/Data.lua, CalcSetup.lua, CalcPerform.lua, ConfigOptions.lua, Pantheons.lua, ModCache.lua, ModMap.lua, ModCorrupted.lua, ModVeiled.lua, ModDelve.lua, ModExplicit.lua, Essence.lua, Data/Uniques, LegionPassives.lua); added crafting, bossing and stacking guides from the same data. Legacy uniques (Iron Heart, Wildwrap, Kaom's Way, Static Electricity) are marked no longer obtainable.",
+  "found": 9,
+  "fixed": 9,
+  "paths": [
+    "src/pob_mcp/knowledge/ailments.md",
+    "src/pob_mcp/knowledge/archetypes.md",
+    "src/pob_mcp/knowledge/layering.md",
+    "src/pob_mcp/knowledge/covens.md",
+    "src/pob_mcp/knowledge/endgame.md",
+    "src/pob_mcp/knowledge/workflow.md",
+    "src/pob_mcp/knowledge/skills.md",
+    "src/pob_mcp/knowledge/buffs.md"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_guide_expansion_v2.py",
+    "command": ".venv/Scripts/python -m pytest -p no:faulthandler -q -rs tests/test_units.py tests/test_mcp_cli_hardening.py tests/test_guide_defences_specialists.py tests/test_guide_covens.py tests/test_guide_gear_crafting.py tests/test_guide_expansion_v2.py",
+    "failure": "AssertionError in test_crit_multiplier_does_not_scale_ailments when ailments.md says crit multiplier scales ailments; AssertionError in test_buffs_fixed_values when the Unholy Might 25% Wither claim is restored; AssertionError in test_endgame_thorns_and_yugul when endgame.md calls the Thorns figures PoB data.",
+    "success": "102 passed across unit, MCP hardening, defences-specialists, covens, gear-crafting and guide-expansion tests with no skips.",
+    "mutation": "Nine one-line faults, each reverted byte-for-byte and each failing its test: ailments crit claim (test_crit_multiplier_does_not_scale_ailments), moving-bleed 200% (test_ailments_cover_bleed_keystones_and_aggravation), regular jewels 20-25% shock (test_layering_shock_and_conversion_sources), Toxicist parse status (test_covens_toxicist_parse_status), Thorns as PoB data (test_endgame_thorns_and_yugul), Unholy Might Wither chance (test_buffs_fixed_values), Elreon veiled -(10-9) (test_skills_damage_defences_progression_depth), Kraityn bandit value (test_skills_damage_defences_progression_depth), Deafening essence list (test_crafting_sources_exist).",
+    "sha256": "bf946257edcf09bc599b12a6fb898eafa9fb32d9817d0196ecb3156f0b0832fe"
+  }
+}

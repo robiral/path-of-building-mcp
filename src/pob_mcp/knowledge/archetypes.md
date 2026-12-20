@@ -30,11 +30,13 @@ current popularity). Read node text with `search_passives(ascendancy="<name>")` 
 | Totems, traps, mines, brands | supports, totem/trap/mine/brand damage, placement speed | more totems or throw speed | stationary safety, range | good |
 | Triggers (Cast on Crit, Cast while Channelling) | — | high crit and attack rate, cooldown breakpoints | varies | poor |
 | Aura stacking | aura effect, reservation efficiency, Generosity | many aura gems and effect jewels | Guardian armour/block | gear and group dependent |
-| Special: CI/ES, Low Life, mana stacking, Strength stacking, Life stacking | — | most are gear-dependent | CI: immune to chaos, 1 life | avoid CI and Low Life at league start |
+| Special: CI/ES, Low Life, mana stacking, Strength stacking, Life stacking | — | most are gear-dependent (unique tables: `guide('stacking')`) | CI: immune to chaos, 1 life | avoid CI and Low Life at league start |
 
-Rules that apply to all: player damage nodes do not scale minions; crit and penetration do nothing for DoT
-(except Perfect Agony for ailments); only the strongest ignite and the strongest bleed deal damage unless a
-keystone says otherwise; poison stacks without limit.
+Rules that apply to all: player damage nodes do not scale minions; penetration does nothing for DoT; crit
+multiplier does not scale ailments (ailments from crits get a flat +50% DoT multiplier, and only Perfect Agony
+replaces that with your crit multiplier, at the cost of non-crits inflicting no ailments); only the strongest
+ignite and the strongest bleed deal damage unless a keystone says otherwise; poison stacks without limit. Exact
+ailment numbers: `guide('ailments')`.
 
 ## Skill feel
 | Archetype | Clear | Single target | Range | Ramp / setup | Buttons |
@@ -71,7 +73,7 @@ Map clear, movement and button count are not in PoB's numbers; state them in the
 | Templar / Guardian | auras, block/armour melee, minion hybrids | glass cannon | Unwavering Faith, Radiant Faith, Bastion of Hope, Time of Need, Marshal of Divinity | medium |
 | Ranger / Deadeye | bows, projectile spells, wands | melee, minions | Endless Munitions, Ricochet, Focal Point, Avidity, Far Shot (Far Shot, Ricochet, Focal Point unparsed by PoB) | good (gear scaling) |
 | Ranger / Warden (replaced Raider in 3.25) | elemental attacks, shock/freeze, tinctures | minions, DoT | Oath of Spring/Winter/Summer, Avatar of the Wilds, Mother's Teachings | medium-good |
-| Ranger / Pathfinder | poison bows (Toxic Rain, Caustic Arrow), flasks | minions, block | Master Toxicist, Nature's Reprisal, Master Alchemist, Master Distiller (their flask lines unparsed by PoB) | strong |
+| Ranger / Pathfinder | poison bows (Toxic Rain, Caustic Arrow), flasks | minions, block | Master Toxicist, Nature's Reprisal, Master Alchemist, Master Distiller (Master Toxicist's poison spread on kill unparsed by PoB) | strong |
 | Scion / Ascendant | hybrids, two half ascendancies | specialised builds | Path of the <Class>, <Class> nodes | low-medium |
 | Scion / Luminary | permanent Mercenary carrying auras or damage, Link skills | solo self-scaling | Noble Blood, Bestowed Knighthood, Oath of Fealty, Loyal Bodyguard (all Mercenary lines unparsed by PoB; use `custom_mods`) | good |
 | Scion / Reliquarian | unique-item effects from 4 Displays: Armour, Jewellery, Martial Weapon, Caster Weapon (23 options) | — | Death's Door, The Brass Dome, Praxis, Natural Hierarchy, Starcaller, Shade of Solaris (many options unparsed by PoB) | niche |
@@ -95,7 +97,8 @@ Bow hits: Deadeye; elemental attacks with ailments: Warden.
 ## Anti-synergies to avoid
 - Elemental Overload wastes crit multiplier; Resolute Technique wastes every crit stat (including Overwhelm).
 - Elemental Equilibrium punishes single-element builds; Avatar of Fire loses all non-fire damage.
-- Inevitable Judgement, penetration and crit do nothing for DoT.
+- Inevitable Judgement, penetration and crit multiplier do nothing for DoT; crit chance only matters for ailments
+  through the flat crit-ailment DoT multiplier or Perfect Agony.
 - CI and Low Life clash with RF, life-cost scaling and life-based skills; Ancestral Bond means you deal no damage.
 - Triggered spells ignore cast speed; Perfect Crime has 30% less damage with triggered spells.
 - Attack-only nodes (Undeniable, Fatal Flourish) and spell-only nodes (Arcane Blessing, Mystical Infusion) only help

@@ -30,13 +30,21 @@ Auras/heralds/banners/blessings reserve mana or life. PoB (`CalcPerform.lua`) tr
 `reserved = round(mod / (1 + Σefficiency/100) / efficiencyMore)`. Top sources include Mana Mastery (12% MRE,
 not Reservation Mastery), `Charisma` (16%), `Sovereignty` (12%) and Eater helm/amulet implicits. For skill
 costs, 3.29+ uses Cost Efficiency (`round(chainedMult / (1 + costEfficiency)) + totalCost`) alongside flat
-reductions like the Elreon bench craft (non-channelling skills −(7–6) total mana cost, ilvl 81). Over-reservation appears in `build_info.warnings`.
+reductions. Flat cost sources: the Elreon bench craft (non-channelling skills −(7–6) total mana cost, ilvl 81;
+channelling −3), the unveiled Elreon veiled prefix (non-channelling −(10–9), channelling −4) and Praxis
+(−(8–4)). Cost Efficiency sources: the corrupted ring implicit (20–25)% Mana Cost Efficiency and the veiled
+"Chosen" ring/amulet mod (13–15%). Paste corrupted implicits as `equip_item` text, since `search_mods` sources
+are natural, crafted, essence and veiled only (`guide('crafting')`). Over-reservation appears in
+`build_info.warnings`.
 `explain_stat("ManaUnreserved")` and the reservations table in `explain_stat("Mana")` show each skill. See
 `guide('layering')` for aura stacks and cost-sustain patterns.
 
 ## Delivery mechanics
 - Totems, traps, mines and brands are separate KeywordFlags: "totem damage" etc. only apply to them, and
   you do not get "damage with hits from you" style conditions. Config: active totem/trap/mine counts.
+- Base limits in PoB's character constants: 1 totem, 15 traps, 15 mines, 3 active brands, 1 curse, 30 maximum
+  Rage, and 3 maximum Frenzy, Endurance and Power Charges each. Every "+1 to maximum" line adds to these;
+  `guide('damage')` lists what each charge grants.
 - Triggered skills (`Cast On Critical Strike`, `Cast when Damage Taken` L20 threshold 3,272, `Arcanist Brand`,
   `Mjölner`, `Cospri's Malice`...) use PoB's trigger-rate calculation (`get_stats(query="Trigger")`); speed is
   the trigger rate, not cast speed. `Automation` is an **active** gem (0.6 s CD, 150% mult) for instant
