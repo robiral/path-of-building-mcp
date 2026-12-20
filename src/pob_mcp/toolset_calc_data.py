@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import re
+from functools import cache
 from typing import Annotated, Any
 
 from mcp.server.mcpserver.exceptions import ToolError
@@ -51,6 +53,32 @@ def _camel(name: str) -> str:
     if name in ARG_OVERRIDES:
         return ARG_OVERRIDES[name]
     return re.sub(r"_([a-z])", lambda m: m.group(1).upper(), name)
+
+
+@cache
+def what_if_params(tool: str) -> tuple[str, ...]:
+    """Parameter names of a registered tool; ``what_if`` accepts each in snake_case or camelCase."""
+    registered = server._tool_manager.get_tool(tool)
+    if registered is None:
+        raise ToolError(f"'{tool}' is not a registered tool")
+    return tuple(inspect.signature(registered.fn).parameters)
+
+
+def _what_if_operation(index: int, op: Any) -> dict[str, Any]:
+    if not isinstance(op, dict):
+        raise ToolError(f"Operation {index}: expected {{'tool': name, 'args': {{...}}}}")
+    tool = op.get("tool") or op.get("method")
+    method = WHAT_IF_TOOLS.get(str(tool))
+    if not method:
+        raise ToolError(f"Operation {index}: '{tool}' is not allowed. Allowed: {', '.join(sorted(WHAT_IF_TOOLS))}")
+    given = op.get("args") or {}
+    if not isinstance(given, dict):
+        raise ToolError(f"Operation {index}: 'args' must be an object of {tool} arguments")
+    params = what_if_params(str(tool))
+    unknown = sorted(str(key) for key in given if key not in params and key not in map(_camel, params))
+    if unknown:
+        raise ToolError(f"Operation {index}: {tool} has no argument {', '.join(map(repr, unknown))}. Allowed: {', '.join(params)}")
+    return {"method": method, "args": {_camel(k): v for k, v in given.items() if v is not None}}
 
 
 @server.tool()
@@ -132,14 +160,7 @@ async def what_if(
     limit: Annotated[int, Field(ge=1, le=300)] = 60,
 ) -> str:
     """Apply several changes, report the combined stat changes and resulting sidebar, then revert (unless keep=true)."""
-    converted = []
-    for i, op in enumerate(operations, 1):
-        tool = op.get("tool") or op.get("method")
-        method = WHAT_IF_TOOLS.get(str(tool))
-        if not method:
-            raise ToolError(f"Operation {i}: '{tool}' is not allowed. Allowed: {', '.join(sorted(WHAT_IF_TOOLS))}")
-        args = {_camel(k): v for k, v in (op.get("args") or {}).items() if v is not None}
-        converted.append({"method": method, "args": args})
+    converted = [_what_if_operation(i, op) for i, op in enumerate(operations, 1)]
     return await run_text("calc_what_if", operations=converted, keep=keep or None, limit=limit)
 
 

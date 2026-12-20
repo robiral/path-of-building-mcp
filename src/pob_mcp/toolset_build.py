@@ -15,13 +15,25 @@ from . import codes, net, paths
 from .app import run, run_text, server, to_text, user_error
 
 _SAFE_NAME = re.compile(r"^[\w .,'()\[\]+-]{1,120}$")
+_DEVICE_NAMES = frozenset({"CON", "PRN", "AUX", "NUL"} | {f"{port}{n}" for port in ("COM", "LPT") for n in "123456789\u00b9\u00b2\u00b3"})
+
+
+def _safe_segment(part: str) -> bool:
+    """True for a folder or file name that is portable: allowed characters, no leading or trailing dot or space,
+    and not a Windows device name (CON, NUL, COM1, LPT1 ... with or without an extension)."""
+    if not _SAFE_NAME.match(part) or part[0] in ". " or part[-1] in ". ":
+        return False
+    return part.split(".")[0].rstrip().upper() not in _DEVICE_NAMES
 
 
 def _saved_path(name: str) -> Path:
     root = paths.builds_dir().resolve()
     clean = name.strip().removesuffix(".xml")
-    if not all(_SAFE_NAME.match(part) and part not in (".", "..") for part in clean.split("/")):
-        raise ToolError("Build names may only contain letters, digits, spaces and . , ' ( ) [ ] + - _ (use / for sub-folders)")
+    if not all(_safe_segment(part) for part in clean.split("/")):
+        raise ToolError(
+            "Build names may only contain letters, digits, spaces and . , ' ( ) [ ] + - _ (use / for sub-folders); "
+            "a name cannot start or end with '.' or a space, or be a Windows device name such as CON, NUL, COM1 or LPT1"
+        )
     target = (root / f"{clean}.xml").resolve()
     if root not in target.parents:
         raise ToolError("Build path escapes the builds folder")
@@ -272,12 +284,66 @@ async def notes(text: Annotated[str | None, Field(description="New notes text; o
     return await run_text("build_notes", text=text)
 
 
+CharacterJson = str | dict[str, Any] | None
+
+
+def _json_object(value: str | dict[str, Any], label: str) -> dict[str, Any]:
+    if isinstance(value, dict):
+        data: Any = value
+    else:
+        try:
+            data = json.loads(value)
+        except json.JSONDecodeError as exc:
+            raise ToolError(f"{label} is not valid JSON: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ToolError(f"{label} must be a JSON object")
+    inner = data.get("character")
+    if isinstance(inner, dict) and ("equipment" in inner or "passives" in inner):
+        return inner
+    return data
+
+
+def _character_data(items: dict[str, Any] | None, passives: dict[str, Any] | None, build: dict[str, Any]) -> tuple[dict | None, dict | None]:
+    """Reshape character-window responses into the OAuth character object PoB's importer reads
+    (``equipment``, ``passives``, ``jewels``, ``class``, ``league``, ``level``); OAuth objects pass through."""
+    ascendancy = build.get("ascendancy")
+    character = {"class": ascendancy if ascendancy and ascendancy != "None" else build.get("className"),
+                 "league": "", "level": build.get("level")}
+    character.update({k: v for k, v in ((items or {}).get("character") or {}).items() if v is not None})
+    items_data = passives_data = None
+    if items is not None:
+        if "equipment" in items:
+            items_data = {**character, **items}
+        elif isinstance(items.get("items"), list):
+            items_data = {**character, "equipment": items["items"], "guardian": items.get("guardian")}
+        else:
+            raise ToolError("items_json needs 'items' (character-window/get-items) or 'equipment' (OAuth character)")
+    if passives is not None:
+        if "passives" in passives:
+            passives_data = {**character, **passives}
+        elif isinstance(passives.get("hashes"), list):
+            tree = {"hashes_ex": [], "mastery_effects": {}, **passives}
+            passives_data = {**character, "passives": tree, "jewels": passives.get("items") or []}
+        else:
+            raise ToolError("passives_json needs 'hashes' (character-window/get-passive-skills) or 'passives' (OAuth character)")
+    return items_data, passives_data
+
+
 @server.tool()
 async def import_character_json(
-    items_json: Annotated[str | None, Field(description="JSON from pathofexile.com/character-window/get-items")] = None,
-    passives_json: Annotated[str | None, Field(description="JSON from pathofexile.com/character-window/get-passive-skills")] = None,
+    items_json: Annotated[CharacterJson, Field(description="JSON from pathofexile.com/character-window/get-items (text or object)")] = None,
+    passives_json: Annotated[CharacterJson, Field(description="JSON from pathofexile.com/character-window/get-passive-skills (text or object)")] = None,
 ) -> str:
-    """Import a live character's items, gems and passive tree from the official character-window JSON."""
+    """Import a live character's items, gems and passive tree from the official character-window JSON (or the OAuth
+    character object). Without items_json the tree is read for the current build's class and level."""
     if not items_json and not passives_json:
         raise ToolError("Provide items_json and/or passives_json")
-    return await run_text("build_import_character", itemsJson=items_json, passivesJson=passives_json)
+    items = _json_object(items_json, "items_json") if items_json else None
+    passives = _json_object(passives_json, "passives_json") if passives_json else None
+    build = await run("build_info")
+    items_data, passives_data = _character_data(items, passives, build)
+    return await run_text(
+        "build_import_character",
+        itemsJson=json.dumps(items_data) if items_data else None,
+        passivesJson=json.dumps(passives_data) if passives_data else None,
+    )

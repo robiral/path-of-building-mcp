@@ -1,0 +1,19 @@
+{
+  "root_cause": "The pob://build/summary resource called build_info directly, so an engine failure surfaced as a ToolError, which the MCP server wraps as an UnexpectedResourceError with a generic 'Error reading resource' message and a logged traceback instead of a resource error carrying the cause.",
+  "prevention": "current_build catches ToolError and raises ResourceError with the original message, matching guide_resource. The test patches run_text to fail and asserts the server raises ResourceError, not UnexpectedResourceError, with the engine message.",
+  "scope": "Reviewed all three @server.resource handlers in src/pob_mcp/server.py: guide_index cannot fail, guide_resource already raises ResourceError, and current_build was the only one that calls the engine.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/server.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_mcp_cli_hardening.py",
+    "command": ".venv/Scripts/python -m pytest -q -rs tests/test_mcp_cli_hardening.py tests/test_server.py tests/test_units.py",
+    "failure": "With the handler catching ValueError instead, read_resource raised UnexpectedResourceError('Error reading resource pob://build/summary').",
+    "success": "read_resource now raises ResourceError('Path of Building engine unavailable: boom').",
+    "mutation": "Changing 'except ToolError' to 'except ValueError' failed test_build_summary_resource_reports_engine_failure_as_resource_error; reverting passed it.",
+    "sha256": "55068f7ee49c64a079f0842e20b7cf6a8e38fa26bf680934eb137688a7273be2"
+  }
+}

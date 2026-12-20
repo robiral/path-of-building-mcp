@@ -1,0 +1,19 @@
+{
+  "root_cause": "what_if converted any argument key to camelCase and forwarded it to Lua, which ignores unknown keys, so a misspelt argument (nodez, setMian, extraMods) silently produced a no-op change and a misleading result.",
+  "prevention": "toolset_calc_data.what_if_params reads the registered tool function's inspect.signature from the MCP server; _what_if_operation rejects any key that is not a parameter or its camelCase mapping with a ToolError naming the unknown key and the allowed ones. Tests assert every WHAT_IF_TOOLS entry is registered, that unknown keys are rejected offline and through MCP, and that snake_case and camelCase still map identically.",
+  "scope": "Searched src/pob_mcp for every place that forwards user-supplied argument names to the engine (what_if operations, compare_items candidates, set_config values). Only what_if renames arbitrary keys into method arguments; the others take fixed keys validated in Lua. Checked that what_if usages in tests/test_server.py and tests/test_engine_*.py stay valid.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/toolset_calc_data.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_mcp_cli_hardening.py",
+    "command": ".venv/Scripts/python -m pytest -q -rs tests/test_mcp_cli_hardening.py tests/test_server.py tests/test_units.py",
+    "failure": "With the check disabled, what_if accepted {'nodez': [...]} for allocate_passives and returned success without allocating anything.",
+    "success": "what_if now returns \"Operation 1: allocate_passives has no argument 'nodez'. Allowed: nodes, mastery_effects\" and accepts set_main or setMain alike.",
+    "mutation": "Changing 'if unknown:' to 'if False:' failed the offline rejection test and the MCP rejection test; reverting the line made both pass.",
+    "sha256": "55068f7ee49c64a079f0842e20b7cf6a8e38fa26bf680934eb137688a7273be2"
+  }
+}

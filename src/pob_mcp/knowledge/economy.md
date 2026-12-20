@@ -12,7 +12,7 @@ prices"; the bands are the fallback when they fail (offline, rate limited, SSF).
   wordings such as "Covens of Umbra", "hc" or "standard" and refuse leagues that do not exist.
 - `price_check([names])`: poe.ninja chaos and divine prices for uniques, gems (`gem_level`, `gem_quality`,
   `corrupted` filters), Viscera and exchange currency, plus `chaosPerDivine`; current challenge league unless
-  `league` is given. A price is the median of current listings, not a sale price; `lowConfidence` means fewer than
+  `league` is given. A price is a listing-based estimate, not a sale price; `lowConfidence` means fewer than
   5 listings.
 - `trade_search`: cheapest online listings on the official trade site for rares and rolled items, from `mods`
   lines, `pseudo` totals (e.g. `{"total life": 70}`) or an item's `item_text`. Each listing has chaos and divine

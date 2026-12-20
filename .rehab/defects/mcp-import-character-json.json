@@ -1,0 +1,19 @@
+{
+  "root_cause": "import_character_json could never succeed: its str | None parameters made the MCP SDK pre-parse JSON text into dicts that then failed str validation, and the raw character-window payloads were passed straight to PoB 2.69's importer, which reads the OAuth character shape (equipment, passives, jewels, class, league, level, hashes_ex) and crashed on nil fields.",
+  "prevention": "The parameters accept str or object, and toolset_build._character_data reshapes get-items and get-passive-skills payloads into the OAuth character object (class, league and level from the items character or the current build; hashes_ex and mastery_effects defaulted), passing OAuth objects through. A round-trip test takes a tree's node ids and an item with a socketed gem, imports them into another class and asserts tree, class, level, item and gem.",
+  "scope": "Checked every tool parameter documented as JSON (JSON in Field descriptions under src/pob_mcp/toolset_*.py): only items_json and passives_json. Read PoB's ImportTab.lua ImportItemsAndSkills, ImportPassiveTreeAndJewels, DownloadItems and DownloadPassiveTree for the fields it reads. The Lua handler in lua/api/build.lua is unchanged and receives the normalised shape.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob_mcp/toolset_build.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_mcp_cli_hardening.py",
+    "command": ".venv/Scripts/python -m pytest -q -rs tests/test_mcp_cli_hardening.py tests/test_server.py tests/test_units.py",
+    "failure": "Before the fix the tool returned 'Input should be a valid string' for JSON text, and with the shape conversion removed PoB failed with 'bad argument #1 to pairs (table expected, got nil)'.",
+    "success": "The round trip imports all allocated node ids, Marauder/Juggernaut at level 85, the Doom Shell body armour and its Cleave gem; invalid JSON reports 'items_json is not valid JSON'.",
+    "mutation": "Reverting the annotation to 'str | None' and renaming the 'equipment' key back to 'items' each failed test_import_character_json_round_trips_tree_items_and_gems; reverting each passed it.",
+    "sha256": "55068f7ee49c64a079f0842e20b7cf6a8e38fa26bf680934eb137688a7273be2"
+  }
+}

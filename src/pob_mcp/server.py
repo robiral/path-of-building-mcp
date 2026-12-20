@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
-from mcp.server.mcpserver.exceptions import ResourceError
+from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 
 from . import knowledge, toolset_build, toolset_calc_data, toolset_prices, toolset_skills_config, toolset_tree_items
 from .app import engines, run_text, server
 
 TOOLSETS = (toolset_build, toolset_tree_items, toolset_skills_config, toolset_calc_data, toolset_prices)
+LIVE_PRICING = (
+    "Price gear live: league_info first for the league (and any warning that PoB models an older patch), then "
+    "price_check for uniques, gems and currency, trade_search for rares and price_build for the build's total; use "
+    "the price bands in guide('economy') only when live prices are unavailable."
+)
 
 
 @server.resource("pob://guides", name="guide-index", mime_type="application/json")
@@ -28,7 +33,10 @@ def guide_resource(topic: str) -> str:
 @server.resource("pob://build/summary", name="current-build", mime_type="application/json")
 async def current_build() -> str:
     """The current build's summary (same as the build_info tool)."""
-    return await run_text("build_info")
+    try:
+        return await run_text("build_info")
+    except ToolError as exc:
+        raise ResourceError(str(exc)) from exc
 
 
 def _choice_step(ascendancy: str, skill: str, minmax: bool) -> str:
@@ -121,8 +129,9 @@ def improve_build(focus: str = "", budget: str = "", content: str = "") -> str:
         + "If no build is loaded (no skills and no items), ask for a share code, URL or saved build and load_build it.\n"
         + start
         + "Read guide('improve') and follow it: snapshot first, fix unrealistic config, prove every change with "
-        "what_if, report the DPS and the EHP/defence change of each proposal, keep resistances capped, and price "
-        "gear with guide('economy'). Finish with a table of changes, compare_snapshot, build_audit and export_build."
+        "what_if, report the DPS and the EHP/defence change of each proposal and keep resistances capped.\n"
+        + LIVE_PRICING
+        + "\nFinish with a table of changes (with prices), compare_snapshot, build_audit and export_build."
     )
 
 
@@ -135,7 +144,9 @@ def review_build(focus: str = "overall") -> str:
         "Check: resistances and chaos res, life/ES pool and EHP, max hits, spell suppression/block, ailment immunity, "
         "reservation, attribute requirements, accuracy (attacks), unsupported mods flagged by PoB, and warnings.\n"
         "Use explain_stat to justify each finding, rank_passives (mode remove) for wasted points and "
-        "rank_passives (mode add) for upgrades. Prove each recommendation with what_if before suggesting it."
+        "rank_passives (mode add) for upgrades. Prove each recommendation with what_if before suggesting it.\n"
+        + LIVE_PRICING
+        + " Give each gear recommendation its price and stat gain per chaos."
     )
 
 

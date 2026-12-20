@@ -57,6 +57,27 @@ def clone_pob(dest: Path | None = None, ref: str = POB_TESTED_REF) -> Path:
     return dest
 
 
+def _git_output(root: Path, *args: str) -> str | None:
+    try:
+        done = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=15, check=True)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout.strip() or None
+
+
+def pob_ref(root: Path) -> dict:
+    """``{ref, commit, matchesTested}`` of a PoB git checkout (None where git or the metadata is unavailable)."""
+    if not (root / ".git").exists():
+        return {"ref": None, "commit": None, "matchesTested": None}
+    commit = _git_output(root, "rev-parse", "HEAD")
+    tested = _git_output(root, "rev-parse", "--verify", "--quiet", f"{POB_TESTED_REF}^{{commit}}")
+    return {
+        "ref": _git_output(root, "describe", "--tags", "--always"),
+        "commit": commit[:12] if commit else None,
+        "matchesTested": commit == tested if commit and tested else None,
+    }
+
+
 def user_dir() -> Path:
     """Writable directory handed to PoB as its user path."""
     path = home_dir() / "user"

@@ -1,0 +1,19 @@
+{
+  "root_cause": "The saved-build name check only refused '.' and '..' segments, so names such as CON, nul.txt, LPT1, 'trailing.' or 'a/ b' passed; Windows maps device names to devices and silently strips trailing dots and spaces, so save_build could write to a device or to a different file than the one listed.",
+  "prevention": "toolset_build._safe_segment, used by _saved_path for every save_build and load_build(saved_build) segment, rejects segments that start or end with '.' or a space and Windows device names (CON, PRN, AUX, NUL, COM1-9, LPT1-9 and superscript variants) with or without an extension, case-insensitively. Parametrised tests cover bad and ordinary names offline and through the MCP save_build tool.",
+  "scope": "Searched src/pob_mcp for user-controlled file paths (write_text, write_bytes, open, Path joins from tool arguments). _saved_path is the only Python boundary that turns a tool argument into a filesystem path; Lua writes are confined to POB_MCP_HOME by the engine sandbox and are outside this change.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/toolset_build.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_mcp_cli_hardening.py",
+    "command": ".venv/Scripts/python -m pytest -q -rs tests/test_mcp_cli_hardening.py tests/test_server.py tests/test_units.py",
+    "failure": "Before the fix _saved_path('CON'), 'lpt9.build', 'trailing.' and 'a/ b' returned paths instead of raising ToolError.",
+    "success": "All 16 unsafe names raise ToolError mentioning Windows device names; 8 ordinary names such as CONSOLE, COM10 and ' padded ' still resolve to .xml files.",
+    "mutation": "Restoring the old '.'/'..'-only check failed the dot and space cases and replacing the device-name return with 'return True' failed the device cases; reverting each line passed all cases.",
+    "sha256": "55068f7ee49c64a079f0842e20b7cf6a8e38fa26bf680934eb137688a7273be2"
+  }
+}
