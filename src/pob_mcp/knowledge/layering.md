@@ -89,7 +89,8 @@ into spell dodge at 50% value, capped at 75%).
   Mastery.
 - **Stun:** `Unwavering Stance` (cannot evade), Juggernaut `Unstoppable`, Physical Mastery (phys-only hits), ES
   Mastery (50% ES added to stun threshold), `Brine King` (only if stunned in the past 2 s), Exarch boots.
-  `Immutable Force` **no longer exists**; current `Bloodnotch` recovers 20–30% of stunning hit damage as life.
+  `Immutable Force` ((500–1000)% increased Stun and Block Recovery) pairs with `Bloodnotch` (current: 20–30% of
+  damage taken from stunning hits recovered as life; nerfed from 40–60% in 3.28).
 - **Curses:** `Yugul` minor (30% reduced effect), Armour and ES Mastery (20%), `Asylum` (18%), jewel mod (20–25%),
   flask suffix, and Protection Mastery (elemental resistances cannot be lowered by curses).
 

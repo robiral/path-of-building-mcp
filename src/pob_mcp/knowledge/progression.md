@@ -24,20 +24,24 @@ requirements) and the official patch notes; leveling-skill advice is community p
 ## Gem availability
 - Acts 1-3: quest rewards and vendors offer class-restricted choices; Siosa then sells all of them to any class.
   Lilly Roth (Act 6) sells almost every normal skill and support gem at level 1.
-- Never sold: Enlighten, Empower, Enhance, Exceptional supports (endgame drops since 3.28; they replaced Awakened
-  supports) and transfigured gems. Transfigured gems come from drops, trade, or the Divine Font after any labyrinth.
+- Never sold: Enlighten, Empower, Enhance, Exceptional gems (endgame drops since 3.28) and transfigured gems.
+  Exceptional gems include the four active Pact spells; Awakened Empower, Enlighten and Enhance are Exceptional,
+  while the other Awakened supports are legacy. Exceptional gems cannot be imbued (`guide('covens')`).
+  Transfigured gems come from drops, trade, or the Divine Font after any labyrinth.
 - Level requirements gate supports: most need level 1, 4, 8, 18, 31 or 38. Examples: Added Fire, Faster Attacks,
   Minion Damage at 8; Elemental Focus, Controlled Destruction, Melee Physical Damage at 18; Inspiration at 31;
   Spell Echo, Multistrike, Brutality, Greater Multiple Projectiles, Unleash at 38. `gem_info` shows the gem's
   requirement at each level.
-- Since 3.29 any gem fits any socket colour (a matching colour adds +10% quality), so socket colours no longer
-  limit leveling links.
+- Since 3.29 any gem fits any socket colour, so socket colours no longer limit leveling links. A gem whose colour
+  (R, G or B) matches its socket gets +10% quality; PoB needs `add_skill_group(slot=...)` and the gem order to match
+  the socket colours. White sockets give no bonus unless the item says it always grants the socket colour bonus.
 
 ## Leveling skills and the switch to the final skill
 - Hit spells: Freezing Pulse, Spark, Rolling Magma, Arc, Holy Flame Totem early; switch when the final spell's key
   supports (often level 18-38) and a 4-link exist, usually Acts 3-6.
-- Attacks: Splitting Steel, Ground Slam/Sunder, Boneshatter, Perforate, Caustic Arrow, Galvanic or Lightning Arrow.
-  Replace the weapon every 5-10 levels; damage follows the weapon.
+- Attacks: Splitting Steel, Ground Slam/Sunder, Perforate, Caustic Arrow, Galvanic or Lightning Arrow early;
+  Boneshatter requires level 28, so it is an Act 3+ switch, not an Act 1-2 starter. Replace the weapon every 5-10
+  levels; damage follows the weapon.
 - Minions: Summon Raging Spirit (Infernal Legion at 8), Raise Zombie, Absolution (Templar).
 - DoT: Caustic Arrow / Toxic Rain, Essence Drain + Contagion, Righteous Fire once life and regeneration allow.
 - Rule: switch when the gems are available by level, the build has a 4-link, mana cost is sustainable, and any

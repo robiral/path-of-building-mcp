@@ -60,8 +60,8 @@ Map clear, movement and button count are not in PoB's numbers; state them in the
 | Duelist / Slayer | crit melee, leech, culling | spells, minions | Overwhelm, Impact, Bane of Legends, Headsman, Endless Hunger | strong |
 | Duelist / Gladiator | bleed, block, retaliation | spells, minions | Jagged Technique, War of Attrition, Weapon Master, Determined Survivor | strong |
 | Duelist / Champion | impale, Fortification, banners, tanky starters | spells, DoT | Fatal Flourish, Master of Metal, Unstoppable Hero, Inspirational, Worthy Foe | good |
-| Shadow / Assassin | crit spells and attacks, crit poison | armour tanks, minions | Mystical Infusion, Infused Toxins, Toxic Delivery, Opportunistic, Deathmarked | medium |
-| Shadow / Saboteur | traps, mines, extra chaos | self-hit melee, minions | Chain Reaction, Demolitions Specialist, Bomb Specialist, Pyromaniac, Perfect Crime | medium |
+| Shadow / Assassin | crit spells and attacks, crit poison | armour tanks, minions | Mystical Infusion (Bifurcates spell crit since 3.29), Infused Toxins, Shadowed Blood, Mistwalker, Knife in the Back / For the Jugular, Toxic Delivery, Opportunistic, Deathmarked | medium |
+| Shadow / Saboteur | traps, mines, extra chaos | self-hit melee, minions | Chain Reaction, Demolitions Specialist, Bomb Specialist, Pyromaniac, Perfect Crime (several unparsed by PoB) | medium |
 | Shadow / Trickster | evasion/ES hybrids, DoT | armour, block | Escape Artist, Spellbreaker, Soul Drinker, Polymath, Heartstopper | medium |
 | Witch / Necromancer | all minions, offerings | self-damage builds | Mindless Aggression, Unnatural Strength, Bone Barrier, Commander of Darkness | strong |
 | Witch / Elementalist | elemental hit spells, ignite, heralds, golems | physical, chaos | Shaper of Flames/Storms/Winter, Mastermind of Discord, Heart of Destruction, Bringer of Ruin | strong |
@@ -69,14 +69,20 @@ Map clear, movement and button count are not in PoB's numbers; state them in the
 | Templar / Inquisitor | elemental hits (crit or not), battlemage, Str/Int stacking | DoT, minions | Inevitable Judgement, Augury of Penitence, Righteous Providence, Instruments of Zeal/Virtue/Justice | strong |
 | Templar / Hierophant | totems, ballistas, brands, mana stacking | melee | Pursuit of Faith, Ritual of Awakening, Arcane Blessing, Divine Guidance, Sign of Purpose | strong |
 | Templar / Guardian | auras, block/armour melee, minion hybrids | glass cannon | Unwavering Faith, Radiant Faith, Bastion of Hope, Time of Need, Marshal of Divinity | medium |
-| Ranger / Deadeye | bows, projectile spells, wands | melee, minions | Endless Munitions, Ricochet, Focal Point, Avidity, Far Shot | good (gear scaling) |
+| Ranger / Deadeye | bows, projectile spells, wands | melee, minions | Endless Munitions, Ricochet, Focal Point, Avidity, Far Shot (Far Shot, Ricochet, Focal Point unparsed by PoB) | good (gear scaling) |
 | Ranger / Warden (replaced Raider in 3.25) | elemental attacks, shock/freeze, tinctures | minions, DoT | Oath of Spring/Winter/Summer, Avatar of the Wilds, Mother's Teachings | medium-good |
-| Ranger / Pathfinder | poison bows (Toxic Rain, Caustic Arrow), flasks | minions, block | Master Toxicist, Nature's Reprisal, Master Alchemist, Master Distiller | strong |
+| Ranger / Pathfinder | poison bows (Toxic Rain, Caustic Arrow), flasks | minions, block | Master Toxicist, Nature's Reprisal, Master Alchemist, Master Distiller (their flask lines unparsed by PoB) | strong |
 | Scion / Ascendant | hybrids, two half ascendancies | specialised builds | Path of the <Class>, <Class> nodes | low-medium |
-| Scion / Luminary | permanent Mercenary carrying auras or damage, Link skills | solo self-scaling | Noble Blood, Bestowed Knighthood, Oath of Fealty, Loyal Bodyguard | good |
-| Scion / Reliquarian | unique-item effects, changes every league | — | league-specific choices | niche |
+| Scion / Luminary | permanent Mercenary carrying auras or damage, Link skills | solo self-scaling | Noble Blood, Bestowed Knighthood, Oath of Fealty, Loyal Bodyguard (all Mercenary lines unparsed by PoB; use `custom_mods`) | good |
+| Scion / Reliquarian | unique-item effects from 4 Displays: Armour, Jewellery, Martial Weapon, Caster Weapon (23 options) | — | Death's Door, The Brass Dome, Praxis, Natural Hierarchy, Starcaller, Shade of Solaris (many options unparsed by PoB) | niche |
 
-Bloodlines (endgame bosses, shared ascendancy points) are an endgame add-on: see guide `endgame`.
+PoB leaves several ascendancy notables unparsed (Luminary, Reliquarian, Deadeye, Saboteur, Pathfinder and others):
+run `unsupported_mechanics(scope="build")` and model what matters with `custom_mods`. Full lists: `guide('covens')`.
+
+Bloodlines (endgame bosses, shared 8 ascendancy points) are an endgame add-on; `guide('covens')` has the table.
+Common pairings: Velka with cold and elemental spells, Breachlord with elemental hits and Foulborn gear, Nameless
+with life-cost skills, Catarina, Farrul or Saresh with minions, Abyssal with single-totem builds, Oshabi with Unleash
+spells. See also `guide('layering')` for defences, `guide('triggers')`, `guide('minions')` and `guide('scaling')`.
 
 ## Best ascendancy for each archetype
 Elemental hit spells: Elementalist, Inquisitor, Hierophant (Deadeye for projectile spells). Ignite: Elementalist,

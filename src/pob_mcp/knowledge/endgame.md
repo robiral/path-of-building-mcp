@@ -79,22 +79,25 @@ amount (red maps: 800 physical, 1500 elemental) that your defences can mitigate.
 build cannot run.
 
 ## Current-patch systems (3.27-3.30) that change build plans
+Full detail, tables and MCP workflows: `guide('covens')`.
 - **Bloodlines** (base game since 3.27): secondary ascendancies unlocked per character by defeating specific
-  endgame bosses. They use the normal ascendancy points, so points in a Bloodline come out of the main
-  Ascendancy. PoB: `set_character(secondary_ascendancy=...)`; `list_classes` lists them. Plan them as an
-  endgame stage, not a leveling one.
-- **Wickerman and Viscera** (3.30 Covens of Umbra league): Fated area bosses drop Viscera that go into four
-  Wickerman slots (`Head`, `Body`, `Arm`, `Leg`) with real build power (e.g. "more maximum Life" or "more
-  maximum Lightning Damage"). Equip them with `equip_item` text (name, base, `Implicits: 1`, the line) into those
-  slots; they only show on the 3.30 tree. Treat them as late, league-only upgrades.
+  endgame bosses. They share the 8 ascendancy points, so points in a Bloodline come out of the main Ascendancy.
+  Select first with `set_character(secondary_ascendancy=...)` (display name such as "Velka Bloodline" or internal
+  ID such as "Brinerot"), then `allocate_passives`; `list_classes` lists them. Plan them as an endgame stage.
+- **Wickerman and Viscera** (3.30 Covens of Umbra league): Viscera go into four Wickerman slots (`Head`, `Body`,
+  `Arm`, `Leg`) with real build power (e.g. "more maximum Life" or "more maximum Lightning Damage"). Equip them
+  with `equip_item` text (name, base, `Implicits: 1`, the line); they need the 3.30 tree or PoB silently ignores
+  them, and no tool searches Viscera. Treat them as late, league-only upgrades.
 - **3.30** also: scarabs replaced by Threads, Atlas tree rebuilt (150 points), Item Tier rares from Act 6, Arcane Link and
-  Fireball of Radiation gems. PoB 2.68 also added support for the Baleful Dominion keystone (a unique jewel from
-  Zorath) and Blood Shrine buffs (config options).
-- **3.29**: any gem fits any socket colour; new Witch keystones Bitter Frost, Roiling Tempest and Voracious Flame;
-  non-spectre minions no longer pause to attack (big minion DPS gain); Assassin Mystical Infusion now Bifurcates
-  spell crits; Hierophant Ritual of Awakening is 3% more per totem; skill cost reductions on the passive tree became Cost Efficiency.
+  Fireball of Radiation gems. PoB 2.68 added Baleful Dominion, a Kurgal Hypnotic Eye timeless jewel from Zorath,
+  Vile Assembled that grants the Reconstructed Essence keystone, and Blood Shrine buffs, whose config options only
+  appear and apply with Waxen Soul.
+- **3.29**: any gem fits any socket colour; new 3.29 keystones Bitter Frost, Roiling Tempest and Voracious Flame,
+  plus the Occultist notable Unhallowed Rite; non-spectre minions no longer pause to attack (big minion DPS gain);
+  Assassin Mystical Infusion now Bifurcates spell crits; Hierophant Ritual of Awakening is 3% more per totem; skill
+  cost reductions on the passive tree became Cost Efficiency.
 - **3.28**: Grafts removed (do not suggest them); Tier 17 maps became Nightmare Maps; Guardian gained Marshal of
-  Divinity; Sentinel of Radiance became permanent.
+  Divinity.
 
 ## Pantheon
 Unlocked during the campaign. Upgrades need the souls of specific map bosses: since 3.30, a Divine Vessel used on
