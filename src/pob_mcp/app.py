@@ -38,9 +38,10 @@ Every mutating tool returns 'statChanges' (before -> after). Read the 'guide' to
 ignores; research those with poedb_search/poedb_page and model them with custom_mods or set_config.
 Game context PoB lacks is in guides 'archetypes' (skill and ascendancy choice), 'progression' (leveling stages),
 'economy' (budget tiers and costs), 'endgame' (content targets), 'layering' (defence, ailment, reservation and
-utility recipes), 'triggers' (CDR breakpoints), 'minions' (spectres and Animate Guardian) and 'scaling'
-(conversion, crit and DoT traps). To improve an existing build, read 'improve' and ask the user which kind of
-improvement they want unless they said so.
+utility recipes), 'triggers' (CDR breakpoints), 'minions' (spectres and Animate Guardian), 'scaling'
+(conversion, crit and DoT traps), 'covens' (3.30 Bloodlines, Viscera, Exceptional/Imbued supports, Putrid Seed)
+and 'gear' (flasks, tinctures, clusters, timeless/unique jewels, anoints, realistic rare crafting). To improve an
+existing build, read 'improve' and ask the user which kind of improvement they want unless they said so.
 Live prices: price_check (poe.ninja), trade_search (official trade site), price_build (build total); leveling
 stages are PoB loadouts made with manage_loadouts(action='create', name=..., copy_from=...).
 Call league_info first in a build session: it names the league prices come from (the trade site's current

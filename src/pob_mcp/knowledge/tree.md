@@ -6,7 +6,7 @@
   `ExtraPoints` (bandit "None"/kill all = +1, some items/anoints grant more). At level 100: 99 + 23 + 1 = 123.
   `build_info.passivePoints` shows used vs available; PoB warns when over budget.
 - Ascendancy points: 2/4/6/8 after Normal/Cruel/Merciless/Eternal labyrinth (PoB suggests levels 33/55/68/75).
-- Bloodline / secondary ascendancies share the 8 normal ascendancy points (selected per passive spec via set_character(secondary_ascendancy=...)).
+- Bloodline / secondary ascendancies share the 8 normal ascendancy points (selected per passive spec via set_character(secondary_ascendancy=...)). See `guide('covens')`.
 
 ## Node types
 `Normal` (small), `Notable`, `Keystone` (rule-changing), `Mastery` (choose one effect; each effect can be used

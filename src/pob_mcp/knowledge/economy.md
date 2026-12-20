@@ -92,7 +92,8 @@ rare but much more likely to make a unique; Orbs of Binding are gone. In 3.29 so
 and any gem fits any socket, so off-colour links no longer block a build. A gem in a socket of its own colour
 gains +10% quality: PoB applies it only to a group added with `add_skill_group(slot=...)` whose gem order matches
 the item's R/G/B socket order. White sockets give no +10% bonus unless the item says its sockets always match.
-Slot-by-slot crafting tiers, flasks, jewels and anoints by budget: guide('gear').
+Slot-by-slot crafting tiers, flasks, jewels and anoints by budget: guide('gear'). Patch 3.30 Bloodlines,
+Viscera and Exceptional/Imbued support rules: guide('covens').
 
 ## Getting the most damage per divine (low budget first)
 1. Cap resistances and reach a sane life/ES pool before buying damage (guide `endgame` floors).

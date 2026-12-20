@@ -344,7 +344,7 @@ async def poedb_page(
 async def guide(
     topic: Annotated[str | None, Field(description="Guide topic; omit to list topics")] = None,
 ) -> str:
-    """Path of Exile / Path of Building guides: mechanics from PoB's calculation code (workflow, damage, defences, ailments, buffs, items, skills, tree, config, modifiers) and game context for planning (archetypes, progression, economy, endgame, improve, layering, triggers, minions, scaling)."""
+    """Path of Exile / Path of Building guides: mechanics from PoB's calculation code (workflow, damage, defences, ailments, buffs, items, skills, tree, config, modifiers) and game context for planning (archetypes, progression, economy, endgame, improve, layering, triggers, minions, scaling, covens, gear)."""
     if not topic:
         return to_text({"topics": knowledge.topics()})
     text = knowledge.read(topic)

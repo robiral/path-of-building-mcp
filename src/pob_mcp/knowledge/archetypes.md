@@ -82,7 +82,8 @@ run `unsupported_mechanics(scope="build")` and model what matters with `custom_m
 Bloodlines (endgame bosses, shared 8 ascendancy points) are an endgame add-on; `guide('covens')` has the table.
 Common pairings: Velka with cold and elemental spells, Breachlord with elemental hits and Foulborn gear, Nameless
 with life-cost skills, Catarina, Farrul or Saresh with minions, Abyssal with single-totem builds, Oshabi with Unleash
-spells. See also `guide('layering')` for defences, `guide('triggers')`, `guide('minions')` and `guide('scaling')`.
+spells. See also `guide('layering')` for defences, `guide('gear')` for flasks, clusters, jewels and anoints,
+`guide('triggers')`, `guide('minions')` and `guide('scaling')`.
 
 ## Best ascendancy for each archetype
 Elemental hit spells: Elementalist, Inquisitor, Hierophant (Deadeye for projectile spells). Ignite: Elementalist,
