@@ -1,0 +1,19 @@
+{
+  "root_cause": "build_import_character passed json.decode results to PoB's importer unchecked after checkpointing, so invalid JSON reached the importer as nil and failed inside PoB.",
+  "prevention": "decodeCharacterJson validates both JSON fields before any change and fails with the field name; the import itself runs in U.transaction. A test sends invalid itemsJson and checks the error and history depth.",
+  "scope": "Searched src/pob_mcp/lua for json.decode and dkjson decode calls: init.lua already checks decode errors; build_import_character was the only unchecked one.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/lua/api/build.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -p no:cacheprovider tests/test_engine_hardening.py -k \"test_build_replacements\"",
+    "failure": "With the validation disabled (if false then) invalid itemsJson decoded to nil and the import silently did nothing (Failed: DID NOT RAISE Exception).",
+    "success": "Invalid itemsJson fails with 'itemsJson is not a JSON object' and the history depth is unchanged.",
+    "mutation": "Replaced `if type(decoded) ~= \"table\" then` with `if false then`; the test failed as expected; the exact reverse edit restored green.",
+    "sha256": "d7ac1144f06224eff86f9bc13b32d3fa19768ee9b29875ea445fa341b2a3bdac"
+  }
+}

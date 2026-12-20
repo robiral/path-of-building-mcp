@@ -1,0 +1,19 @@
+{
+  "root_cause": "build_snapshot named unnamed snapshots 'snapshot N' from the snapshot count, which overwrote an existing snapshot already holding that name.",
+  "prevention": "build_snapshot counts up from the snapshot count until the name is free. A test creates the colliding name and requires the next free one.",
+  "scope": "Searched the Lua API for generated names from counts: config_custom_mods titles ('Group N') are labels that may repeat by design; build_snapshot was the only generated key.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/lua/api/build.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -p no:cacheprovider tests/test_engine_hardening.py -k \"test_unnamed_snapshots\"",
+    "failure": "With `while not name do` the unnamed snapshot reused the taken name (assert 'snapshot 3' == 'snapshot 4').",
+    "success": "The unnamed snapshot gets the first free 'snapshot N' name.",
+    "mutation": "Replaced `while not name or (not args.name and U.snapshots[name]) do` with `while not name do`; the test failed as expected; the exact reverse edit restored green.",
+    "sha256": "d7ac1144f06224eff86f9bc13b32d3fa19768ee9b29875ea445fa341b2a3bdac"
+  }
+}

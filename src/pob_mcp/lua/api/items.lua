@@ -310,13 +310,19 @@ function M.items_remove(args)
 	return U.mutate("remove item", function()
 		local tab = itemsTab()
 		local item, slot = resolveItem(args)
-		if args.keepInInventory and slot then
-			slot:SetSelItemId(0)
+		local users = not args.keepInInventory and U.otherItemUsers(item.id) or {}
+		if args.keepInInventory or users[1] then
+			for _, held in pairs(slot and { slot } or tab.slots) do
+				if held.selItemId == item.id then
+					held:SetSelItemId(0)
+				end
+			end
 			tab:PopulateSlots()
 		else
 			tab:DeleteItem(item)
 		end
-		return { removed = U.clean(item.name), slot = slot and slot.slotName or nil }
+		return { removed = U.clean(item.name), slot = slot and slot.slotName or nil, keptForOtherLoadouts = users[1] and true or nil,
+			usedBy = users[1] and users or nil }
 	end)
 end
 
@@ -347,6 +353,23 @@ function M.items_slots()
 		end
 	end
 	return { slots = out }
+end
+
+--- The items a loadout equips, each as items_get reports it: the gear in an item set and the jewels a passive tree
+--- sockets on allocated nodes.
+function U.setItems(itemSet, spec)
+	local tab, out = itemsTab(), {}
+	for _, slot in ipairs(tab.orderedSlots) do
+		local state = not slot.nodeId and itemSet[slot.slotName]
+		local id = slot.nodeId and spec.allocNodes[slot.nodeId] and spec.jewels[slot.nodeId] or state and state.selItemId
+		local item = id and tab.items[id]
+		if item then
+			local entry = U.itemSummary(item, true)
+			entry.slot = slot.slotName
+			table.insert(out, entry)
+		end
+	end
+	return out
 end
 
 U.makeItem = makeItem

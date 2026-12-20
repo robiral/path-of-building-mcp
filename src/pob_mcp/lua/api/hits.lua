@@ -187,11 +187,12 @@ end
 -- same damage, so each trap or mine averages 1 + chance uses.
 local function repeatedUse(flag, noun)
 	return function(out, chance)
-		if not U.env().player.mainSkill.skillFlags[flag] then
+		local skill = U.env().player.mainSkill
+		if not (skill and skill.skillFlags and skill.skillFlags[flag]) then
 			return { how = "make a " .. noun .. " skill the main skill (set_main_skill) for its numbers" }
 		end
 		local uses = 1 + (tonumber(chance) or 100) / 100
-		return { values = { usesPer = uses, pobDPS = round(out.TotalDPS), dpsWithRepeats = round(out.TotalDPS * uses) },
+		return { values = { usesPer = uses, pobDPS = round(out.TotalDPS), dpsWithRepeats = round((out.TotalDPS or 0) * uses) },
 			how = "hit DPS for this line's chance alone: each repeat hits again at PoB's damage per " .. noun .. " use; "
 				.. "it also inflicts ailments again, which PoB's ailment DPS does not count" }
 	end

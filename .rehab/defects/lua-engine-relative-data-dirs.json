@@ -1,0 +1,19 @@
+{
+  "root_cause": "PobEngine read POB_MCP_HOME and its user directory inside _boot after os.chdir to PoB's src, so relative POB_MCP_HOME or POB_BUILDS_DIR settings resolved against PoB's sources instead of the launch directory.",
+  "prevention": "PobEngine.__init__ makes both settings absolute against the launch directory and resolves home, user and builds directories before submitting _boot. A test constructs an engine with relative settings and a stubbed boot.",
+  "scope": "Searched src/pob_mcp for os.chdir and for home_dir, user_dir and builds_dir callers: engine._boot is the only chdir, and toolset_build reads builds_dir later, which the pinned environment now keeps absolute.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/engine.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -p no:cacheprovider tests/test_engine_hardening.py -k \"test_relative_data_dirs\"",
+    "failure": "Without the _pin_data_dirs() call the environment still held the relative path (assert 'rel-home' == '<tmp>\\rel-home').",
+    "success": "Home, user and builds resolve under the launch directory and POB_MCP_HOME is absolute.",
+    "mutation": "Deleted the `_pin_data_dirs()` call in PobEngine.__init__; the test failed as expected; the reverse edit restored green.",
+    "sha256": "d7ac1144f06224eff86f9bc13b32d3fa19768ee9b29875ea445fa341b2a3bdac"
+  }
+}

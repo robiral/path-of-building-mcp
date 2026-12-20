@@ -1,9 +1,6 @@
--- Shared helpers for the pob-mcp Lua API: build access, recalculation, history and stat formatting.
+-- Shared helpers for the pob-mcp Lua API: build access, recalculation and stat formatting.
 local U = {}
 
-local HISTORY_LIMIT = 40
-
-U.history = {}
 U.snapshots = {}
 
 function U.main()
@@ -176,13 +173,6 @@ function U.saveXML()
 	return xml
 end
 
-function U.checkpoint(label)
-	table.insert(U.history, { label = label, xml = U.saveXML() })
-	if #U.history > HISTORY_LIMIT then
-		table.remove(U.history, 1)
-	end
-end
-
 function U.output()
 	return U.build().calcsTab.mainOutput
 end
@@ -280,17 +270,6 @@ function U.statDiff(before, after, limit)
 		return trimmed
 	end
 	return changes
-end
-
--- Runs a mutation, recalculates, and returns the stat changes it caused.
-function U.mutate(label, fn)
-	U.checkpoint(label)
-	local before = U.statSnapshot()
-	local result = fn() or {}
-	U.recalc()
-	result.statChanges = U.statDiff(before, U.statSnapshot(), 40)
-	result.mainSkillProblem = U.mainSkillProblem()
-	return result
 end
 
 -- WHY: PoB only says "No usable weapon equipped"; name the gems whose weapon restriction excludes the weapon.

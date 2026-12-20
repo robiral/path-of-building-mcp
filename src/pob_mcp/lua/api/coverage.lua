@@ -157,9 +157,11 @@ local function scanBuild(state)
 		end
 	end
 	local itemsTab = U.build().itemsTab
+	local weaponSet = itemsTab.activeItemSet.useSecondWeaponSet and 2 or 1
 	for slotName, slot in pairs(itemsTab.slots) do
 		local item = slot.selItemId and itemsTab.items[slot.selItemId]
-		if item and not (slot.nodeId and not spec.allocNodes[slot.nodeId]) then
+		local inactive = (slot.nodeId and not spec.allocNodes[slot.nodeId]) or (slot.weaponSet and slot.weaponSet ~= weaponSet)
+		if item and not inactive then
 			for _, listName in ipairs(ITEM_LISTS) do
 				local list = item[listName] or {}
 				for i, modLine in ipairs(list) do

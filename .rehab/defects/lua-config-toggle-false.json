@@ -1,0 +1,19 @@
+{
+  "root_cause": "config_custom_mods toggle used `args.enabled ~= nil and args.enabled or not enabled`, so enabled=false fell through the and/or idiom and flipped the block instead of disabling it.",
+  "prevention": "The toggle branches on `args.enabled ~= nil` explicitly. A test toggles a block with enabled=false twice and requires it to stay disabled.",
+  "scope": "Searched every Lua file under src/pob_mcp/lua for `~= nil and <x> or` and `== nil and <x> or` boolean idioms; the toggle was the only occurrence.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/lua/api/config.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -p no:cacheprovider tests/test_engine_hardening.py -k \"test_toggle_with_enabled_false\"",
+    "failure": "With the explicit branch flipping the block, the second enabled=false toggle re-enabled it (assert True is False).",
+    "success": "Both enabled=false toggles leave the block disabled.",
+    "mutation": "Replaced `list[index].enabled = args.enabled` with `list[index].enabled = not list[index].enabled`; the test failed as expected; the exact reverse edit restored green.",
+    "sha256": "d7ac1144f06224eff86f9bc13b32d3fa19768ee9b29875ea445fa341b2a3bdac"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "root_cause": "The trap and mine repeat estimate indexed mainSkill.skillFlags and multiplied out.TotalDPS without nil checks, so a main skill without flags or an output without TotalDPS raised a Lua error.",
+  "prevention": "repeatedUse checks the main skill and its flags and treats a missing TotalDPS as 0. A test calls the estimate with a flagless main skill and with no TotalDPS.",
+  "scope": "Searched hits.lua and estimates.lua for skillFlags and TotalDPS arithmetic: hits.lua had these two unguarded uses. rules.lua:212 has the same unguarded skillFlags read and is outside this change's file ownership; it is reported to the lead rather than counted here.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob_mcp/lua/api/hits.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -p no:cacheprovider tests/test_engine_hardening.py -k \"test_repeat_estimates\"",
+    "failure": "With the old `if not skill.skillFlags[flag] then` the estimate raised inside pcall and the test read 'false|0' instead of the 'make a mine skill' hint.",
+    "success": "The flagless skill gets the 'make a mine skill' hint and the missing TotalDPS gives 0.",
+    "mutation": "Replaced the guarded condition with `if not skill.skillFlags[flag] then`; the test failed as expected; the exact reverse edit restored green.",
+    "sha256": "d7ac1144f06224eff86f9bc13b32d3fa19768ee9b29875ea445fa341b2a3bdac"
+  }
+}

@@ -80,8 +80,9 @@ local function activeSkillEntry(activeSkill, index, isMain)
 	return entry
 end
 
-local function groupEntry(group, index)
+local function groupEntry(group, index, live)
 	local build = U.build()
+	live = live ~= false
 	local entry = {
 		index = index,
 		label = group.label ~= "" and group.label or nil,
@@ -90,14 +91,14 @@ local function groupEntry(group, index)
 		enabled = group.enabled,
 		includeInFullDPS = group.includeInFullDPS or false,
 		source = group.source,
-		main = index == build.mainSocketGroup or nil,
+		main = live and index == build.mainSocketGroup or nil,
 		gems = {},
 		activeSkills = {},
 	}
 	for _, gem in ipairs(group.gemList) do
 		table.insert(entry.gems, gemEntry(gem))
 	end
-	for i, activeSkill in ipairs(group.displaySkillList or {}) do
+	for i, activeSkill in ipairs(live and group.displaySkillList or {}) do
 		table.insert(entry.activeSkills, activeSkillEntry(activeSkill, i, index == build.mainSocketGroup and i == (group.mainActiveSkill or 1)))
 	end
 	return entry
@@ -324,24 +325,32 @@ function M.skills_set_main(args)
 	end)
 end
 
+local function findSpectre(name)
+	local spectres, wanted, named, close = U.build().data.spectres, U.lower(name), {}, {}
+	if name and spectres[name] then
+		return name
+	end
+	for id, minion in pairs(spectres) do
+		if U.lower(minion.name) == wanted or U.lower(id) == wanted then
+			table.insert(named, id)
+		elseif U.matches(minion.name .. " " .. id, name) then
+			table.insert(close, minion.name .. " (" .. id .. ")")
+		end
+	end
+	table.sort(named)
+	table.sort(close)
+	if #named > 1 then
+		U.fail("'%s' names %d spectres; pass one of these ids: %s", tostring(name), #named, table.concat(named, ", "))
+	elseif not named[1] then
+		U.fail("Spectre '%s' not found. Candidates: %s", tostring(name), table.concat(U.limit(close, 15), "; "))
+	end
+	return named[1]
+end
+
 function M.skills_add_spectre(args)
 	return U.mutate("add spectre", function()
 		local build = U.build()
-		local found
-		for id, minion in pairs(build.data.minions) do
-			if U.lower(minion.name) == U.lower(args.name) or id == args.name then
-				found = id
-			end
-		end
-		if not found then
-			local names = {}
-			for id, minion in pairs(build.data.spectres) do
-				if U.matches(minion.name .. " " .. id, args.name) then
-					table.insert(names, minion.name .. " (" .. id .. ")")
-				end
-			end
-			U.fail("Spectre '%s' not found. Candidates: %s", tostring(args.name), table.concat(U.limit(names, 15), "; "))
-		end
+		local found = findSpectre(args.name)
 		if not isValueInTable(build.spectreList, found) then
 			table.insert(build.spectreList, found)
 		end
@@ -357,5 +366,7 @@ function M.skills_full_dps()
 	end
 	return { fullDPS = U.round(output.FullDPS, 1), fullDotDPS = U.round(output.FullDotDPS, 1), skills = out }
 end
+
+U.skillGroupEntry = groupEntry
 
 return M

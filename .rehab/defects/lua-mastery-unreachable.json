@@ -1,0 +1,19 @@
+{
+  "root_cause": "tree_set_mastery selected an effect on a mastery with no allocation path; PoB's AllocNode then refused the node, so the selection was recorded on a node that stayed unallocated and the call reported success.",
+  "prevention": "tree_set_mastery fails when the node is neither allocated nor reachable, before selecting the effect. A test clears a mastery's path and requires the failure with no undo entry or allocated mastery.",
+  "scope": "Searched tree.lua for selectMastery callers: tree_allocate already checked reachability; tree_set_mastery did not.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/lua/api/tree.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -p no:cacheprovider tests/test_engine_hardening.py -k \"test_mastery_on_an_unreachable\"",
+    "failure": "Without the reachability condition the call did not raise 'cannot be connected' (DID NOT RAISE).",
+    "success": "The unreachable mastery is rejected, the history depth is unchanged and no mastery is allocated.",
+    "mutation": "Replaced `if node.type ~= \"Mastery\" or not (node.alloc or node.path) then` with `if node.type ~= \"Mastery\" then`; the test failed as expected; the exact reverse edit restored green.",
+    "sha256": "d7ac1144f06224eff86f9bc13b32d3fa19768ee9b29875ea445fa341b2a3bdac"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "root_cause": "U.mutate, build_new, build_load_xml, build_restore and build_import_character pushed an undo checkpoint and changed the live build before every step had succeeded, so a step that failed halfway left a half-applied build and a stray undo entry; calc_what_if reset the undo history only after a reload that could itself throw.",
+  "prevention": "history.lua adds U.transaction, which copies the undo history, checkpoints, runs the change and the recalculation under pcall and, on any error, restores the copied history and reloads the checkpoint before rethrowing; U.mutate and every build replacement go through it, and calc_what_if restores the history before it rethrows a failed reload. Engine tests fail a mutation halfway, at the 40-entry history cap, and fail what-if's reload.",
+  "scope": "Searched src/pob_mcp/lua/api for U.checkpoint, U.mutate, U.loadXML and U.history writers: U.mutate (all mutating handlers), build_new, build_load_xml, build_restore, build_import_character and calc_what_if were affected; build_notes cannot fail after its checkpoint and build_undo reloads XML that saveXML produced.",
+  "found": 6,
+  "fixed": 6,
+  "paths": [
+    "src/pob_mcp/lua/api/history.lua",
+    "src/pob_mcp/lua/api/util.lua",
+    "src/pob_mcp/lua/api/init.lua",
+    "src/pob_mcp/lua/api/build.lua",
+    "src/pob_mcp/lua/api/calc.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -p no:cacheprovider tests/test_engine_hardening.py -k \"test_failed_mutation or test_build_replacements or test_what_if_restores_history\"",
+    "failure": "With the rollback disabled (if not ok -> if false) the half-applied calls returned without an error (3 failed: DID NOT RAISE); with U.history aliased instead of copied the at-cap undo stack lost its oldest entry ('add skill group' != 'edit notes'); without the history restore in calc_what_if the reload-failure test saw 3 == 2 entries.",
+    "success": "tests/test_engine_hardening.py passes (20 passed) and the full suite passes (529 passed, 5 live skips).",
+    "mutation": "Replaced `if not ok then` with `if false then` in U.transaction, `{ unpack(U.history) }` with `U.history`, and deleted `U.history = savedHistory` in calc_what_if, one at a time; each targeted test failed and each exact reverse edit restored green.",
+    "sha256": "d7ac1144f06224eff86f9bc13b32d3fa19768ee9b29875ea445fa341b2a3bdac"
+  }
+}

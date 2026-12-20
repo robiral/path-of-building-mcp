@@ -8,6 +8,8 @@ local NUMBER = "%d+%.?%d*"
 -- WHY: a hybrid mod missing its other line costs more than leaving the line unmatched, so the reported problem is the
 -- line itself; ranges and limits cost less, so the closest legal reading wins.
 local UNCOVERED, HALF, OUTSIDE, OVER = 100, 150, 10, 10
+--- Search steps before the legality check settles for the best reading found so far.
+U.craftSearchSteps = 50000
 
 local function shapeOf(text)
 	return (text:gsub(RANGE, "#"):gsub(NUMBER, "#"))
@@ -241,8 +243,11 @@ local function search(lines, limit, craftLimit)
 		end
 		return true
 	end
+	local steps, truncated = 0, false
 	local function visit(i)
-		if best and bound() >= best.cost then
+		steps = steps + 1
+		truncated = truncated or (steps > U.craftSearchSteps and best ~= nil)
+		if truncated or (best and bound() >= best.cost) then
 			return
 		end
 		local line = lines[i]
@@ -276,7 +281,7 @@ local function search(lines, limit, craftLimit)
 		end
 	end
 	visit(1)
-	return best
+	return best, truncated
 end
 
 local function check(item)
@@ -301,7 +306,7 @@ local function check(item)
 		table.sort(line.candidates, function(a, b) return a.key < b.key end)
 	end
 	local limit = limits(item, extra)
-	local best = search(lines, limit, multimod and 3 or 1)
+	local best, truncated = search(lines, limit, multimod and 3 or 1)
 	local affixes = {}
 	for _, family in ipairs(best.families) do
 		local sources = {}
@@ -315,7 +320,7 @@ local function check(item)
 	return {
 		legal = best.cost == 0, prefixes = best.counts.Prefix, suffixes = best.counts.Suffix,
 		limits = { prefixes = limit.Prefix, suffixes = limit.Suffix }, itemLevel = item.itemLevel, affixes = affixes,
-		issues = best.issues[1] and best.issues or nil,
+		issues = best.issues[1] and best.issues or nil, truncated = truncated or nil,
 		note = not item.itemLevel and "no 'Item Level:' line, so every tier counts; add one to check tiers" or nil,
 	}
 end

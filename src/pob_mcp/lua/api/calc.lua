@@ -341,7 +341,7 @@ local WHAT_IF_METHODS = {
 
 -- Applies a list of mutations, reports the combined stat changes, then restores the build unless keep=true.
 function M.calc_what_if(args)
-	local ops = args.operations
+	local ops = U.stripOperationNulls(args).operations
 	if type(ops) ~= "table" or #ops == 0 then
 		U.fail("Provide 'operations': a list of {method, args} using mutating tool names (e.g. tree_allocate, items_equip, config_set)")
 	end
@@ -367,9 +367,14 @@ function M.calc_what_if(args)
 	local changes = ok and U.statDiff(before, U.statSnapshot(), args.limit or 60) or nil
 	local sidebar = ok and U.sidebar() or nil
 	if not ok or not args.keep then
-		U.loadXML(xml, U.build().buildName)
-		U.recalc()
+		local restored, restoreErr = pcall(function()
+			U.loadXML(xml, U.build().buildName)
+			U.recalc()
+		end)
 		U.history = savedHistory
+		if ok and not restored then
+			ok, err = false, restoreErr
+		end
 	end
 	if not ok then
 		error(err, 0)

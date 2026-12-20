@@ -303,8 +303,8 @@ end
 function M.tree_set_mastery(args)
 	return U.mutate("set mastery", function()
 		local node = U.findNode(args.node, true)
-		if node.type ~= "Mastery" then
-			U.fail("'%s' is not a mastery node", nodeName(node))
+		if node.type ~= "Mastery" or not (node.alloc or node.path) then
+			U.fail(node.type ~= "Mastery" and "'%s' is not a mastery node" or "'%s' cannot be connected to the current tree (wrong ascendancy or unreachable)", nodeName(node))
 		end
 		local effect = selectMastery(node, args.effect)
 		spec():AddUndoState()

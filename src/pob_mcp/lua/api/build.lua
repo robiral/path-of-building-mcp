@@ -180,12 +180,12 @@ local function applyCharacter(args)
 end
 
 function M.build_new(args)
-	U.checkpoint("new build")
-	U.main():SetMode("BUILD", false, args.name or "New build")
-	U.frame()
-	U.frame()
-	applyCharacter({ className = args.className or "Scion", ascendancy = args.ascendancy, level = args.level or 1, bandit = args.bandit, resetTree = true })
-	U.recalc()
+	U.transaction("new build", function()
+		U.main():SetMode("BUILD", false, args.name or "New build")
+		U.frame()
+		U.frame()
+		applyCharacter({ className = args.className or "Scion", ascendancy = args.ascendancy, level = args.level or 1, bandit = args.bandit, resetTree = true })
+	end)
 	return M.build_info()
 end
 
@@ -193,9 +193,9 @@ function M.build_load_xml(args)
 	if not args.xml or not args.xml:find("<PathOfBuilding", 1, true) then
 		U.fail("Expected Path of Building XML (root element <PathOfBuilding>)")
 	end
-	U.checkpoint("load build")
-	U.loadXML(args.xml, args.name)
-	U.recalc()
+	U.transaction("load build", function()
+		U.loadXML(args.xml, args.name)
+	end)
 	return M.build_info()
 end
 
@@ -232,7 +232,11 @@ function M.build_history()
 end
 
 function M.build_snapshot(args)
-	local name = args.name or ("snapshot " .. tostring(#U.sortedKeys(U.snapshots) + 1))
+	local name, number = args.name, #U.sortedKeys(U.snapshots)
+	while not name or (not args.name and U.snapshots[name]) do
+		number = number + 1
+		name = "snapshot " .. number
+	end
 	U.snapshots[name] = { xml = U.saveXML(), stats = U.statSnapshot() }
 	return { saved = name, snapshots = U.sortedKeys(U.snapshots) }
 end
@@ -242,9 +246,9 @@ function M.build_restore(args)
 	if not snap then
 		U.fail("No snapshot named '%s'. Existing: %s", tostring(args.name), table.concat(U.sortedKeys(U.snapshots), ", "))
 	end
-	U.checkpoint("restore " .. args.name)
-	U.loadXML(snap.xml, U.build().buildName)
-	U.recalc()
+	U.transaction("restore " .. args.name, function()
+		U.loadXML(snap.xml, U.build().buildName)
+	end)
 	return M.build_info()
 end
 
@@ -329,17 +333,28 @@ function M.build_notes(args)
 	return { notes = notesTab.controls.edit.buf }
 end
 
+local function decodeCharacterJson(text, field)
+	if text == nil then
+		return nil
+	end
+	local decoded, _, err = require("dkjson").decode(tostring(text))
+	if type(decoded) ~= "table" then
+		U.fail("%s is not a JSON object%s", field, err and (": " .. err) or "")
+	end
+	return decoded
+end
+
 function M.build_import_character(args)
 	local build = U.build()
-	local json = require("dkjson")
-	U.checkpoint("import character")
-	if args.itemsJson then
-		build.importTab:ImportItemsAndSkills(json.decode(args.itemsJson), true, true)
-	end
-	if args.passivesJson then
-		build.importTab:ImportPassiveTreeAndJewels(json.decode(args.passivesJson))
-	end
-	U.recalc()
+	local items, passives = decodeCharacterJson(args.itemsJson, "itemsJson"), decodeCharacterJson(args.passivesJson, "passivesJson")
+	U.transaction("import character", function()
+		if items then
+			build.importTab:ImportItemsAndSkills(items, true, true)
+		end
+		if passives then
+			build.importTab:ImportPassiveTreeAndJewels(passives)
+		end
+	end)
 	return M.build_info()
 end
 

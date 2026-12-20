@@ -55,7 +55,7 @@ local function activeLoadoutName(build)
 	return nil
 end
 
-local function findLoadout(build, name)
+local function findLoadout(build, name, missing)
 	local names = loadoutNames(build)
 	local found
 	for _, candidate in ipairs(names) do
@@ -72,7 +72,7 @@ local function findLoadout(build, name)
 	end
 	local loadout = found and build:GetLoadoutByName(found)
 	if not (loadout and loadout.specId) then
-		U.fail("No loadout named '%s'. Loadouts: %s", tostring(name), names[1] and table.concat(names, ", ") or "none")
+		U.fail("%s '%s'. Loadouts: %s", missing or "No loadout named", tostring(name), names[1] and table.concat(names, ", ") or "none")
 	end
 	return found, loadout
 end
@@ -131,6 +131,51 @@ local function activate(build, loadout)
 	build:SyncLoadouts()
 end
 
+--- Item sets and passive trees, other than the active ones, that still equip an item.
+function U.otherItemUsers(itemId)
+	local build, users = U.build(), {}
+	local tab = build.itemsTab
+	for _, id in ipairs(tab.itemSetOrderList) do
+		local set = tab.itemSets[id]
+		for slotName, state in pairs(id ~= tab.activeItemSetId and set or {}) do
+			if type(state) == "table" and state.selItemId == itemId then
+				table.insert(users, { kind = "itemSet", id = id, title = set.title or "Default", slot = slotName })
+			end
+		end
+	end
+	for index, spec in ipairs(build.treeTab.specList) do
+		for nodeId, id in pairs(index ~= build.treeTab.activeSpec and spec.jewels or {}) do
+			if id == itemId then
+				table.insert(users, { kind = "passiveTree", id = index, title = spec.title or "Default", socketNode = nodeId })
+			end
+		end
+	end
+	return users
+end
+
+--- One loadout's items and skills, read without switching to it; the active loadout when no name is given.
+function M.build_loadout_read(args)
+	local build = U.build()
+	local name, loadout
+	if args.name == nil or args.name == "" then
+		name = activeLoadoutName(build)
+		if not name then
+			U.fail("No loadout is active (the active tree, item, skill and config sets do not form one); pass a name")
+		end
+		loadout = build:GetLoadoutByName(name)
+	else
+		name, loadout = findLoadout(build, args.name, "Unknown loadout")
+	end
+	local skillSet = build.skillsTab.skillSets[loadout.skillSetId]
+	local live = loadout.skillSetId == build.skillsTab.activeSkillSetId
+	local skills = {}
+	for index, group in ipairs(skillSet and skillSet.socketGroupList or {}) do
+		table.insert(skills, U.skillGroupEntry(group, index, live))
+	end
+	local itemSet = build.itemsTab.itemSets[loadout.itemSetId] or {}
+	return { loadout = name, items = U.setItems(itemSet, build.treeTab.specList[loadout.specId]), skills = skills }
+end
+
 function M.build_loadout_list()
 	local build = U.build()
 	return { loadouts = loadoutEntries(build), sets = POBMCP.handlers.build_loadouts(), note = LOADOUT_NOTE }
@@ -153,7 +198,7 @@ function M.build_loadout_new(args)
 		end
 		local spec = build.treeTab.specList[source.specId]
 		if spec.treeVersion ~= latestTreeVersion then
-			U.fail("Loadout '%s' uses an older passive tree (%s); PoB can only copy loadouts on the current tree. Convert it in PoB or pass blank=true", sourceName, treeVersions[spec.treeVersion].display)
+			U.fail("Loadout '%s' uses an older passive tree (%s); PoB can only copy loadouts on the current tree. Convert it in PoB or pass blank=true", sourceName, (treeVersions[spec.treeVersion] or {}).display or tostring(spec.treeVersion))
 		end
 	end
 	return U.mutate("new loadout " .. name, function()
@@ -204,23 +249,22 @@ function M.build_loadout_delete(args)
 		U.fail("'%s' is the only loadout; a build needs at least one", name)
 	end
 	local nextName = activeLoadoutName(build)
-	local pobNext
 	for _, candidate in ipairs(names) do
-		if candidate ~= name then
-			nextName = (nextName == nil or nextName == name) and candidate or nextName
-			pobNext = pobNext or (not candidate:find("{", 1, true) and candidate) or nil
+		if candidate ~= name and (nextName == nil or nextName == name) then
+			nextName = candidate
 		end
 	end
+	local target = build:GetLoadoutByName(nextName)
+	local nextSpec = build.treeTab.specList[target.specId]
 	return U.mutate("delete loadout " .. name, function()
-		-- WHY: DeleteLoadout looks the next loadout up before re-syncing links, so a linked name can point past the
-		-- shortened tree list; any unlinked name is safe because the real next loadout is activated below.
-		build:DeleteLoadout(name, nextName:find("{", 1, true) and pobNext or nextName)
-		build:SyncLoadouts()
-		local nextLoadout = build:GetLoadoutByName(nextName)
-		if not (nextLoadout and nextLoadout.specId) then
-			U.fail("Deleted '%s' but could not find loadout '%s' afterwards; use undo", name, nextName)
+		-- WHY: deleting a tree shifts the later tree ids, which PoB's link table for linked names still holds, so PoB
+		-- activates nothing ("\1none" names no set) and the next loadout is found by its tree and its stable set ids.
+		build:DeleteLoadout(name, "\1none")
+		local specId = U.indexOf(build.treeTab.specList, nextSpec)
+		if not specId then
+			U.fail("Deleting '%s' also removed the passive tree of loadout '%s'", name, nextName)
 		end
-		activate(build, nextLoadout)
+		activate(build, { specId = specId, itemSetId = target.itemSetId, skillSetId = target.skillSetId, configSetId = target.configSetId })
 		return { deleted = name, active = nextName, loadouts = loadoutEntries(build) }
 	end)
 end

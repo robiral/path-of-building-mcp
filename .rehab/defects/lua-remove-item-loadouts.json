@@ -1,0 +1,20 @@
+{
+  "root_cause": "items_remove called ItemsTab:DeleteItem unless keepInInventory was set, and DeleteItem clears the item from every item set and every passive tree, so removing gear in one loadout silently stripped it from the others.",
+  "prevention": "items_remove asks U.otherItemUsers for the inactive item sets and passive trees that still equip the item and only unequips it from the active slots when any do, reporting keptForOtherLoadouts and usedBy; DeleteItem runs only when nothing else uses the item. An engine test removes shared gear in one loadout and checks the other.",
+  "scope": "Searched src/pob_mcp/lua/api for DeleteItem and SetSelItemId(0): only items_remove deletes items; equip paths replace a slot's selection without deleting the previous item.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/lua/api/items.lua",
+    "src/pob_mcp/lua/api/loadouts.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -p no:cacheprovider tests/test_engine_hardening.py -k \"test_removing_an_item\"",
+    "failure": "With `local users = {}` forced, test_removing_an_item_keeps_it_for_other_loadouts failed with KeyError: 'keptForOtherLoadouts', because the item was deleted from every loadout.",
+    "success": "Both removal tests pass: shared gear stays in the Default loadout, unshared gear is deleted outright.",
+    "mutation": "Replaced the U.otherItemUsers call with `local users = {}` in items_remove; the test failed as expected; the exact reverse edit restored green.",
+    "sha256": "d7ac1144f06224eff86f9bc13b32d3fa19768ee9b29875ea445fa341b2a3bdac"
+  }
+}

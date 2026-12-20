@@ -277,7 +277,11 @@ function M.config_custom_mods(args)
 			if mode == "remove" then
 				table.remove(list, index)
 			elseif mode == "toggle" then
-				list[index].enabled = args.enabled ~= nil and args.enabled or not list[index].enabled
+				if args.enabled ~= nil then
+					list[index].enabled = args.enabled
+				else
+					list[index].enabled = not list[index].enabled
+				end
 			else
 				list[index].text = args.text or list[index].text
 				list[index].title = args.title or list[index].title

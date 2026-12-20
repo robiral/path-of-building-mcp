@@ -1,0 +1,19 @@
+{
+  "root_cause": "data_coverage's scanBuild read every item slot, including the weapon set PoB leaves out of calculation, so unsupported lines on swap weapons were reported as gaps in the live build.",
+  "prevention": "scanBuild skips slots whose weaponSet is not the active one, as CalcSetup does. A test equips the same unsupported wand in Weapon 1 Swap and then Weapon 1 and checks only the active one is reported.",
+  "scope": "Searched the Lua API for loops over itemsTab.slots: coverage.lua scanBuild was the only one reporting item lines; items_list and items_slots list slots without calculating them.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/lua/api/coverage.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -p no:cacheprovider tests/test_engine_hardening.py -k \"test_coverage_skips\"",
+    "failure": "Without the weapon-set clause the swap wand's unsupported line appeared in the findings.",
+    "success": "The swap wand is skipped and the same wand in Weapon 1 is reported.",
+    "mutation": "Removed ` or (slot.weaponSet and slot.weaponSet ~= weaponSet)` from scanBuild; the test failed as expected; the exact reverse edit restored green.",
+    "sha256": "d7ac1144f06224eff86f9bc13b32d3fa19768ee9b29875ea445fa341b2a3bdac"
+  }
+}
