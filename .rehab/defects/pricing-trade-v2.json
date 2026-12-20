@@ -1,0 +1,24 @@
+{
+  "root_cause": "The trade stat index kept only entry text, so option stats (amulet anoints, cluster jewel enchants, Impossible Escape, Thread of Hope, Forbidden Flame/Flesh) never matched and were dropped from searches. Every matched value got a tolerance, so exact stats (cluster passive counts, timeless jewel seeds) matched wrong items. price_rares required crafted and enchant lines a buyer adds themselves and gave up on an empty fully-ANDed search. Roll-sensitive and Foulborn uniques were priced as their cheapest poe.ninja roll without saying so. One failed poe.ninja overview aborted the whole estimate, weapon-swap slots were added to the total, and gem fallbacks and gem counts were ignored.",
+  "prevention": "prices_stats.build_tables indexes every option.options entry as the stat text with # filled in and match_line returns a StatMatch carrying the option id and an exact flag, so match_filter sends {option} or min == max by construction. price_rares sends crafted and enchant lines as disabled filters and lists them in excluded, and retries once with a count group. TRADE_PRICED_UNIQUES and Foulborn names route to trade or carry priceBasis/mutated. Ninja._rows turns a failed type into [] plus a failure, overview serves the stale copy, _guard isolates each price section, and the Ledger reports side slots under excludedSlots with coverage and complete. tests/test_prices_v2.py pins each behaviour offline.",
+  "scope": "Searched src/pob_mcp for stats_index, match_line, _stat_filter, search_item_text, price_rares, price_uniques, price_gems, Ninja.lookup and _rows callers: prices.py, prices_build.py, toolset_prices.py and the pinned price tests. Checked option-bearing stats (anoints, cluster enchants, unique jewel options), exact templates (cluster passive counts, all five timeless jewel seed lines), slot names from ItemsTab.lua (Weapon 1/2 Swap, Graft 1/2) and the Foulborn naming in PoB's Item.lua and CompareBuySimilar.lua.",
+  "found": 9,
+  "fixed": 9,
+  "paths": [
+    "src/pob_mcp/prices_stats.py",
+    "src/pob_mcp/prices.py",
+    "src/pob_mcp/prices_build.py",
+    "src/pob_mcp/prices_ledger.py",
+    "src/pob_mcp/prices_ninja.py",
+    "src/pob_mcp/toolset_prices.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_prices_v2.py",
+    "command": ".venv\\Scripts\\python -m pytest -p no:faulthandler -q -rs tests/test_prices_v2.py",
+    "failure": "Before the fix 'Allocates Constitution' and cluster enchant lines were unmatched, 'Adds 8 Passive Skills' was sent as min 7 without a max, price_rares required the crafted +20 Intelligence line, an empty rare search was unpriced, a failed UniqueArmour overview raised out of price_build and a Weapon 1 Swap bow was counted in the total.",
+    "success": "25 passed: option lines emit {option: id}, exact stats send min == max, price_rares disables crafted lines and reports excluded, an empty search retries with a count group (min 3 of 4), uniques route or carry priceBasis/mutated, failed overviews become warnings with complete false, and swap/hidden graft slots sit in excludedSlots.",
+    "mutation": "Seven one-line faults, each reverted after: dropping the options setdefault, `if False:` for the exact branch, `options = {}` for drop_crafted, `if True:` for the relax guard, `except KeyError` in _guard, `raise` instead of `return stale`, and `priced = list(self.priced)` in Ledger.summary each failed exactly one targeted test (1 failed per run); all 25 pass after reverting.",
+    "sha256": "f594f91f57f91cc61430fa68072055167dd635cc6779d2af8fa86be6cee10190"
+  }
+}

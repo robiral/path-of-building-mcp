@@ -14,6 +14,8 @@ from . import net
 BASE = "https://poedb.tw/us/"
 CDN = "https://cdn.poedb.tw/"
 INDEX_TTL = 24 * 3600
+CATEGORY_LIMIT = 80
+HEADING_LIMIT = 80
 
 _SKIP = {"script", "style", "noscript", "svg", "nav", "header", "footer", "form", "button", "select", "iframe", "head"}
 _BLOCK = {
@@ -121,21 +123,31 @@ class PoeDB:
             return self._index
 
     def search(self, query: str, kind: str | None = None, limit: int = 15) -> list[dict]:
-        """Rank poedb pages whose title contains every word of ``query``; ``kind`` filters the category label."""
-        words = [w for w in query.lower().split() if w]
-        if not words:
+        """Rank poedb pages whose title contains every word of ``query``; ``kind`` filters the category label.
+
+        An empty ``query`` lists the pages of ``kind``. With no hits the single result carries ``noResults`` and the
+        index's category labels, so the next search can pick a valid ``kind``.
+        """
+        words = [w for w in (query or "").lower().split() if w]
+        if not words and not kind:
             return []
+        index = self._load_index()
         scored = []
-        for entry in self._load_index():
+        for entry in index:
             label = str(entry.get("label", "")).strip()
             low = label.lower()
             desc = str(entry.get("desc", ""))
             if kind and kind.lower() not in desc.lower():
                 continue
             if all(w in low for w in words):
-                exact = low == query.lower().strip()
-                starts = low.startswith(words[0])
+                exact = bool(words) and low == query.lower().strip()
+                starts = bool(words) and low.startswith(words[0])
                 scored.append((0 if exact else 1 if starts else 2, len(label), label, desc, str(entry["value"])))
+        if not scored:
+            categories = sorted({str(entry.get("desc", "")).strip() for entry in index} - {""})
+            hint = f"No poedb page title matches '{query}'" + (f" in category '{kind}'" if kind else "")
+            return [{"title": None, "category": None, "page": None, "url": None, "noResults": True,
+                     "hint": hint + "; try fewer words or one of these categories.", "categories": categories[:CATEGORY_LIMIT]}]
         scored.sort()
         return [
             {"title": label, "category": desc, "page": value, "url": BASE + quote(value, safe="/_-.()'")}
@@ -166,7 +178,9 @@ class PoeDB:
         if find:
             hit = text.lower().find(find.lower())
             if hit < 0:
-                return {"url": url, "found": False, "totalChars": len(text), "text": ""}
+                headings = [line for line in text.splitlines() if line.startswith("#")][:HEADING_LIMIT]
+                note = f"'{find}' is not on this page. Its headings:\n" + "\n".join(headings) if headings else f"'{find}' is not on this page."
+                return {"url": url, "found": False, "totalChars": len(text), "headings": headings, "text": note}
             offset = max(0, text.rfind("\n", 0, max(0, hit - 200)) + 1)
         chunk = text[offset : offset + max_chars]
         end = offset + len(chunk)

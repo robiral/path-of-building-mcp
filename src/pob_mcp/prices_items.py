@@ -138,6 +138,14 @@ def _sockets(item: dict) -> str:
     return out
 
 
+def _links(item: dict) -> int:
+    groups: dict = {}
+    for socket in item.get("sockets") or []:
+        if isinstance(socket, dict):
+            groups[socket.get("group")] = groups.get(socket.get("group"), 0) + 1
+    return max(groups.values(), default=0)
+
+
 def _quality(item: dict) -> int | None:
     for prop in item.get("properties") or []:
         if isinstance(prop, dict) and prop.get("name") == "Quality" and prop.get("values"):
@@ -190,6 +198,10 @@ def listing_summary(entry: dict, rates: dict | None) -> dict:
         "base": _clean(item.get("typeLine")),
         "itemLevel": item.get("ilvl"),
         "corrupted": bool(item.get("corrupted")),
+        "fractured": bool(item.get("fractured")),
+        "synthesised": bool(item.get("synthesised")),
+        "links": _links(item),
+        "influences": sorted(key for key, value in (item.get("influences") or {}).items() if value),
         "listedAt": listing.get("indexed"),
         "mods": [text + ("" if category == "explicit" else f" ({category})") for category, text in item_mods(item)],
         "itemText": item_text(item),

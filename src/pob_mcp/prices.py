@@ -6,7 +6,6 @@ This module holds the trade client and re-exports the rest of the price API. No 
 from __future__ import annotations
 
 import json
-import math
 import re
 import time
 from collections.abc import Callable, Iterable
@@ -14,18 +13,34 @@ from typing import Any
 from urllib.parse import quote
 
 from . import net
-from .prices_core import PSEUDO, TIMEOUT, TRADE, RateLimiter, Request, TTLCache, fold_name, pseudo_id, read_json, to_chaos
+from .prices_core import PSEUDO, TIMEOUT, TRADE, RateLimiter, Request, TTLCache, as_number, pseudo_id, read_json, to_chaos
 from .prices_items import LocalScope, item_text, listing_summary, local_base, local_scope, parse_item_text
 from .prices_ninja import EXCHANGE_TYPES, ITEM_TYPES, SEARCH_ORDER, UNIQUE_TYPES, Ninja
+from .prices_query import RARITIES, search_body
+from .prices_stats import (
+    STAT_CATEGORIES,
+    STATS_MAX_BYTES,
+    StatMatch,
+    StatTables,
+    _split_category,
+    _stat_filter,
+    as_filter,
+    build_tables,
+    match_filter,
+    match_line,
+)
 
 __all__ = [
     "EXCHANGE_TYPES",
     "ITEM_TYPES",
     "PSEUDO",
+    "RARITIES",
     "SEARCH_ORDER",
+    "STAT_CATEGORIES",
     "UNIQUE_TYPES",
     "Ninja",
     "RateLimiter",
+    "StatMatch",
     "Trade",
     "item_text",
     "local_base",
@@ -36,69 +51,22 @@ __all__ = [
 ]
 
 TRADE_SITE = "https://www.pathofexile.com/trade/search/"
-STATS_MAX_BYTES = 16 * 1024 * 1024
 FETCH_BATCH = 10
 DEFAULT_PENALTY = 10.0
-STAT_CATEGORIES = ("explicit", "implicit", "crafted", "enchant", "fractured", "pseudo")
-RARITIES = ("normal", "magic", "rare", "unique", "nonunique")
+FOULBORN = "foulborn "
 
 _HASH = re.compile(r"[0-9a-f]{16,128}")
 _QUERY_ID = re.compile(r"[A-Za-z0-9_-]{1,4096}")
-_STAT_ID = re.compile(r"[a-z_]+\.[\w.|]+")
-_TAG = re.compile(r"^\{([^{}]*)\}")
-_SUFFIX = re.compile(r"\s*\((crafted|implicit|enchant|fractured)\)$", re.I)
-_NUMBER = re.compile(r"([+-]?)(\d+(?:\.\d+)?)")
-_SWAPS = (("reduced", "increased"), ("increased", "reduced"), ("less", "more"), ("more", "less"))
-_ARMOUR_LOCAL = re.compile(r"\b(armour|evasion|energy shield|ward|chance to block)\b", re.I)
 
 
-def _stat_filter(stat_id: str, low: float | None, high: float | None) -> dict:
-    if not isinstance(stat_id, str) or not _STAT_ID.fullmatch(stat_id):
-        raise ValueError(f"Invalid trade stat id '{stat_id}'")
-    value = {key: bound for key, bound in (("min", low), ("max", high)) if bound is not None}
-    return {"id": stat_id, "value": value} if value else {"id": stat_id}
+def _pseudo_key(text: str) -> str:
+    words = re.sub(r"[+#%_-]", " ", text.lower()).split()
+    return " ".join(word for word in words if word != "to")
 
 
-def _norm(text: str) -> str:
-    return " ".join(text.lower().split())
-
-
-def _split_category(line: str, default: str) -> tuple[str, str]:
-    category, text = default, line.strip()
-    while match := _TAG.match(text):
-        tag = match.group(1).split(":", 1)[0].lower()
-        if tag in ("crafted", "enchant", "fractured", "implicit"):
-            category = tag
-        text = text[match.end() :]
-    if match := _SUFFIX.search(text):
-        category = match.group(1).lower()
-        text = text[: match.start()]
-    return category, text.strip()
-
-
-def _template(text: str) -> tuple[str, float | None]:
-    values: list[float] = []
-
-    def replace(match: re.Match) -> str:
-        values.append(float(match.group(2)) * (-1 if match.group(1) == "-" else 1))
-        return "+#" if match.group(1) else "#"
-
-    template = _NUMBER.sub(replace, text)
-    if len(values) >= 2 and _norm(template).startswith("adds # to #"):
-        return template, (values[0] + values[1]) / 2
-    return template, values[0] if values else None
-
-
-def _prefers_local(key: str, local: bool | LocalScope | None) -> bool:
-    if local == "armour":
-        return _ARMOUR_LOCAL.search(key) is not None
-    return local is True or local == "weapon"
-
-
-def _round_down(value: float, tolerance: float) -> float | int:
-    # WHY: the epsilon stops binary rounding (26 * 0.85 = 22.0999...) from dropping a step when rounding down.
-    scaled = value * (1 - tolerance) + 1e-9
-    return int(math.floor(scaled)) if float(value).is_integer() else math.floor(scaled * 10) / 10
+def _optional(line: str, category: str, cluster: bool) -> bool:
+    tag = _split_category(line, category)[0]
+    return tag == "crafted" or (tag == "enchant" and not cluster)
 
 
 class Trade:
@@ -119,52 +87,52 @@ class Trade:
         self.max_wait = max_wait
         self._cache = TTLCache(clock, ttl)
 
-    def stats_index(self) -> dict[str, dict[str, str]]:
-        """Normalised stat text -> trade stat id, per category (explicit, implicit, crafted, enchant, fractured, pseudo)."""
+    def stat_tables(self) -> StatTables:
+        """The cached text and option indexes of the trade site's stat list."""
 
-        def load() -> dict[str, dict[str, str]]:
+        def load() -> StatTables:
             body, _ = self._request(
                 TRADE + "data/stats", net.TRADE_HOSTS, path_prefix=net.TRADE_PREFIX, timeout=TIMEOUT, max_bytes=STATS_MAX_BYTES
             )
-            index: dict[str, dict[str, str]] = {category: {} for category in STAT_CATEGORIES}
-            for group in read_json(body, "the trade API").get("result") or []:
-                entries = group.get("entries") if isinstance(group, dict) else None
-                for entry in [entry for entry in entries or [] if isinstance(entry, dict)]:
-                    stat_id, text = str(entry.get("id") or ""), entry.get("text")
-                    category = stat_id.split(".", 1)[0]
-                    if category in index and isinstance(text, str):
-                        index[category].setdefault(_norm(text), stat_id)
-            return index
+            return build_tables(read_json(body, "the trade API"))
 
         return self._cache.get(("stats",), load)
+
+    def stats_index(self) -> dict[str, dict[str, str]]:
+        """Normalised stat text -> trade stat id, per category (explicit, implicit, crafted, enchant, fractured, pseudo)."""
+        return self.stat_tables().text
+
+    def match(self, line: str, *, local: bool | LocalScope | None = False, category: str = "explicit") -> StatMatch | None:
+        """The trade stat of a mod line with its value, option id and exactness (see ``prices_stats.match_line``)."""
+        return match_line(self.stat_tables(), line, local=local, category=category)
 
     def match_line(
         self, line: str, *, local: bool | LocalScope | None = False, category: str = "explicit"
     ) -> tuple[str, float | None] | None:
-        """Trade stat id and value for a mod line, or None.
+        """Trade stat id and value for a mod line, or None; option stats return a None value (use ``match``)."""
+        hit = self.match(line, local=local, category=category)
+        return (hit.id, hit.value) if hit else None
 
-        PoB tags (``{crafted}``, ``{enchant}``, ``{fractured}``, ``{range:..}``, ...) and in-game suffixes pick the
-        category; the line's category is tried before explicit. ``local`` True or ``"weapon"`` prefers ``(Local)`` stats;
-        ``"armour"`` prefers them only for armour, evasion, energy shield, ward and block lines, so accuracy, attack
-        speed or leech on gloves and helmets match the global stat. "reduced"/"less" fall back to the "increased"/"more" stat with a negated value.
-        """
-        category, text = _split_category(line, category)
-        template, value = _template(text)
-        index = self.stats_index()
-        key = _norm(template)
-        candidates = [(key, value)]
-        for word, other in _SWAPS:
-            if re.search(rf"\b{word}\b", key):
-                candidates.append((re.sub(rf"\b{word}\b", other, key, count=1), -value if value is not None else None))
-        categories = [category] + ([] if category == "explicit" else ["explicit"])
-        for candidate, candidate_value in candidates:
-            prefer = _prefers_local(candidate, local)
-            for name in categories:
-                table = index.get(name) or {}
-                for option in (candidate + " (local)", candidate) if prefer else (candidate, candidate + " (local)"):
-                    if option in table:
-                        return table[option], candidate_value
-        return None
+    def pseudo_id(self, key: str) -> str:
+        """A pseudo stat id from a trade id, a friendly alias (``life``) or the stat's text (``total maximum life``)."""
+        try:
+            return pseudo_id(key)
+        except ValueError:
+            wanted = _pseudo_key(key)
+            table = self.stats_index().get("pseudo") or {}
+            found = [stat_id for text, stat_id in table.items() if _pseudo_key(text) in (wanted, "total " + wanted)]
+            if found:
+                return found[0]
+            raise ValueError(
+                f"Unknown pseudo stat '{key}'; use a trade stat id, one of {', '.join(PSEUDO)}, or a pseudo stat's text"
+                " such as 'total maximum life' or 'total to cold resistance'"
+            ) from None
+
+    def _pseudo_filter(self, key: str, bound: Any) -> dict:
+        low, high = (bound.get("min"), bound.get("max")) if isinstance(bound, dict) else (bound, None)
+        if (low is not None and as_number(low) is None) or (high is not None and as_number(high) is None):
+            raise ValueError(f"Pseudo '{key}' needs a number or {{min, max}} numbers")
+        return _stat_filter(self.pseudo_id(key), low, high)
 
     def search(
         self,
@@ -172,37 +140,21 @@ class Trade:
         *,
         name: str | None = None,
         base: str | None = None,
-        stats: Iterable[tuple[str, float | None, float | None]] = (),
-        pseudo: dict[str, float] | None = None,
-        item_level_min: int | None = None,
-        links_min: int | None = None,
-        rarity: str | None = None,
-        online: bool = True,
+        stats: Iterable[tuple[str, float | None, float | None] | dict] = (),
+        pseudo: dict[str, Any] | None = None,
         limit: int = 10,
+        count_min: int | None = None,
+        **listing: Any,
     ) -> dict:
-        """Cheapest listings first: one search POST, then one fetch of up to ``min(limit, 10)`` results."""
-        filters = [_stat_filter(stat_id, low, high) for stat_id, low, high in stats]
-        filters += [_stat_filter(pseudo_id(key), low, None) for key, low in (pseudo or {}).items()]
-        query: dict[str, Any] = {"status": {"option": "online" if online else "any"}}
-        if name:
-            query["name"] = fold_name(name).strip()
-        if base:
-            query["type"] = fold_name(base).strip()
-        if filters:
-            query["stats"] = [{"type": "and", "filters": filters}]
-        groups: dict[str, Any] = {}
-        if rarity:
-            if rarity.lower() not in RARITIES:
-                raise ValueError(f"rarity must be one of: {', '.join(RARITIES)}")
-            groups["type_filters"] = {"filters": {"rarity": {"option": rarity.lower()}}}
-        if item_level_min is not None:
-            groups["misc_filters"] = {"filters": {"ilvl": {"min": item_level_min}}}
-        if links_min is not None:
-            groups["socket_filters"] = {"filters": {"links": {"min": links_min}}}
-        if groups:
-            query["filters"] = groups
-        body = json.dumps({"query": query, "sort": {"price": "asc"}}).encode()
-        found = self._call("search", TRADE + "search/" + quote(league, safe=""), body)
+        """Cheapest listings first: one search POST, then one fetch of up to ``min(limit, 10)`` results.
+
+        ``stats`` holds ``(id, min, max)`` tuples or filter dicts; ``pseudo`` maps names to a minimum or
+        ``{min, max}``; ``listing`` takes the ``prices_query.LISTING_FILTERS`` (rarity, online, price_max, ...).
+        """
+        filters = [as_filter(entry) for entry in stats]
+        pseudo_filters = [self._pseudo_filter(key, bound) for key, bound in (pseudo or {}).items()]
+        body = search_body(name=name, base=base, filters=filters, pseudo=pseudo_filters, count_min=count_min, **listing)
+        found = self._call("search", TRADE + "search/" + quote(league, safe=""), json.dumps(body).encode())
         query_id = str(found.get("id") or "")
         hashes = [h for h in found.get("result") or [] if isinstance(h, str) and _HASH.fullmatch(h)]
         hashes = hashes[: max(0, min(limit, FETCH_BATCH))]
@@ -221,39 +173,60 @@ class Trade:
             "listings": listings,
         }
 
-    def search_item_text(self, league: str, text: str, tolerance: float = 0.1, limit: int = 10) -> dict:
-        """Search for items like PoB/in-game ``text``: each matched mod needs at least ``value * (1 - tolerance)``."""
+    def search_item_text(
+        self,
+        league: str,
+        text: str,
+        tolerance: float = 0.1,
+        limit: int = 10,
+        *,
+        drop_crafted: bool = False,
+        count_min: int | None = None,
+        listing: dict[str, Any] | None = None,
+    ) -> dict:
+        """Search for items like PoB/in-game ``text``: each matched mod needs at least ``value * (1 - tolerance)``.
+
+        Option stats match their option and exact stats (passive counts, timeless seeds) their value. With
+        ``drop_crafted`` crafted lines and enchants (except cluster jewel enchants) are sent disabled and listed in
+        ``excluded``. A Foulborn unique is searched by its plain name with the Foulborn filter.
+        """
         parsed = parse_item_text(text)
-        stats, matched, unmatched, seen = [], [], [], set()
+        cluster = "cluster jewel" in str(parsed["base"] or "").lower()
+        filters, matched, unmatched, excluded, seen = [], [], [], [], set()
         for category, line in parsed["mods"]:
-            hit = self.match_line(line, local=parsed["localScope"], category=category)
+            hit = self.match(line, local=parsed["localScope"], category=category)
             if not hit:
                 unmatched.append(line)
                 continue
-            stat_id, value = hit
-            if stat_id in seen:
+            if hit.id in seen:
                 continue
-            seen.add(stat_id)
-            low = _round_down(value, tolerance) if value is not None and value > 0 else None
-            stats.append((stat_id, low, None))
-            matched.append({"line": line, "id": stat_id, "min": low})
+            seen.add(hit.id)
+            stat = match_filter(hit, tolerance)
+            value = stat.get("value") or {}
+            entry = {"line": line, "id": hit.id, "min": value.get("min")}
+            entry.update({key: value[key] for key in ("max", "option") if key in value})
+            if drop_crafted and _optional(line, category, cluster):
+                stat["disabled"] = entry["optional"] = True
+                excluded.append(line)
+            filters.append(stat)
+            matched.append(entry)
         unique = parsed["rarity"] in ("UNIQUE", "RELIC")
-        result = self.search(
-            league,
-            name=parsed["name"] if unique else None,
-            base=parsed["base"],
-            stats=stats,
-            rarity=None if unique or not parsed["rarity"] else "nonunique",
-            limit=limit,
-        )
+        name = parsed["name"] if unique else None
+        options: dict[str, Any] = {"rarity": None if unique or not parsed["rarity"] else "nonunique"}
+        if name and name.lower().startswith(FOULBORN):
+            name, options["foulborn"] = name[len(FOULBORN) :], True
+        options.update(listing or {})
+        result = self.search(league, name=name, base=parsed["base"], stats=filters, limit=limit, count_min=count_min, **options)
         result["matched"] = matched
         result["unmatched"] = unmatched
+        if excluded:
+            result["excluded"] = excluded
         return result
 
     def _rates(self, league: str) -> dict | None:
         try:
             return self.ninja.rates(league)
-        except net.NetError:
+        except (net.NetError, ValueError):
             return None
 
     def _call(self, policy: str, url: str, data: bytes | None = None) -> dict:

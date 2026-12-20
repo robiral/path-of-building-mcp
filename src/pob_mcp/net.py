@@ -5,9 +5,12 @@ from __future__ import annotations
 import email.utils
 import http.client
 import json
+import time
 import urllib.error
 import urllib.request
+import zlib
 from datetime import datetime, timezone
+from typing import Any, NoReturn
 from urllib.parse import unquote, urlsplit
 
 from . import __version__
@@ -16,6 +19,9 @@ USER_AGENT = f"pob-mcp/{__version__} (+https://github.com/robiral/path-of-buildi
 DEFAULT_TIMEOUT = 20.0
 DEFAULT_MAX_BYTES = 8 * 1024 * 1024
 DEFAULT_RETRY_AFTER = 5.0
+TRANSIENT_CODES = frozenset({502, 503, 504})
+RETRY_DELAY = 1.0
+GZIP_CHUNK = 64 * 1024
 
 BUILD_SITE_HOSTS = frozenset(
     {
@@ -130,26 +136,40 @@ def request(
     """GET (or POST ``data``) an allow-listed URL; return the body and the response headers (lowercase keys).
 
     Every redirect hop must stay on the allow-list and under ``path_prefix``. POST is refused except to the
-    trade search endpoint. No cookies or credentials are ever sent. HTTP 429 raises :class:`RateLimited`.
+    trade search endpoint. No cookies or credentials are ever sent. HTTP 429 raises :class:`RateLimited`. A gzip
+    body is decompressed with ``max_bytes`` enforced on the output; a GET that gets 502, 503 or 504 is retried once.
     """
     check_url(url, allowed, path_prefix)
-    headers = {"User-Agent": USER_AGENT, "Accept": "*/*"}
+    headers = {"User-Agent": USER_AGENT, "Accept": "*/*", "Accept-Encoding": "gzip"}
     if data is not None:
         _check_post(url)
         headers["Content-Type"] = content_type or "application/json"
     opener = urllib.request.build_opener(_AllowListRedirect(allowed, path_prefix))
-    req = urllib.request.Request(url, data=data, headers=headers, method="POST" if data is not None else "GET")
     host = urlsplit(url).hostname
+    attempts = 1 if data is not None else 2
+    for attempt in range(1, attempts + 1):
+        req = urllib.request.Request(url, data=data, headers=headers, method="POST" if data is not None else "GET")
+        try:
+            return _open(opener, req, timeout, max_bytes, host)
+        except urllib.error.HTTPError as exc:
+            if exc.code in TRANSIENT_CODES and attempt < attempts:
+                time.sleep(RETRY_DELAY)
+                continue
+            _raise_http(exc, host)
+    raise NetError(f"No response from {host}")
+
+
+def _open(opener: urllib.request.OpenerDirector, req: urllib.request.Request, timeout: float, max_bytes: int,
+          host: str | None) -> tuple[bytes, dict[str, str]]:
     try:
         with opener.open(req, timeout=timeout) as response:
-            body = response.read(max_bytes + 1)
             response_headers = {key.lower(): value for key, value in response.headers.items()}
-    except urllib.error.HTTPError as exc:
-        error_headers = {key.lower(): value for key, value in (exc.headers or {}).items()}
-        if exc.code == 429:
-            retry_after = retry_after_seconds(error_headers.get("retry-after"))
-            raise RateLimited(f"Rate limited by {host}; retry in {retry_after:.0f} s", retry_after, error_headers) from exc
-        raise NetError(f"HTTP {exc.code} from {host}{_error_detail(exc)}") from exc
+            if response_headers.get("content-encoding", "").strip().lower() == "gzip":
+                body = _gunzip(response, max_bytes, host)
+            else:
+                body = response.read(max_bytes + 1)
+    except urllib.error.HTTPError:
+        raise
     except urllib.error.URLError as exc:
         raise NetError(f"Could not reach {host}: {exc.reason}") from exc
     except TimeoutError as exc:
@@ -159,6 +179,34 @@ def request(
     if len(body) > max_bytes:
         raise NetError(f"Response from {host} exceeds {max_bytes} bytes")
     return body, response_headers
+
+
+def _gunzip(response: Any, max_bytes: int, host: str | None) -> bytes:
+    """Decompress a gzip body chunk by chunk, never producing (or reading) more than ``max_bytes + 1`` bytes."""
+    decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    out, read = bytearray(), 0
+    try:
+        while not decoder.eof and len(out) <= max_bytes:
+            chunk = response.read(GZIP_CHUNK)
+            if not chunk:
+                break
+            read += len(chunk)
+            out += decoder.decompress(chunk, max_bytes + 1 - len(out))
+            if decoder.unconsumed_tail or read > max_bytes:
+                raise NetError(f"Response from {host} exceeds {max_bytes} bytes")
+        if not decoder.eof and len(out) <= max_bytes:
+            raise NetError(f"Truncated gzip response from {host}")
+    except zlib.error as exc:
+        raise NetError(f"Corrupt gzip response from {host}") from exc
+    return bytes(out)
+
+
+def _raise_http(exc: urllib.error.HTTPError, host: str | None) -> NoReturn:
+    error_headers = {key.lower(): value for key, value in (exc.headers or {}).items()}
+    if exc.code == 429:
+        retry_after = retry_after_seconds(error_headers.get("retry-after"))
+        raise RateLimited(f"Rate limited by {host}; retry in {retry_after:.0f} s", retry_after, error_headers) from exc
+    raise NetError(f"HTTP {exc.code} from {host}{_error_detail(exc)}") from exc
 
 
 def fetch(

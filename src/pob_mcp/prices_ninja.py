@@ -35,10 +35,15 @@ ITEM_TYPES = UNIQUE_TYPES + (
     "UniqueMap",
     "BlightedMap",
 )
-EXCHANGE_TYPES = ("Currency", "Fragment", "Thread", "Essence", "Fossil", "Omen", "Oil")
+EXCHANGE_TYPES = (
+    "Currency", "Fragment", "Thread", "Essence", "Fossil", "Omen", "Oil", "Tattoo", "Runegraft", "DivinationCard",
+    "Scarab", "DeliriumOrb",
+)
 SEARCH_ORDER = UNIQUE_TYPES + ("SkillGem", "Viscera", "ClusterJewel") + EXCHANGE_TYPES
 
 _NON_CHALLENGE = re.compile(r"standard|hardcore|\bhc\b|ruthless|\bssf\b", re.I)
+_RUTHLESS = re.compile(r"\bruthless\b", re.I)
+PRIVATE_LEAGUE = re.compile(r"\(PL\d+\)\s*$", re.I)
 LEAGUE_ENV = "POB_MCP_LEAGUE"
 _DEFAULT_WORDS = ("", "current", "league", "challenge")
 _HC_ALIASES = ("hc", "hardcore challenge", "hc challenge", "hardcore current")
@@ -112,7 +117,12 @@ class Ninja:
 
     def resolve_league_or_unverified(self, league: str | None) -> tuple[str, str | None]:
         """``resolve_league``, but when the trade site is unreachable an explicit league (the argument, else
-        ``POB_MCP_LEAGUE``) is used as given; returns ``(league, warning)``, warning None when verified."""
+        ``POB_MCP_LEAGUE``) is used as given; returns ``(league, warning)``, warning None when verified. A private
+        league id (``Name (PL12345)``) is used as given with a warning: poe.ninja does not track private leagues."""
+        given = (league or "").strip()
+        if PRIVATE_LEAGUE.search(given):
+            return given, (f"'{given}' is a private league: the trade site searches it, but poe.ninja has no prices for"
+                           " it, so listings in other currencies are not converted to chaos.")
         try:
             return self.resolve_league(league), None
         except net.NetError as exc:
@@ -124,9 +134,14 @@ class Ninja:
             return given, f"Could not verify league '{given}' on the trade site ({exc}); using it exactly as given."
 
     def overview(self, league: str, kind: str, type: str) -> dict:
-        """Raw poe.ninja overview for ``kind`` ``item`` (stash) or ``exchange`` and a ninja ``type``."""
+        """Raw poe.ninja overview for ``kind`` ``item`` (stash) or ``exchange`` and a ninja ``type``.
+
+        A failed refresh serves the last overview fetched, however old; Ruthless leagues raise ValueError.
+        """
         if kind not in ("item", "exchange"):
             raise ValueError("kind must be 'item' or 'exchange'")
+        if _RUTHLESS.search(league):
+            raise ValueError(f"poe.ninja does not track Ruthless leagues ('{league}'); price items with trade_search")
         path = "stash/current/item/overview" if kind == "item" else "exchange/current/overview"
         url = NINJA + path + "?" + urlencode({"league": league, "type": type})
 
@@ -136,7 +151,13 @@ class Ninja:
             )
             return read_json(body, "poe.ninja")
 
-        return self._cache.get((league, kind, type), load)
+        try:
+            return self._cache.get((league, kind, type), load)
+        except net.NetError:
+            stale = self._cache.stale((league, kind, type))
+            if stale is None:
+                raise
+            return stale
 
     def rates(self, league: str) -> dict:
         """``{"chaosPerDivine", "chaos": {trade id or lowercase name: chaos value}}`` from the Currency exchange."""
@@ -163,9 +184,13 @@ class Ninja:
         corrupted: bool | None = None,
         links: int | None = None,
         limit: int | None = 8,
+        failures: list[str] | None = None,
     ) -> dict[str, list[dict]]:
         """Price lines per name: exact case-insensitive name matches (or ``<name> Support``) from the first type that
-        has one, else substrings. Curly apostrophes match straight ones. ``limit=None`` returns every matching row."""
+        has one, else substrings. Curly apostrophes match straight ones. ``limit=None`` returns every matching row.
+
+        A poe.ninja type that cannot be fetched counts as empty and is described in ``failures`` when given.
+        """
         wanted = [names] if isinstance(names, str) else list(names)
         types = self._types(item_type)
         per_divine = self.rates(league)["chaosPerDivine"]
@@ -176,7 +201,7 @@ class Ninja:
             if all(name in exact for name in wanted):
                 break
             batch = types[start : start + OVERVIEW_WORKERS]
-            for type_name, rows in zip(batch, self._rows(league, batch, per_divine)):
+            for type_name, rows in zip(batch, self._rows(league, batch, per_divine, failures)):
                 for name in wanted:
                     if name in exact:
                         continue
@@ -198,12 +223,17 @@ class Ninja:
             raise ValueError(f"Unknown item_type '{item_type}'; use one of: {', '.join(known.values())}")
         return (known[item_type.lower()],)
 
-    def _rows(self, league: str, batch: tuple[str, ...], per_divine: float) -> list[list[dict]]:
+    def _rows(self, league: str, batch: tuple[str, ...], per_divine: float, failures: list[str] | None) -> list[list[dict]]:
         def load(type_name: str) -> list[dict]:
-            if type_name in EXCHANGE_TYPES:
-                rows = _exchange_rows(self.overview(league, "exchange", type_name), type_name)
-                return [{**row, "divine": row["chaos"] / per_divine} for row in rows]
-            return _item_rows(self.overview(league, "item", type_name), type_name, per_divine)
+            try:
+                if type_name in EXCHANGE_TYPES:
+                    rows = _exchange_rows(self.overview(league, "exchange", type_name), type_name)
+                    return [{**row, "divine": row["chaos"] / per_divine} for row in rows]
+                return _item_rows(self.overview(league, "item", type_name), type_name, per_divine)
+            except net.NetError as exc:
+                if failures is not None:
+                    failures.append(f"poe.ninja {type_name} prices are unavailable ({exc})")
+                return []
 
         if len(batch) == 1:
             return [load(batch[0])]
@@ -228,6 +258,7 @@ def _item_rows(data: dict, type_name: str, per_divine: float) -> list[dict]:
                 "gemLevel": line.get("gemLevel"),
                 "gemQuality": line.get("gemQuality"),
                 "corrupted": line.get("corrupted"),
+                "levelRequired": line.get("levelRequired"),
                 "chaos": chaos,
                 "divine": as_number(line.get("divineValue")) or chaos / per_divine,
                 "listingCount": count,
