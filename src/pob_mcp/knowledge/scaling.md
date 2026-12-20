@@ -21,7 +21,7 @@ archetypes.
 | `Avatar of Fire` | 50% of Phys/Cold/Light converted to Fire; deal **no** non-fire damage | Zeroes out chaos gains (such as Unholy Might) and leftover elemental damage |
 | `Brutality Support` | Deal no elemental or chaos damage | Zeroes Hatred, heralds, flasks, elemental weapons and phys-as-extra |
 | `Original Sin` (unique ring) | All elemental damage converted to chaos; nearby enemies have 0% chaos res | Wastes elemental penetration, exposure and negative chaos-res scaling |
-| `Elemental Overload` | 40% more elemental damage; crits deal no extra damage; ailments never count as crit | Wastes crit multiplier gear and crit-based ailment scaling |
+| `Elemental Overload` | 40% more elemental damage after dealing a Critical Strike in the past 8 seconds; crits deal no extra damage; ailments never count as crit | Wastes crit multiplier gear and crit-based ailment scaling |
 | `Resolute Technique` | Hits can't be evaded; never crits | Turns off CoC, crit multi and Nightblade/Elusive-on-crit |
 | `Precise Technique` | 40% more attack damage if accuracy > max life; never crits | Fails silently once life passes accuracy — recheck after life upgrades |
 

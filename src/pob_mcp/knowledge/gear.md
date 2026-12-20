@@ -17,7 +17,8 @@ radius rules in guide('tree'), prices in guide('economy').
 - A number in the request (`"+40% to Fire Resistance"`) pins the best tier whose range reaches it and the roll.
   `crafted:`, `essence:` and `veiled:` choose the mod source.
 - Mods with spawn weight 0 are refused ("no natural mod ... matches"); `search_mods(base=..., source="natural")`
-  shows `weight`. `craftCheck` validates explicits only: implicits and enchants never make an item illegal.
+  shows `weight`. `craftCheck` validates explicit mods on non-cluster rare and magic items (implicits and
+  enchants never make an item illegal; cluster jewels are not checked by `craftCheck`).
 
 ## Flasks (magic only)
 Flasks and tinctures need `rarity="magic"` (one prefix, one suffix). `ModMaster` has no flask or tincture bench

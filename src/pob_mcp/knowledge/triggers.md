@@ -25,7 +25,7 @@ Use the next whole percent **above** each boundary so floating-point rounding ca
 | `Cast On Critical Strike` | 0.15 s | 5 ticks, 0.165 s → **6.06/s** | ≥14% (13.64%) → 7.58/s · ≥52% (51.52%) → 10.10/s · ≥128% (127.27%) → 15.15/s · ≥355% (354.55%) → 30.3/s |
 | `Cospri's Malice`, `Mjölner`, `Poet's Pen` | 0.25 s | 8 ticks, 0.264 s → **3.79/s** | ≥9% (8.23%) → 4.33/s · ≥27% (26.26%) → 5.05/s · ≥52% (51.52%) → 6.06/s · ≥90% (89.39%) → 7.58/s |
 | `Cast when Damage Taken` | 0.25 s | 8 ticks, 0.264 s → **3.79/s** | Same as row above |
-| `Manaforged Arrows` | 0.50 s | 16 ticks, 0.528 s → **1.89/s** | ≥2% (1.01%) → 2.02/s · ≥9% (8.23%, 20% quality alone reaches it) → 2.16/s · ≥27% (26.26%) → 2.53/s · ≥52% (51.52%) → 3.03/s |
+| `Manaforged Arrows` | 0.50 s | 16 ticks, 0.528 s → **1.89/s** | ≥2% (1.01%) → 2.02/s · ≥9% (8.23%, 20% quality alone reaches it) → 2.16/s · ≥17% (16.55%) → 2.33/s · ≥27% (26.26%) → 2.53/s · ≥38% (37.74%) → 2.75/s · ≥52% (51.52%) → 3.03/s |
 
 - `Cast On Critical Strike` (PoB spells it `"On"`): L20 inflicts 10% less damage on triggered spells (19% less at
   L1). `Awakened Cast On Critical Strike` is marked legacy and hidden in 3.30 (L5 gave 7% less damage and +22%

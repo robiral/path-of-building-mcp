@@ -30,7 +30,7 @@ Auras/heralds/banners/blessings reserve mana or life. PoB (`CalcPerform.lua`) tr
 `reserved = round(mod / (1 + Σefficiency/100) / efficiencyMore)`. Top sources include Mana Mastery (12% MRE,
 not Reservation Mastery), `Charisma` (16%), `Sovereignty` (12%) and Eater helm/amulet implicits. For skill
 costs, 3.29+ uses Cost Efficiency (`round(chainedMult / (1 + costEfficiency)) + totalCost`) alongside flat
-reductions like the Elreon −7 total mana cost bench craft. Over-reservation appears in `build_info.warnings`.
+reductions like the Elreon bench craft (non-channelling skills −(7–6) total mana cost, ilvl 81). Over-reservation appears in `build_info.warnings`.
 `explain_stat("ManaUnreserved")` and the reservations table in `explain_stat("Mana")` show each skill. See
 `guide('layering')` for aura stacks and cost-sustain patterns.
 

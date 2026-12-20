@@ -25,8 +25,8 @@ formulas with `guide('defences')`, `guide('buffs')` and `guide('skills')`.
 | Veiled craft | 8–10% phys as fire or lightning |
 | Doppelgänger Guise | Not conversion: 30–40% less phys and chaos taken while Sane (`conditionInsane` off) |
 
-Outdated sources — do **not** recommend: `Taste of Hate` v5 (gives fire/lightning taken as cold, no phys-taken-as),
-`The Formless Inferno` (lost phys-as-fire), and `Crystal Vault` (unobtainable).
+Outdated physical-taken-as sources (do not use for phys mitigation): `Taste of Hate` v5 (gives fire/lightning
+taken as cold, no phys-taken-as), `The Formless Inferno` (lost phys-as-fire), and `Crystal Vault` (unobtainable).
 
 ## 100% spell suppression checklist
 Base prevention is 40%, chance cap is 100%. Avoid `Acrobatics` on suppression builds (it converts suppression
@@ -37,7 +37,7 @@ into spell dodge at 50% value, capped at 75%).
 - Masteries: Evasion Mastery (+15% if helm, body, gloves and boots all have evasion); Suppression Mastery (Lucky
   suppression, +3% prevented, phasing on suppress, or suppressed spells cannot inflict elemental ailments).
 - Gear: Dex helm/gloves/boots up to +13–14% (ilvl 85); Dex body/shield up to +20–22% (ilvl 86); Eldritch gloves
-  or amulet +5–10% (11% unique, 15% pinnacle presence); Shaper boots up to +16–18% elevated.
+  or amulet +5–10% (8–12% unique, 12–15% pinnacle presence); Shaper boots up to +16–18% elevated.
 - Other: `Quartz Flask` (+10% and phasing), `Defiance Banner` (+8%), Trickster `Spellbreaker` (+20% prevented at
   full ES).
 
@@ -65,16 +65,16 @@ into spell dodge at 50% value, capped at 75%).
   `Divine Guidance` (10% from mana, 30% inc mana). The Eldritch mana-before-life helm implicit is legacy only.
 - **Charges, Fortify & Guard:** Endurance charges grant 4% phys DR and 4% *elemental damage reduction* each (base
   max 3; Juggernaut `Unrelenting` adds +1%/+1%). Fortification is 1% less hit damage per stack (max 20, 6 s;
-  Champion `Fortitude` locks max). `Veteran's Awareness` adds +10% elemental res/max res and 20% phys DR while a
-  non-Vaal guard is active, but 20% more damage taken if `LostNonVaalBuffRecently`. Avoid-damage chance caps at
-  75%.
+  Champion `Fortitude` locks max). `Veteran's Awareness` (cluster-jewel keystone) adds +10% elemental res/max res
+  and 20% phys DR while a non-Vaal guard is active, but 20% more damage taken if `LostNonVaalBuffRecently`.
+  Avoid-damage chance caps at 75%.
 
 ## Ailment, bleed, crit, stun and curse mitigation
 - **Full elemental ailment immunity:**
   1. `Purity of Elements` (50% reserve, +39% all ele res, full immunity). Note: `Purity of Ice` and
      `Purity of Lightning` **no longer grant immunity**.
   2. `Stormshroud` + 100% chance to avoid shock (Exarch boots 33–50%, 70% pinnacle presence; Abyss jewels
-     41–50%; flask suffix; `Insulated` 30%; regular jewels 20–25%).
+     41–50%; flask suffix; `Insulated` (cluster notable) 30%; regular jewels 20–25%).
   3. `Ancestral Vision` (50% of suppression applies as elemental ailment avoidance — 50% at cap, add 50% from
      boots/shield/tree).
   4. `Firesong` (ignite duration on you applies to all elemental ailments).

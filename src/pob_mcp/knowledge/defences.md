@@ -43,8 +43,9 @@ Acrobatics/"chance to avoid" mods are separate `Avoid*Chance` stats.
   Mind over Matter (part of damage taken from mana before life), Petrified Blood/low life effects,
   Energy shield bypass (chaos damage bypasses ES unless "Chaos damage does not bypass ES"). Avoid-damage chance
   is capped at 75%.
-- Guard skills (`Molten Shell`, `Steelskin`, `Immortal Call`, `Arcane Cloak`; `Veteran's Awareness` adds +10%
-  elemental res/max res and 20% phys DR while a non-Vaal guard is active, at +20% more taken if lost recently),
+- Guard skills (`Molten Shell`, `Steelskin`, `Immortal Call`, `Arcane Cloak`; `Veteran's Awareness` (cluster-jewel
+  keystone) adds +10% elemental res/max res and 20% phys DR while a non-Vaal guard is active, at +20% more taken
+  if lost recently),
   Endurance charges (+4% physical damage reduction and +4% elemental damage reduction each), Determination, Grace,
   Purity auras. See `guide('layering')` for practical recipes, ailment/stun/curse immunity and utility packages.
 
