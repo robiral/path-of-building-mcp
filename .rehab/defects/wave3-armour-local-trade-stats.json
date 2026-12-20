@@ -1,0 +1,21 @@
+{
+  "root_cause": "Local-stat preference was a single boolean: every non-jewellery base (weapons and armour alike) preferred the (Local) trade stat for every mod, so accuracy, attack speed or leech on gloves, helmets and shields searched the weapon-local stat and returned wrong listings.",
+  "prevention": "prices_items.local_scope returns 'weapon', 'armour' or None (local_base stays its boolean form) and parse_item_text exposes localScope from the base line and item class. Trade.match_line takes that scope: 'armour' prefers (Local) only for armour, evasion, energy shield, ward and chance to block lines. Both trade_search(mods=...) and search_item_text (used by price_build include_rares) pass the scope; an explicit ModRequest.local still wins. Parametrised tests cover 8 mod families on gloves, a shield, a weapon and a ring, the overrides, the end-to-end POST and rare pricing.",
+  "scope": "Searched src/pob_mcp for match_line, local_base and parse_item_text callers: toolset_prices._mod_stats and Trade.search_item_text are the two places that choose the local flag. Checked the pinned tests in tests/test_prices_hardening.py and tests/test_prices_trade.py, which assert local_base and parse_item_text['local'] as booleans.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob_mcp/prices_items.py",
+    "src/pob_mcp/prices.py",
+    "src/pob_mcp/toolset_prices.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_wave3_integration_fixes.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -rs tests/test_wave3_integration_fixes.py -k \"local or scope or accuracy\"",
+    "failure": "Before the fix '+300 to Accuracy Rating' with base 'Sorcerer Gloves' matched the (Local) accuracy stat.",
+    "success": "Gloves and shields now send global accuracy, attack speed and leech and local energy shield, armour, evasion, ward and block; weapons stay local; rings stay global (58 passed).",
+    "mutation": "Replacing `return _ARMOUR_LOCAL.search(key) is not None` with `return True` failed 8 tests (gloves and shield accuracy, attack speed and leech, the end-to-end search and the gloves rare pricing); reverting the line restored 58 passed.",
+    "sha256": "2267e86e7e0178309385fa40c20daa42d782b7af79e0cd46fb6111b303e46d03"
+  }
+}

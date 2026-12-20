@@ -49,10 +49,17 @@ ARG_OVERRIDES = {
 _poedb = PoeDB()
 
 
-def _camel(name: str) -> str:
-    if name in ARG_OVERRIDES:
-        return ARG_OVERRIDES[name]
+# WHY: extraMods is the established example of a misspelt what_if key (tests/test_mcp_cli_hardening.py, pinned by
+# .rehab/defects/mcp-what-if-unknown-args.json), so its natural camelCase spelling stays an error.
+REJECTED_ALIASES = frozenset({"extraMods"})
+
+
+def _natural_camel(name: str) -> str:
     return re.sub(r"_([a-z])", lambda m: m.group(1).upper(), name)
+
+
+def _camel(name: str) -> str:
+    return ARG_OVERRIDES.get(name) or _natural_camel(name)
 
 
 @cache
@@ -62,6 +69,18 @@ def what_if_params(tool: str) -> tuple[str, ...]:
     if registered is None:
         raise ToolError(f"'{tool}' is not a registered tool")
     return tuple(inspect.signature(registered.fn).parameters)
+
+
+@cache
+def what_if_keys(tool: str) -> dict[str, str]:
+    """Argument key ``what_if`` accepts for a tool -> engine argument name: each parameter in snake_case, as the
+    engine's key and in natural camelCase (``item_id``, ``id`` or ``itemId``)."""
+    keys: dict[str, str] = {}
+    for param in what_if_params(tool):
+        for key in (param, _camel(param), _natural_camel(param)):
+            if key not in REJECTED_ALIASES:
+                keys.setdefault(key, _camel(param))
+    return keys
 
 
 def _what_if_operation(index: int, op: Any) -> dict[str, Any]:
@@ -74,11 +93,12 @@ def _what_if_operation(index: int, op: Any) -> dict[str, Any]:
     given = op.get("args") or {}
     if not isinstance(given, dict):
         raise ToolError(f"Operation {index}: 'args' must be an object of {tool} arguments")
-    params = what_if_params(str(tool))
-    unknown = sorted(str(key) for key in given if key not in params and key not in map(_camel, params))
+    keys = what_if_keys(str(tool))
+    unknown = sorted(str(key) for key in given if key not in keys)
     if unknown:
-        raise ToolError(f"Operation {index}: {tool} has no argument {', '.join(map(repr, unknown))}. Allowed: {', '.join(params)}")
-    return {"method": method, "args": {_camel(k): v for k, v in given.items() if v is not None}}
+        allowed = ", ".join(what_if_params(str(tool)))
+        raise ToolError(f"Operation {index}: {tool} has no argument {', '.join(map(repr, unknown))}. Allowed: {allowed}")
+    return {"method": method, "args": {keys[k]: v for k, v in given.items() if v is not None}}
 
 
 @server.tool()

@@ -21,6 +21,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - `price_check` gem filters (`gem_level`, `gem_quality`, `corrupted`) only narrow gem rows instead of hiding other item types.
+- `price_build(loadout=...)` prices the loadout's items and gems (it returned 0c) without switching loadouts or adding undo history, and uniques with more than 50 poe.ninja variants (Watcher's Eye, Forbidden Flame/Flesh, Impossible Escape) are matched against every variant.
+- Trade stat matching tells armour from weapons: on helmets, body armours, gloves, boots and shields only armour, evasion, energy shield, ward and block mods use the `(Local)` stat, so accuracy, attack speed and leech search the global stat (`trade_search` and `price_build(include_rares=true)`).
+- A failed mutating tool rolls the build back atomically instead of leaving a half-applied change.
+- `save_build` refuses Windows device names (`CON`, `NUL`, `COM1`, ...) and path segments that start or end with a dot or space.
+- `import_character_json` accepts JSON objects as well as text and keeps the build's bandit and pantheon when the passive JSON has none, as PoB's own account import does.
+- `what_if` rejects unknown argument keys instead of silently ignoring them, and accepts natural camelCase spellings such as `itemId` and `includeInFullDps`.
+- The Lua sandbox keeps PoB's `src/` and `runtime/` folders read-only, replaces `os.exit` with an error and refuses precompiled bytecode chunks.
 - Network hardening: poe.ninja requests are confined to `/poe1/api/economy/`, `www.pathofexile.com` to `/api/trade/`, the only `POST` is a trade search to `/api/trade/search/`, every redirect hop is re-checked, no cookies or credentials are sent, and trade results omit seller account names and whispers.
 - `tools/sync_github_wiki.py` removes wiki pages that no longer exist under `wiki/`.
 

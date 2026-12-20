@@ -162,10 +162,10 @@ class Ninja:
         gem_quality: int | None = None,
         corrupted: bool | None = None,
         links: int | None = None,
-        limit: int = 8,
+        limit: int | None = 8,
     ) -> dict[str, list[dict]]:
         """Price lines per name: exact case-insensitive name matches (or ``<name> Support``) from the first type that
-        has one, else substrings. Curly apostrophes match straight ones."""
+        has one, else substrings. Curly apostrophes match straight ones. ``limit=None`` returns every matching row."""
         wanted = [names] if isinstance(names, str) else list(names)
         types = self._types(item_type)
         per_divine = self.rates(league)["chaosPerDivine"]
@@ -187,7 +187,8 @@ class Ninja:
                         exact[name] = [_public(row) for row in hits if _passes(row, filters)]
                     else:
                         partial[name] += [_public(row) for row in rows if query in _key(row["name"]) and _passes(row, filters)]
-        return {name: (exact[name] if name in exact else partial[name])[: max(0, limit)] for name in wanted}
+        cap = None if limit is None else max(0, limit)
+        return {name: (exact[name] if name in exact else partial[name])[:cap] for name in wanted}
 
     def _types(self, item_type: str | None) -> tuple[str, ...]:
         if item_type is None:

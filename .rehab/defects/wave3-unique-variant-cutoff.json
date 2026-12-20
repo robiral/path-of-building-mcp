@@ -1,0 +1,20 @@
+{
+  "root_cause": "price_build asked Ninja.lookup for at most LOOKUP_LIMIT (50) rows per name and then matched the variant inside those rows, so a unique with more than 50 poe.ninja variants (Watcher's Eye, Forbidden Flame/Flesh, Impossible Escape) could lose its real variant and be reported as ambiguous or mispriced.",
+  "prevention": "Ninja.lookup accepts limit=None for every matching row, and price_uniques, price_viscera and price_gems all pass limit=None; the only cap left is the display list in Ledger.ambiguous. A test serves 60 Watcher's Eye variants and requires the 58th to be priced exactly.",
+  "scope": "Searched src/pob_mcp for .lookup( calls: the three internal lookups in prices_build.py used LOOKUP_LIMIT before matching; price_check keeps its user-facing limit (1-50) because it only displays rows.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "src/pob_mcp/prices_ninja.py",
+    "src/pob_mcp/prices_build.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_wave3_integration_fixes.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -rs tests/test_wave3_integration_fixes.py -k fifty",
+    "failure": "With 60 variants and a 50-row lookup, the Aura57 Watcher's Eye was not among the rows and was listed as an uncertain range instead of priced.",
+    "success": "lookup(limit=None) returns all 60 rows, the default limit still returns 8, and price_build prices variant Aura57 at 67c with nothing unpriced.",
+    "mutation": "Changing price_uniques back to `limit=50` failed test_unique_with_more_than_fifty_variants_matches_every_variant; reverting to `limit=None` made it pass.",
+    "sha256": "2267e86e7e0178309385fa40c20daa42d782b7af79e0cd46fb6111b303e46d03"
+  }
+}

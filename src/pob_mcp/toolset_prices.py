@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, model_validator
 from .app import run, server, to_text, user_error
 from .gameinfo import pob_game_version
 from .paths import find_pob_root
-from .prices import Ninja, Trade, local_base
+from .prices import Ninja, Trade, local_scope
 from .prices_build import league_report, price_build as _estimate, rare_text, seq, with_warnings
 
 __all__ = ["ModRequest", "league_info", "league_report", "price_build", "price_check", "rare_text", "trade_search"]
@@ -31,7 +31,8 @@ class ModRequest(BaseModel):
     max: float | None = Field(default=None, description="Maximum value")
     local: bool | None = Field(
         default=None,
-        description="Match the (Local) weapon/armour stat; defaults to true when base is a weapon, armour or shield",
+        description="Match the (Local) weapon/armour stat; by default weapon bases use it for every mod and armour or"
+        " shield bases only for armour, evasion, energy shield, ward and block mods",
     )
 
     @model_validator(mode="after")
@@ -56,6 +57,10 @@ async def _read_build(loadout: str | None) -> tuple[dict, dict, str | None]:
     data = await run("build_loadout_read", name=loadout)
     data = data if isinstance(data, dict) else {}
     items, skills = data.get("items"), data.get("skills")
+    if isinstance(items, list):
+        items = {"equipped": [{"slot": entry.get("slot"), "item": entry} for entry in items if isinstance(entry, dict)]}
+    if isinstance(skills, list):
+        skills = {"groups": [group for group in skills if isinstance(group, dict)]}
     return (items if isinstance(items, dict) else {}), (skills if isinstance(skills, dict) else {}), data.get("loadout")
 
 
@@ -72,7 +77,7 @@ def _price_check(items: list[str], league: str | None, filters: dict) -> dict:
 def _mod_stats(mods: list[ModRequest], base: str | None) -> tuple[list[tuple[str, float | None, float | None]], list[str]]:
     stats, unmatched = [], []
     for mod in mods:
-        hit = _trade.match_line(mod.text, local=mod.local if mod.local is not None else local_base(base))
+        hit = _trade.match_line(mod.text, local=mod.local if mod.local is not None else local_scope(base))
         if hit is None:
             unmatched.append(mod.text)
             continue

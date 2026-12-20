@@ -104,13 +104,21 @@ def test_price_build_prices_a_loadout_and_switches_back(fakes):
         await call(client, "manage_loadouts", action="create", name="Leveling")
         await call(client, "remove_item", slot="Body Armour", keep_in_inventory=True)
         await call(client, "manage_loadouts", action="switch", name="Default")
+        before = await call(client, "history")
         leveling = await call(client, "price_build", loadout="Leveling")
+        after = await call(client, "history")
         listing = await call(client, "manage_loadouts")
-        return leveling, listing, await call(client, "price_build")
+        named = await call(client, "price_build", loadout="Default")
+        return leveling, before, after, listing, named, await call(client, "price_build")
 
-    leveling, listing, default = session(scenario)
+    leveling, before, after, listing, named, default = session(scenario)
     assert "Body Armour" not in _by_slot(leveling, "priced")
-    assert _by_slot(default, "priced")["Body Armour"]["chaos"] == 80
+    assert leveling["loadout"] == "Leveling" and leveling["total"]["chaos"] == 105.0
+    assert {entry["name"] for entry in leveling["priced"]} == {"Arc", "Arcane Surge Support"}
+    assert named["loadout"] == "Default" and named["total"]["chaos"] == 185.0
+    assert _by_slot(named, "priced")["Body Armour"]["chaos"] == 80
+    assert before == after
+    assert _by_slot(default, "priced")["Body Armour"]["chaos"] == 80 and default["total"]["chaos"] == 185.0
     assert [entry["name"] for entry in listing["loadouts"] if entry["active"]] == ["Default"]
 
 

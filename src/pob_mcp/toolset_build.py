@@ -326,7 +326,19 @@ def _character_data(items: dict[str, Any] | None, passives: dict[str, Any] | Non
             passives_data = {**character, "passives": tree, "jewels": passives.get("items") or []}
         else:
             raise ToolError("passives_json needs 'hashes' (character-window/get-passive-skills) or 'passives' (OAuth character)")
+        if isinstance(passives_data.get("passives"), dict):
+            passives_data["passives"] = _keep_quest_choices(passives_data["passives"], build)
     return items_data, passives_data
+
+
+QUEST_CHOICES = (("bandit_choice", "bandit"), ("pantheon_major", "pantheonMajorGod"), ("pantheon_minor", "pantheonMinorGod"))
+
+
+def _keep_quest_choices(tree: dict[str, Any], build: dict[str, Any]) -> dict[str, Any]:
+    """The passive data with the build's bandit and pantheon filled in where the JSON omits them, as PoB's own
+    account import does (character-window responses carry no quest choices)."""
+    kept = {key: build.get(field) for key, field in QUEST_CHOICES if tree.get(key) is None and build.get(field)}
+    return {**tree, **kept}
 
 
 @server.tool()

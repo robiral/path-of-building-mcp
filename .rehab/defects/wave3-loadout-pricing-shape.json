@@ -1,0 +1,20 @@
+{
+  "root_cause": "build_loadout_read (lua/api/loadouts.lua via U.setItems) returns items as a flat list of item summaries carrying a slot key and skills as a flat list of groups, but toolset_prices._read_build kept them only when they were dicts, so price_build(loadout=...) priced an empty build and reported 0c. The MCP loadout test only asserted an absent slot, which an empty result also satisfies.",
+  "prevention": "_read_build converts the Lua list shapes into the items_list/skills_list shapes ({'equipped': [{'slot', 'item'}]} and {'groups': [...]}) and still passes dicts through. An offline test feeds the real list shape, and two MCP tests price inactive loadouts and assert exact totals (105c / 185c / 180c) plus an unchanged history, so a zero total or a loadout switch fails.",
+  "scope": "Searched src/pob_mcp for build_loadout_read and U.setItems consumers: _read_build is the only Python caller. Compared the shape with items_list(detail=True) and skills_list, which price_build reads, and checked tests/test_prices_hardening.py, whose dict-shaped fake must keep working.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob_mcp/toolset_prices.py",
+    "tests/test_price_tools.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_wave3_integration_fixes.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -rs tests/test_wave3_integration_fixes.py tests/test_price_tools.py -k loadout",
+    "failure": "Before the fix price_build(loadout='Leveling') priced nothing (total 0c) and price_build(loadout='Default') missed Kaom's Heart.",
+    "success": "price_build(loadout='Leveling') totals 105c (Arc 100 + Arcane Surge Support 5), loadout='Default' 185c, history is identical before and after, and the active loadout stays Default.",
+    "mutation": "Replacing `if isinstance(items, list):` with `if False:` failed test_read_build_normalises_the_lua_loadout_lists, test_price_build_prices_an_inactive_loadout_without_touching_history and test_price_build_prices_a_loadout_and_switches_back (3 failed); reverting the line made all pass.",
+    "sha256": "2267e86e7e0178309385fa40c20daa42d782b7af79e0cd46fb6111b303e46d03"
+  }
+}

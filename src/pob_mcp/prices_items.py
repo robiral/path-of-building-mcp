@@ -3,13 +3,21 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, Literal
 
 from .prices_core import to_chaos
 
 _NON_LOCAL = re.compile(
     r"\b(rings?|amulets?|belts?|vise|sash|jewels?|talismans?|flasks?|quivers?|tinctures?)\b", re.I
 )
+_ARMOUR = re.compile(
+    r"\b(armours?|helmets?|helm|sallet|bascinet|burgonet|circlet|crown|tricorne|hood|pelt|mask|cage|cap|hat"
+    r"|plate|chestplate|brigandine|doublet|jacket|coat|garb|vestment|robe|regalia|silks|raiment|vest|tunic|jerkin"
+    r"|hauberk|lamellar|ringmail|chainmail|mail|wyrmscale|dragonscale|leather|wrap|gloves|mitts|gauntlets|greaves"
+    r"|boots|slippers|shoes|shields?|buckler|bundle)\b",
+    re.I,
+)
+LocalScope = Literal["weapon", "armour"]
 _MARKUP_SET = re.compile(r"<<set:[^>]*>>")
 _MARKUP_PAIR = re.compile(r"\[([^\]|]*)\|([^\]]*)\]")
 _MARKUP_ONE = re.compile(r"\[([^\]|]*)\]")
@@ -50,9 +58,17 @@ _FLAGS = frozenset(
 )
 
 
+def local_scope(text: str | None) -> LocalScope | None:
+    """``"armour"`` for a helmet, body armour, gloves, boots or shield base (or item class), ``"weapon"`` for any other
+    non-jewellery base, None for jewellery, belts, jewels, flasks, quivers, tinctures or no base."""
+    if not (text and text.strip()) or _NON_LOCAL.search(str(text)):
+        return None
+    return "armour" if _ARMOUR.search(str(text)) else "weapon"
+
+
 def local_base(text: str | None) -> bool:
     """True when ``text`` (a base type or item class) names a weapon, armour or shield, whose mods are local."""
-    return bool(text and text.strip()) and not _NON_LOCAL.search(str(text))
+    return local_scope(text) is not None
 
 
 def _clean(text: Any) -> str:
@@ -139,7 +155,8 @@ def listing_summary(entry: dict, rates: dict | None) -> dict:
 
 
 def parse_item_text(text: str) -> dict:
-    """Split PoB or in-game item text into rarity, name, base, ``local`` (weapon/armour) and ``(category, line)`` mods."""
+    """Split PoB or in-game item text into rarity, name, base, ``local`` (weapon/armour), ``localScope`` (see
+    ``local_scope``) and ``(category, line)`` mods."""
     rarity, item_class, header, mods = None, "", [], []
     implicits_left = 0
     for raw in text.replace("\r", "").split("\n"):
@@ -162,10 +179,12 @@ def parse_item_text(text: str) -> dict:
             mods.append(("implicit" if implicits_left > 0 else "explicit", line))
             implicits_left = max(0, implicits_left - 1)
     two_lines = len(header) == 2
+    local = not _NON_LOCAL.search(" ".join(header + [item_class]))
     return {
         "rarity": rarity,
         "name": header[0] if two_lines else None,
         "base": header[1] if two_lines else (header[0] if rarity == "NORMAL" and header else None),
-        "local": not _NON_LOCAL.search(" ".join(header + [item_class])),
+        "local": local,
+        "localScope": (local_scope(" ".join(header[-1:] + [item_class])) or "weapon") if local else None,
         "mods": mods,
     }

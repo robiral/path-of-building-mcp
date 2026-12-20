@@ -23,7 +23,7 @@ Include reproduction steps, affected tool or CLI subcommand, and impact, such as
 
 ## Security Model & Boundaries
 
-- **Restricted LuaJIT sandbox:** The embedded Lua state omits `ffi`, C module loaders, `io.popen`, and `os.execute`, blocks Python attribute access from Lua, and denies writes, deletes, or renames outside `POB_MCP_HOME`.
+- **Restricted LuaJIT sandbox:** The embedded Lua state omits `ffi`, C module loaders, `io.popen`, and `os.execute`, blocks Python attribute access from Lua, and denies writes, deletes, or renames outside `POB_MCP_HOME`. PoB's own `src/` and `runtime/` folders stay read-only even when installed inside `POB_MCP_HOME`, `os.exit` raises an error instead of ending the server, and `load`, `loadstring` and `loadfile` refuse precompiled bytecode chunks.
 - **Desktop safety:** Desktop PoB installations (`installed.cfg`) are refused as engine roots so user settings and auto-updaters are never touched.
 - **No arbitrary code execution:** No MCP tool runs arbitrary Lua or shell commands. `what_if` accepts only an explicit allow-list of mutating tools.
 - **Bounded builds:** `save_build` writes only inside `POB_BUILDS_DIR` and requires `overwrite=true` to replace an existing file. Decompressed build codes are capped at 32 MB.

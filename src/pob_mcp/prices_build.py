@@ -18,7 +18,6 @@ from .prices_ninja import LEAGUE_ENV
 RARE_TOLERANCE = 0.15
 RARE_SAMPLE = 5
 RARE_FETCH = 10
-LOOKUP_LIMIT = 50
 VARIANT_LIST_LIMIT = 12
 UNIQUE_RARITIES = ("UNIQUE", "RELIC")
 TAGGED_FLAGS = ("enchant", "crafted", "fractured")
@@ -197,7 +196,7 @@ class Ledger:
 
 
 def price_uniques(ledger: Ledger, ninja: Ninja, league: str, uniques: list[tuple[str, dict]]) -> None:
-    found = ninja.lookup(sorted({_title(item) for _, item in uniques}), league, limit=LOOKUP_LIMIT) if uniques else {}
+    found = ninja.lookup(sorted({_title(item) for _, item in uniques}), league, limit=None) if uniques else {}
     for slot, item in uniques:
         title = _title(item)
         rows, certain = _unique_rows(_exact(found.get(title) or [], title), item, _links(item.get("sockets")))
@@ -214,7 +213,7 @@ def price_uniques(ledger: Ledger, ninja: Ninja, league: str, uniques: list[tuple
 
 def price_viscera(ledger: Ledger, ninja: Ninja, league: str, viscera: list[tuple[str, dict]]) -> None:
     names = sorted({name for _, item in viscera for name in (_title(item), str(item.get("base") or "")) if name})
-    found = ninja.lookup(names, league, item_type="Viscera", limit=LOOKUP_LIMIT) if names else {}
+    found = ninja.lookup(names, league, item_type="Viscera", limit=None) if names else {}
     for slot, item in viscera:
         title, base = _title(item), str(item.get("base") or "")
         rows = _exact(found.get(title) or [], title) or _exact(found.get(base) or [], base)
@@ -242,7 +241,7 @@ def _gem_names(gem: dict) -> tuple[str, ...]:
 def price_gems(ledger: Ledger, ninja: Ninja, league: str, skills: dict) -> None:
     gems = _build_gems(skills)
     names = sorted({name for _, gem in gems for name in _gem_names(gem)})
-    found = ninja.lookup(names, league, item_type="SkillGem", limit=LOOKUP_LIMIT) if names else {}
+    found = ninja.lookup(names, league, item_type="SkillGem", limit=None) if names else {}
     for label, gem in gems:
         level, quality = int(gem.get("level") or 1), int(gem.get("quality") or 0)
         rows = next((hits for name in _gem_names(gem) if (hits := _exact(found.get(name) or [], name))), [])

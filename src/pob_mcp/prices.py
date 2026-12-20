@@ -15,7 +15,7 @@ from urllib.parse import quote
 
 from . import net
 from .prices_core import PSEUDO, TIMEOUT, TRADE, RateLimiter, Request, TTLCache, fold_name, pseudo_id, read_json, to_chaos
-from .prices_items import item_text, listing_summary, local_base, parse_item_text
+from .prices_items import LocalScope, item_text, listing_summary, local_base, local_scope, parse_item_text
 from .prices_ninja import EXCHANGE_TYPES, ITEM_TYPES, SEARCH_ORDER, UNIQUE_TYPES, Ninja
 
 __all__ = [
@@ -29,6 +29,7 @@ __all__ = [
     "Trade",
     "item_text",
     "local_base",
+    "local_scope",
     "parse_item_text",
     "pseudo_id",
     "to_chaos",
@@ -48,6 +49,7 @@ _TAG = re.compile(r"^\{([^{}]*)\}")
 _SUFFIX = re.compile(r"\s*\((crafted|implicit|enchant|fractured)\)$", re.I)
 _NUMBER = re.compile(r"([+-]?)(\d+(?:\.\d+)?)")
 _SWAPS = (("reduced", "increased"), ("increased", "reduced"), ("less", "more"), ("more", "less"))
+_ARMOUR_LOCAL = re.compile(r"\b(armour|evasion|energy shield|ward|chance to block)\b", re.I)
 
 
 def _stat_filter(stat_id: str, low: float | None, high: float | None) -> dict:
@@ -85,6 +87,12 @@ def _template(text: str) -> tuple[str, float | None]:
     if len(values) >= 2 and _norm(template).startswith("adds # to #"):
         return template, (values[0] + values[1]) / 2
     return template, values[0] if values else None
+
+
+def _prefers_local(key: str, local: bool | LocalScope | None) -> bool:
+    if local == "armour":
+        return _ARMOUR_LOCAL.search(key) is not None
+    return local is True or local == "weapon"
 
 
 def _round_down(value: float, tolerance: float) -> float | int:
@@ -130,12 +138,15 @@ class Trade:
 
         return self._cache.get(("stats",), load)
 
-    def match_line(self, line: str, *, local: bool = False, category: str = "explicit") -> tuple[str, float | None] | None:
+    def match_line(
+        self, line: str, *, local: bool | LocalScope | None = False, category: str = "explicit"
+    ) -> tuple[str, float | None] | None:
         """Trade stat id and value for a mod line, or None.
 
         PoB tags (``{crafted}``, ``{enchant}``, ``{fractured}``, ``{range:..}``, ...) and in-game suffixes pick the
-        category; the line's category is tried before explicit. ``local`` prefers ``(Local)`` stats (weapons and
-        armour). "reduced"/"less" fall back to the "increased"/"more" stat with a negated value.
+        category; the line's category is tried before explicit. ``local`` True or ``"weapon"`` prefers ``(Local)`` stats;
+        ``"armour"`` prefers them only for armour, evasion, energy shield, ward and block lines, so accuracy, attack
+        speed or leech on gloves and helmets match the global stat. "reduced"/"less" fall back to the "increased"/"more" stat with a negated value.
         """
         category, text = _split_category(line, category)
         template, value = _template(text)
@@ -147,9 +158,10 @@ class Trade:
                 candidates.append((re.sub(rf"\b{word}\b", other, key, count=1), -value if value is not None else None))
         categories = [category] + ([] if category == "explicit" else ["explicit"])
         for candidate, candidate_value in candidates:
+            prefer = _prefers_local(candidate, local)
             for name in categories:
                 table = index.get(name) or {}
-                for option in (candidate + " (local)", candidate) if local else (candidate, candidate + " (local)"):
+                for option in (candidate + " (local)", candidate) if prefer else (candidate, candidate + " (local)"):
                     if option in table:
                         return table[option], candidate_value
         return None
@@ -214,7 +226,7 @@ class Trade:
         parsed = parse_item_text(text)
         stats, matched, unmatched, seen = [], [], [], set()
         for category, line in parsed["mods"]:
-            hit = self.match_line(line, local=parsed["local"], category=category)
+            hit = self.match_line(line, local=parsed["localScope"], category=category)
             if not hit:
                 unmatched.append(line)
                 continue
