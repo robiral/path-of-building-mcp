@@ -9,6 +9,12 @@ from pydantic import Field
 from .app import run_text, server
 
 NodeRef = Annotated[str, Field(description="Node name (e.g. 'Elemental Overload') or numeric node id")]
+ItemSockets = Annotated[str | None, Field(description="Sockets with R/G/B/W/A letters, '-' links and spaces between groups, e.g. 'R-R-G-B B'")]
+Eldritch = Annotated[
+    list[str] | None,
+    Field(description="Eldritch implicits on helmets, body armours, gloves and boots: 'exarch: words' and/or 'eater: words'; a grade 1-6 may follow the name ('eater 5: life'), 6 = Exceptional by default"),
+]
+CorruptedImplicits = Annotated[list[str] | None, Field(description="Corrupted implicits in words (1-2; Vestigial lines are kept); marks the item Corrupted")]
 
 
 @server.tool()
@@ -55,13 +61,14 @@ async def deallocate_passives(nodes: Annotated[list[str], Field(description="All
 
 @server.tool()
 async def set_mastery(node: NodeRef, effect: Annotated[str, Field(description="Mastery effect id or words from its text")]) -> str:
-    """Choose (or change) the effect of a mastery node, allocating it if needed."""
+    """Choose (or change) the effect of a mastery node, allocating it if needed. Runegrafted masteries refuse; use set_tattoo."""
     return await run_text("tree_set_mastery", node=node, effect=effect)
 
 
 @server.tool()
 async def allocated_passives(detail: Annotated[bool, Field(description="Include stats for small passives too")] = False) -> str:
-    """List allocated keystones, notables, masteries, sockets, ascendancy nodes and small passives, with point totals, plus grantedByItems (passives anoints and Forbidden jewel pairs grant)."""
+    """List allocated keystones, notables, masteries, sockets, ascendancy nodes and small passives, with point totals, plus grantedByItems (passives anoints and Forbidden jewel pairs grant),
+    'overrides' (tattoos and runegrafts on the tree) and 'tattooCount' (counted against the 50 cap; runegrafts excluded)."""
     return await run_text("tree_allocated", detail=detail or None)
 
 
@@ -84,12 +91,35 @@ async def import_tree_url(url: Annotated[str, Field(description="pathofexile.com
 
 
 @server.tool()
+async def search_tattoos(
+    node: Annotated[str | None, Field(description="Only tattoos that fit this passive (name or id)")] = None,
+    query: Annotated[str | None, Field(description="Words in the tattoo name or stats")] = None,
+    kind: Annotated[str | None, Field(description="tattoo, runegraft or ascendancy")] = None,
+    include_legacy: Annotated[bool, Field(description="Include tattoos no longer obtainable")] = False,
+    limit: Annotated[int, Field(ge=1, le=200)] = 30,
+) -> str:
+    """Search tattoos and runegrafts (mastery replacements) with their target node type and stats, filtered as PoB's tree tab does."""
+    return await run_text("tree_search_tattoos", node=node, query=query, kind=kind, includeLegacy=include_legacy or None, limit=limit)
+
+
+@server.tool()
+async def set_tattoo(
+    node: NodeRef,
+    tattoo: Annotated[str, Field(description="Tattoo or runegraft name or id from search_tattoos; '' removes the node's tattoo")],
+) -> str:
+    """Tattoo a passive (or runegraft a mastery). Enforces the 50-tattoo cap (runegrafts excluded), 'Limited to N' lines and
+    one Ascendancy tattoo. Returns stat changes and the tree's overrides."""
+    return await run_text("tree_set_tattoo", node=node, tattoo=tattoo)
+
+
+@server.tool()
 async def equip_item(
     text: Annotated[str, Field(description="Item in PoB/in-game copy format: 'Rarity: Rare', name, base type, then mod lines (see guide 'items')")],
-    slot: Annotated[str | None, Field(description="Slot such as 'Weapon 1', 'Body Armour', 'Ring 2', 'Flask 1' or a jewel socket node; auto-picked if omitted")] = None,
+    slot: Annotated[str | None, Field(description="Slot such as 'Weapon 1', 'Body Armour', 'Ring 2', 'Flask 1', a jewel socket node, or 'auto-socket' (jewels: allocate the cheapest free socket); auto-picked if omitted")] = None,
 ) -> str:
     """Create an item from text and equip it. Lines PoB cannot calculate are flagged '[NOT SUPPORTED BY POB]';
-    rare and magic items get 'craftCheck': whether their mods could exist on the base at its item level."""
+    rare and magic items get 'craftCheck': whether their mods could exist on the base at its item level.
+    Slots the build cannot use (Ring 3 without its modifier, Graft and Wickerman slots on other tree versions) are refused."""
     return await run_text("items_equip", text=text, slot=slot)
 
 
@@ -99,15 +129,27 @@ async def equip_unique(
     slot: Annotated[str | None, Field(description="Target slot; auto-picked if omitted")] = None,
     variant: Annotated[str | None, Field(description="Variant number or label (default: current/latest)")] = None,
     extra_mods: Annotated[str | None, Field(description="Additional lines appended (e.g. corruption implicits, anoint 'Allocates X', enchant)")] = None,
+    seed: Annotated[int | None, Field(description="Timeless jewel seed (Elegant Hubris: 2000-160000 in steps of 20)")] = None,
+    conqueror: Annotated[str | None, Field(description="Timeless jewel conqueror, e.g. 'Cadiro' (picks the variant)")] = None,
+    foulborn: Annotated[bool | list[str] | None, Field(description="true = every Foulborn mutation, or words picking the lines to mutate")] = None,
+    vestigial: Annotated[str | None, Field(description="Vestigial implicit in words (unique armour pieces and shields)")] = None,
+    anoint: Annotated[str | None, Field(description="Notable to anoint on an amulet, e.g. 'Whispers of Doom'")] = None,
+    sockets: ItemSockets = None,
+    corrupted_implicits: CorruptedImplicits = None,
 ) -> str:
-    """Equip a unique from PoB's database (rolls default to the middle of each range)."""
-    return await run_text("items_equip_unique", name=name, slot=slot, variant=variant, text=extra_mods)
+    """Equip a unique from PoB's database (rolls default to the middle of each range), optionally with a timeless seed,
+    Foulborn mutations, a Vestigial implicit, anoint, sockets or corrupted implicits ('applied' lists what was set).
+    slot='auto-socket' places a jewel in the cheapest free socket."""
+    return await run_text(
+        "items_equip_unique", name=name, slot=slot, variant=variant, text=extra_mods, seed=seed, conqueror=conqueror,
+        foulborn=foulborn, vestigial=vestigial, anoint=anoint, sockets=sockets, corruptedImplicits=corrupted_implicits,
+    )
 
 
 @server.tool()
 async def craft_rare(
     base: Annotated[str, Field(description="Item base, e.g. 'Vaal Regalia', 'Two-Stone Ring', 'Cobalt Jewel' (search_bases)")],
-    mods: Annotated[list[str], Field(description="One request per mod, in words or mod text: 'maximum Life', '+40% to Fire Resistance' (a number picks the tier and roll that reach it), 'crafted: Cold Resistance', 'essence: ...', 'veiled: ...'")],
+    mods: Annotated[list[str], Field(description="One request per mod, in words or mod text: 'maximum Life', '+40% to Fire Resistance' (a number picks the tier and roll that reach it), 'crafted: Cold Resistance', 'essence: ...', 'veiled: ...', 'beastcraft: Aspect of the Cat'")],
     item_level: Annotated[int, Field(ge=1, le=100, description="Item level; tiers above it are not used (86 unlocks the top tiers)")] = 84,
     influences: Annotated[list[str] | None, Field(description="Shaper, Elder, Crusader, Redeemer, Hunter, Warlord")] = None,
     roll: Annotated[float, Field(ge=0, le=1, description="Where in each tier's range requests without a number roll (0 = min, 1 = max)")] = 0.5,
@@ -119,7 +161,10 @@ async def craft_rare(
     cluster: Annotated[str | None, Field(description="Cluster jewel bases: the enchant, e.g. 'Fire Damage'; notables then go in mods by name")] = None,
     passives: Annotated[int | None, Field(ge=2, le=12, description="Passives a cluster jewel adds (default: its minimum, 8/4/2)")] = None,
     equip: Annotated[bool, Field(description="Also equip it (returns statChanges)")] = False,
-    slot: Annotated[str | None, Field(description="Slot when equipping; auto-picked if omitted")] = None,
+    slot: Annotated[str | None, Field(description="Slot when equipping; auto-picked if omitted; 'auto-socket' equips a jewel in the cheapest free socket")] = None,
+    sockets: ItemSockets = None,
+    eldritch: Eldritch = None,
+    corrupted_implicits: CorruptedImplicits = None,
 ) -> str:
     """Write a rare (or magic item) that could exist from mod requests: each takes a real tier on the base within the
     item level, the 3 prefix / 3 suffix limits (2/2 on jewels, 1/1 magic), one mod per group, one essence mod and the bench-craft limit (adds
@@ -129,7 +174,7 @@ async def craft_rare(
     return await run_text(
         "items_craft_rare", base=base, mods=mods, itemLevel=item_level, influences=influences, roll=roll, tier=tier,
         rarity=rarity, quality=quality, name=name, enchants=enchants, cluster=cluster, passives=passives, equip=equip or None,
-        slot=slot,
+        slot=slot, sockets=sockets, eldritch=eldritch, corruptedImplicits=corrupted_implicits,
     )
 
 

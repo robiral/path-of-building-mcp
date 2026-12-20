@@ -3,7 +3,8 @@
 local U = POBMCP.util
 local M = {}
 
-local SOURCES = { natural = true, crafted = true, essence = true, veiled = true }
+local SOURCES = { natural = true, crafted = true, essence = true, veiled = true, beastcraft = true }
+local CRAFTED = { crafted = true, beastcraft = true }
 local RANGE = "%((%d+%.?%d*)%-(%d+%.?%d*)%)"
 local MULTIMOD = "Can have up to 3 Crafted Modifiers"
 
@@ -20,6 +21,11 @@ local function pool(item, source, level, tags)
 			if mod.types and mod.types[item.base.type] then
 				add(mod, mod.level)
 			end
+		end
+	elseif source == "beastcraft" then
+		-- WHY: Bestiary crafts carry zero spawn weight on purpose; the bench applies them whatever the base's tags.
+		for _, mod in pairs(data.beastCraft) do
+			add(mod, mod.level)
 		end
 	elseif source == "essence" then
 		for _, essence in pairs(data.essences) do
@@ -44,6 +50,14 @@ end
 
 -- WHY: a request names a family (group and wording) and the shortest wording carrying its words wins, so "maximum Life"
 -- means the flat life prefix rather than a hybrid, a conditional or a minion mod with the same words.
+local function magnitude(entry)
+	local total = 0
+	for number in table.concat(entry.mod, " "):gmatch("%d+") do
+		total = total + tonumber(number)
+	end
+	return total
+end
+
 local function families(item, source, query, level, tags)
 	local wanted = U.lower(U.modShape(query))
 	local byKey, list = {}, {}
@@ -61,8 +75,13 @@ local function families(item, source, query, level, tags)
 		end
 	end
 	for _, family in ipairs(list) do
+		-- INVARIANT: equal ranks (the level 20 and 30 Aspect beastcrafts) need a tie-break, or pairs() order picks the tier.
 		table.sort(family.tiers, function(a, b)
-			return a.rank > b.rank
+			if a.rank ~= b.rank then
+				return a.rank > b.rank
+			end
+			local ma, mb = magnitude(a), magnitude(b)
+			return ma > mb or (ma == mb and table.concat(a.mod, "\n") < table.concat(b.mod, "\n"))
 		end)
 	end
 	table.sort(list, function(a, b)
@@ -119,7 +138,7 @@ local function chooser(item, args, limit, level, magic)
 	end
 	return state, function(request, source, query)
 		if not SOURCES[source] then
-			return string.format("unknown source '%s'; use natural, crafted, essence or veiled", source)
+			return string.format("unknown source '%s'; use natural, crafted, essence, veiled or beastcraft", source)
 		end
 		local list = families(item, source, query, level, state.tags)
 		local blocked = not list[1] and families(item, source, query, level, U.clusterTags(item))[1]
@@ -131,10 +150,10 @@ local function chooser(item, args, limit, level, magic)
 				skill and " (" .. skill.name .. ")" or "", level)
 		elseif source == "essence" and state.essence > 0 then
 			return "an item has only one essence mod"
-		elseif source == "crafted" and state.crafted >= (magic and 1 or 2) then
+		elseif CRAFTED[source] and state.crafted >= (magic and 1 or 2) then
 			return magic and "a magic item takes one bench craft" or "at most two bench crafts besides '" .. MULTIMOD .. "'"
 		end
-		local multimod = source == "crafted" and state.crafted == 1 and families(item, "crafted", MULTIMOD, level, state.tags)[1]
+		local multimod = CRAFTED[source] and state.crafted == 1 and families(item, "crafted", MULTIMOD, level, state.tags)[1]
 		local best = list[1]
 		for _, family in ipairs(list) do
 			local need = { Prefix = 0, Suffix = multimod and 1 or 0 }
@@ -147,7 +166,7 @@ local function chooser(item, args, limit, level, magic)
 					take(MULTIMOD, "crafted", multimod, 1, 0, nil)
 					state.picks[#state.picks].added = "for the second bench craft"
 				end
-				state.crafted = state.crafted + (source == "crafted" and 1 or 0)
+				state.crafted = state.crafted + (CRAFTED[source] and 1 or 0)
 				state.essence = state.essence + (source == "essence" and 1 or 0)
 				return nil
 			end
@@ -195,7 +214,7 @@ local function itemText(item, base, args, state, level, roll)
 		for _, pick in ipairs(state.picks) do
 			if pick.affixType == affixType then
 				for _, line in ipairs(pick.lines) do
-					text[#text + 1] = (pick.source == "crafted" and "{crafted}" or "")
+					text[#text + 1] = (CRAFTED[pick.source] and "{crafted}" or "")
 						.. (line:find(RANGE) and string.format("{range:%g}", pick.roll) or "") .. line
 				end
 			end
@@ -228,7 +247,7 @@ function M.items_craft_rare(args)
 	end
 	for pass = 1, 2 do
 		for _, wish in ipairs(wishes) do
-			if (wish.source == "crafted") == (pass == 2) then
+			if (CRAFTED[wish.source] or false) == (pass == 2) then
 				local reason, alternatives = place(wish.request, wish.source, wish.query)
 				if reason then
 					table.insert(state.skipped, { request = wish.request, reason = reason, alternatives = alternatives })
@@ -242,7 +261,13 @@ function M.items_craft_rare(args)
 	for _, pick in ipairs(state.picks) do
 		pick.lines = nil
 	end
-	if args.equip then
+	if args.sockets or args.eldritch or args.corruptedImplicits then
+		local authored = U.makeItem(result.text)
+		result.applied = U.applyItemOptions(authored, { sockets = args.sockets, eldritch = args.eldritch,
+			corruptedImplicits = args.corruptedImplicits, roll = args.roll })
+		result.text = authored:BuildRaw()
+	end
+	if args.equip or U.lower(args.slot) == "auto-socket" then
 		local equipped = POBMCP.handlers.items_equip({ text = result.text, slot = args.slot })
 		for key, value in pairs(result) do
 			equipped[key] = value
@@ -279,12 +304,21 @@ function M.items_rank_mods(args)
 	local level = math.floor(tonumber(args.itemLevel) or current.itemLevel or 84)
 	local source = args.source or "natural"
 	if not SOURCES[source] then
-		U.fail("source must be natural, crafted, essence or veiled")
+		U.fail("source must be natural, crafted, essence, veiled or beastcraft")
 	end
 	U.pickSlot(current, slot.slotName)
 	local statTable = U.powerStat(args.stat or "CombinedDPS")
-	local calcFunc = U.powerCalculator()
-	local base = U.powerOf(calcFunc({ repSlotName = slot.slotName, repItem = current }), statTable)
+	local calcFunc, useFull = U.powerCalculator(), statTable.stat == "FullDPS"
+	-- WHY: an inactive flask's replacement is not in env.flasks, so every flask mod would score zero unless toggled on.
+	local toggle = not slot.active and (slot.slotName:match("^Flask") and "toggleFlask" or current.type == "Tincture" and "toggleTincture")
+	local function evaluate(item)
+		local override = { repSlotName = slot.slotName, repItem = item }
+		if toggle then
+			override[toggle] = item
+		end
+		return U.powerOf(calcFunc(override, useFull), statTable)
+	end
+	local base = evaluate(current)
 	local check = U.craftCheck(current) or {}
 	local taken, counts, limits = {}, { Prefix = check.prefixes or 0, Suffix = check.suffixes or 0 }, check.limits or {}
 	for _, affix in ipairs(check.affixes or {}) do
@@ -303,7 +337,7 @@ function M.items_rank_mods(args)
 				table.insert(candidate.explicitModLines, { line = line, range = roll })
 			end
 			candidate:BuildAndParseRaw()
-			local gain = U.powerOf(calcFunc({ repSlotName = slot.slotName, repItem = candidate }), statTable) - base
+			local gain = evaluate(candidate) - base
 			table.insert(results, { request = (source ~= "natural" and source .. ": " or "") .. shown(family.shape),
 				mod = shown(table.concat(family.tiers[1].mod, "\n")), group = family.group, affixType = family.affixType,
 				gain = U.round(gain, 3), gainPercent = base ~= 0 and U.round(gain / math.abs(base) * 100, 3) or nil,

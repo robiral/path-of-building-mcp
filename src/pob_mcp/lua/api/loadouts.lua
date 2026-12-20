@@ -176,6 +176,31 @@ function M.build_loadout_read(args)
 	return { loadout = name, items = U.setItems(itemSet, build.treeTab.specList[loadout.specId]), skills = skills }
 end
 
+--- An item set id from its id or title.
+function U.findItemSet(ref)
+	local tab, titles = U.build().itemsTab, {}
+	local id = tonumber(ref)
+	if id and tab.itemSets[id] then
+		return id
+	end
+	for _, setId in ipairs(tab.itemSetOrderList) do
+		local title = tab.itemSets[setId].title or "Default"
+		if U.lower(title) == U.lower(ref) then
+			return setId
+		end
+		table.insert(titles, setId .. ": " .. title)
+	end
+	U.fail("No item set '%s'. Item sets: %s", tostring(ref), table.concat(titles, ", "))
+end
+
+--- One item set's gear, read without switching to it (jewels come from the active passive tree).
+function M.build_item_set_read(args)
+	local build = U.build()
+	local id = U.findItemSet(args.nameOrId or args.name or args.id or build.itemsTab.activeItemSetId)
+	local itemSet = build.itemsTab.itemSets[id]
+	return { itemSet = { id = id, title = itemSet.title or "Default" }, items = U.setItems(itemSet, build.spec) }
+end
+
 function M.build_loadout_list()
 	local build = U.build()
 	return { loadouts = loadoutEntries(build), sets = POBMCP.handlers.build_loadouts(), note = LOADOUT_NOTE }

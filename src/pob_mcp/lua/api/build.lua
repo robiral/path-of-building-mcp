@@ -171,7 +171,7 @@ local function applyCharacter(args)
 	local config = build.configTab.input
 	for _, key in ipairs({ "bandit", "pantheonMajorGod", "pantheonMinorGod" }) do
 		if args[key] then
-			config[key] = args[key]
+			config[key] = U.configCoerce(U.configIndex()[key].data, args[key])
 			table.insert(changed, key)
 		end
 	end
@@ -199,8 +199,22 @@ function M.build_load_xml(args)
 	return M.build_info()
 end
 
-function M.build_export()
-	return { xml = U.saveXML(), name = U.build().buildName }
+function M.build_export(args)
+	local party = U.build().partyTab
+	local previous = party.enableExportBuffs
+	if args.exportPartyBuffs then
+		party.enableExportBuffs = true
+		U.recalc()
+	end
+	local ok, xml = pcall(U.saveXML)
+	if args.exportPartyBuffs then
+		party.enableExportBuffs = previous
+		U.recalc()
+	end
+	if not ok then
+		error(xml, 0)
+	end
+	return { xml = xml, name = U.build().buildName, partyBuffsExported = args.exportPartyBuffs or nil }
 end
 
 function M.build_set_character(args)
@@ -327,7 +341,8 @@ function M.build_notes(args)
 	local notesTab = U.build().notesTab
 	if args.text then
 		U.checkpoint("edit notes")
-		notesTab.controls.edit:SetText(args.text)
+		local current = notesTab.controls.edit.buf or ""
+		notesTab.controls.edit:SetText(args.append and current ~= "" and (current .. "\n" .. args.text) or args.text)
 		notesTab.modFlag = true
 	end
 	return { notes = notesTab.controls.edit.buf }

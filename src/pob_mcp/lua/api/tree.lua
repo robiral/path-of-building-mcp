@@ -1,4 +1,4 @@
--- Passive tree: search, inspect, allocate/deallocate, masteries and tree links.
+-- Passive tree: search, inspect, allocate/deallocate and masteries.
 local U = POBMCP.util
 local M = {}
 
@@ -93,6 +93,35 @@ local function candidatesByName(name)
 	return found
 end
 
+-- WHY: an ascendancy shares its name with its start node and with nodes of other classes' ascendancies ('Warden'),
+-- so only nodes of the build's own ascendancies stay, and names still spanning ascendancies need an id.
+local function ownCandidates(found)
+	local current = spec()
+	local mine = { [current.curAscendClassBaseName or ""] = true }
+	mine[current.curSecondaryAscendClass and current.curSecondaryAscendClass.id or ""] = true
+	local kept, kinds, listed = {}, {}, {}
+	for _, node in ipairs(found) do
+		if not node.isAscendancyStart and (not node.ascendancyName or mine[node.ascendancyName]) then
+			table.insert(kept, node)
+		end
+	end
+	for _, node in ipairs(#kept == 0 and found or {}) do
+		if node.ascendancyName and mine[node.ascendancyName] then
+			table.insert(kept, node)
+		end
+	end
+	kept = #kept > 0 and kept or found
+	for _, node in ipairs(kept) do
+		kinds[node.ascendancyName or ""] = true
+		table.insert(listed, string.format("%d (%s)", node.id, U.ascendancyName(node) or "passive tree"))
+	end
+	if #U.sortedKeys(kinds) > 1 then
+		table.sort(listed)
+		U.fail("'%s' names passives in several ascendancies: %s; pass the id", nodeName(kept[1]), table.concat(listed, ", "))
+	end
+	return kept
+end
+
 -- Resolves a node reference (numeric id or exact name). For duplicate names prefers the
 -- allocated node when wantAllocated, otherwise the reachable one with the shortest path.
 function U.findNode(ref, wantAllocated)
@@ -109,6 +138,7 @@ function U.findNode(ref, wantAllocated)
 	if #found == 0 then
 		U.fail("No passive node named '%s'. Use search_passives to find the exact name or id.", tostring(ref))
 	end
+	found = ownCandidates(found)
 	-- INVARIANT: never-allocated nodes have alloc == nil but deallocated ones false; compare booleans or sort fails.
 	table.sort(found, function(a, b)
 		local aAlloc, bAlloc = a.alloc == true, b.alloc == true
@@ -198,6 +228,7 @@ function M.tree_node(args)
 		info.isClusterSocket = node.expansionJewel ~= nil
 	end
 	info.duplicates = #candidatesByName(nodeName(node)) - 1
+	info.tattoo = U.tattooEntry(node)
 	local unsupported = {}
 	for _, entry in ipairs(U.nodeUnsupported(node)) do
 		table.insert(unsupported, entry.line)
@@ -207,6 +238,9 @@ function M.tree_node(args)
 end
 
 local function selectMastery(node, effectRef)
+	if spec().hashOverrides[node.id] then
+		U.fail("'%s' is runegrafted; remove with set_tattoo", nodeName(node))
+	end
 	local chosen
 	for _, option in ipairs(node.masteryEffects or {}) do
 		local effect = spec().tree.masteryEffects[option.effect]
@@ -338,6 +372,7 @@ function M.tree_allocated(args)
 	end
 	table.sort(granted)
 	out.grantedByItems = granted[1] and granted or nil
+	out.overrides, out.tattooCount = U.tattooOverrides()
 	local used, ascUsed = spec():CountAllocNodes()
 	out.passivePointsUsed, out.ascendancyPointsUsed = used, ascUsed
 	return out
@@ -355,46 +390,6 @@ function M.tree_reset(args)
 		current:AddUndoState()
 		return { reset = true }
 	end)
-end
-
-function M.tree_export_url()
-	local current = spec()
-	return { url = current:EncodeURL(treeVersions[current.treeVersion].url), treeVersion = current.treeVersion }
-end
-
-function M.tree_import_url(args)
-	local build = U.build()
-	return U.mutate("import tree url", function()
-		local treeTab = build.treeTab
-		local old = build.spec
-		local newSpec = new("PassiveSpec"):PassiveSpec(build, latestTreeVersion)
-		local err = newSpec:DecodeURL(args.url or "")
-		if err then
-			U.fail(err)
-		end
-		newSpec.title = old.title
-		newSpec.jewels = copyTable(old.jewels)
-		treeTab.specList[treeTab.activeSpec] = newSpec
-		treeTab:SetActiveSpec(treeTab.activeSpec)
-		build.spec:BuildClusterJewelGraphs()
-		return { className = newSpec.curClassName, ascendancy = newSpec.curAscendClassName, passivePointsUsed = (newSpec:CountAllocNodes()) }
-	end)
-end
-
-function M.tree_path(args)
-	local node = U.findNode(args.node)
-	if node.alloc then
-		return { node = nodeName(node), allocated = true, cost = 0 }
-	end
-	local path = U.allocationPath(node)
-	if not path then
-		return { node = nodeName(node), reachable = false }
-	end
-	local steps = {}
-	for i = #path, 1, -1 do
-		table.insert(steps, U.nodeSummary(path[i]))
-	end
-	return { node = nodeName(node), cost = #path, path = steps }
 end
 
 return M

@@ -97,7 +97,10 @@ async def build_audit() -> str:
     overspent points, empty gear slots, rares that could not exist) and 'consider' (negative
     chaos resistance, empty off-hand, flask and jewel slots, free sockets in the main skill's item, stat lines PoB
     does not calculate), each with the tool
-    to use. 'finished' is true when nothing needs fixing. Run it before presenting a build."""
+    to use. 'finished' is true when nothing needs fixing. Run it before presenting a build.
+    Gear fixes may need modify_item (anoint, quality, sockets, eldritch and corrupted implicits), jewel_sockets for
+    free sockets, set_tattoo for tattoos and runegrafts, minion_item_set for Animate Guardian gear, and party_buffs
+    when party auras or curses are part of the plan."""
     return await run_text("build_audit")
 
 
@@ -134,9 +137,10 @@ async def load_build(
 @server.tool()
 async def export_build(
     include_xml: Annotated[bool, Field(description="Also return the raw XML")] = False,
+    export_party_buffs: Annotated[bool, Field(description="Embed this build's auras and curses as party buffs in the code, for a party member to load with party_buffs")] = False,
 ) -> str:
     """Export the current build as a PoB share code (paste into Path of Building: Import/Export Build)."""
-    result = await run("build_export")
+    result = await run("build_export", exportPartyBuffs=export_party_buffs or None)
     out: dict[str, Any] = {"name": result.get("name"), "code": codes.encode(result["xml"])}
     if include_xml:
         out["xml"] = result["xml"]
@@ -179,12 +183,12 @@ async def set_character(
     ascendancy: Annotated[str | None, Field(description="Ascendancy name, or 'None'")] = None,
     secondary_ascendancy: Annotated[str | None, Field(description="Bloodline / secondary ascendancy where supported")] = None,
     level: Annotated[int | None, Field(ge=1, le=100)] = None,
-    bandit: Annotated[str | None, Field(description="None, Alira, Kraityn or Oak")] = None,
-    pantheon_major: Annotated[str | None, Field(description="Major god: None, TheBrineKing, Arakaali, Solaris, Lunaris")] = None,
-    pantheon_minor: Annotated[str | None, Field(description="Minor god: None, Abberath, Gruthkul, Yugul, Shakari, Tukohama, Ralakesh, Garukhan, Ryslatha")] = None,
+    bandit: Annotated[str | None, Field(description="None, Alira, Kraityn or Oak (case-insensitive)")] = None,
+    pantheon_major: Annotated[str | None, Field(description="Major god: None, TheBrineKing, Arakaali, Solaris, Lunaris; labels such as 'Soul of Lunaris', 'Brine King' or 'lunaris' also work")] = None,
+    pantheon_minor: Annotated[str | None, Field(description="Minor god: None, Abberath, Gruthkul, Yugul, Shakari, Tukohama, Ralakesh, Garukhan, Ryslatha; labels such as 'Soul of Shakari' also work")] = None,
     reset_tree: Annotated[bool, Field(description="Clear allocated passives")] = False,
 ) -> str:
-    """Change class, ascendancy, level, bandit or pantheon. Returns the stat changes."""
+    """Change class, ascendancy, level, bandit or pantheon. Unknown bandit or god names fail with the valid list. Returns the stat changes."""
     return await run_text(
         "build_set_character",
         className=class_name,
@@ -279,9 +283,12 @@ async def manage_loadouts(
 
 
 @server.tool()
-async def notes(text: Annotated[str | None, Field(description="New notes text; omit to read")] = None) -> str:
-    """Read or replace the build's Notes tab."""
-    return await run_text("build_notes", text=text)
+async def notes(
+    text: Annotated[str | None, Field(description="New notes text; omit to read")] = None,
+    append: Annotated[bool, Field(description="Add the text on a new line after the existing notes instead of replacing them")] = False,
+) -> str:
+    """Read, replace or append to the build's Notes tab."""
+    return await run_text("build_notes", text=text, append=append or None)
 
 
 CharacterJson = str | dict[str, Any] | None

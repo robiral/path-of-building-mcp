@@ -116,6 +116,15 @@ function M.config_search(args)
 	return { count = #results, truncated = truncated, options = limited }
 end
 
+-- WHY: list options are named by value ('TheBrineKing') or label ('Soul of the Brine King'); people write 'Brine King'.
+local function looseKey(text)
+	local key = U.lower(U.clean(tostring(text))):gsub("[^%w]", "")
+	for _, prefix in ipairs({ "soulof", "the", "help" }) do
+		key = key:gsub("^" .. prefix, "")
+	end
+	return key
+end
+
 local function coerce(varData, value)
 	local kind = varData.type
 	if value == nil or value == U.null then
@@ -158,6 +167,11 @@ local function coerce(varData, value)
 				return entry.val
 			end
 		end
+		for _, entry in ipairs(varData.list or {}) do
+			if looseKey(entry.val) == looseKey(value) or looseKey(entry.label) == looseKey(value) then
+				return entry.val
+			end
+		end
 		local options = {}
 		for _, entry in ipairs(varData.list or {}) do
 			table.insert(options, tostring(entry.val))
@@ -168,6 +182,8 @@ local function coerce(varData, value)
 	end
 	return value
 end
+
+U.configCoerce = coerce
 
 local function resolveVar(name)
 	local index = varIndex()

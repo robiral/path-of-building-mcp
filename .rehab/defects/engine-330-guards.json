@@ -1,0 +1,24 @@
+{
+  "root_cause": "The Lua API predated PoB 2.69.1's 3.27-3.30 slot and data rules. pickSlot, items_list, items_slots and U.setItems ignored ItemSlotControl's shown() state, so Ring 3 without its modifier, Graft slots off the 3.27 tree and abyssal sockets an item lacks accepted items. List options coerced only by exact value or label, so 'Soul of Lunaris', 'Brine King' and 'alira' failed and set_character wrote unvalidated quest choices. Skill groups accepted jewel-socket slots. U.findNode picked the shortest-path node for names shared across ascendancies ('Warden'), ignoring the build's own ascendancy. items_rank_mods never passed useFullDPS to the misc calculator, so FullDPS ranking outside tree view scored CombinedDPS. Inactive flasks and tinctures were evaluated without toggleFlask/toggleTincture, so every flask mod scored zero.",
+  "prevention": "U.slotShown mirrors ItemSlotControl's shown() (socket slots follow allocation). requireShown refuses hidden slots with the reason and allows swap weapon slots, and the slot listings and U.setItems skip hidden slots. config.lua exports U.configCoerce with a case-insensitive loose label pass that build.lua applyCharacter uses for bandit and both pantheon gods. skills.lua groupSlot resolves U.slotFor(...).slotName and refuses jewel sockets. U.findNode drops ascendancy start nodes and other ascendancies' nodes, keeps the build's own start node when nothing else is left, and fails with every candidate's id and ascendancy when the match is still ambiguous. rank_mods passes useFull = (stat == 'FullDPS') and toggles an inactive flask or tincture candidate. tests/test_engine_330_tools.py covers each guard.",
+  "scope": "Grepped the Lua API for every loop over itemsTab.orderedSlots and slots (items.lua pickSlot, items_list, items_slots, U.setItems, itemsets.lua equipInSet; coverage.lua already filters weapon sets), every configIndex coerce caller (config.lua config_set, build.lua applyCharacter), every slot argument taken by skills.lua (add and update group), every U.findNode name path (tree.lua), and every GetMiscCalculator caller (power.lua already passes useFull; supports.lua ranks gems, not items; rare.lua rank_mods was the only item ranker without it).",
+  "found": 6,
+  "fixed": 6,
+  "paths": [
+    "src/pob_mcp/lua/api/items.lua",
+    "src/pob_mcp/lua/api/config.lua",
+    "src/pob_mcp/lua/api/build.lua",
+    "src/pob_mcp/lua/api/skills.lua",
+    "src/pob_mcp/lua/api/tree.lua",
+    "src/pob_mcp/lua/api/rare.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_330_tools.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -p no:faulthandler tests/test_engine_330_tools.py -k \"hidden_slots or bandit_and_pantheon or gems_refuse_jewel or ascendancy_names or rank_mods_uses_full_dps\"",
+    "failure": "M1 DID NOT RAISE PobError for Ring 3; M2 PobError Option 'bandit' must be one of: None, Oak, Kraityn, Alira for 'alira'; M3 DID NOT RAISE PobError for 'Jewel 26725'; M4 assert 8656 == 58427 for a Warden Ranger; M5 assert 72.587 == 112.3483 FullDPS; M6 assert (0 > 0) for the inactive Quicksilver Flask.",
+    "success": "16 passed in tests/test_engine_330_tools.py and 8 passed in tests/test_item_authoring.py after every fault was reverted byte-for-byte (sha256 checked).",
+    "mutation": "M1 items.lua pickSlot requireShown(slotFor(requested)) -> slotFor(requested): 1 failed. M2 config.lua loose pass condition -> false: 1 failed. M3 skills.lua groupSlot 'if slot.nodeId then' -> 'if false then': 1 failed. M4 tree.lua 'found = ownCandidates(found)' -> 'found = found': 1 failed. M5 rare.lua useFull = (stat == 'FullDPS') -> false with viewMode ITEMS: 1 failed. M6 rare.lua 'local toggle = not slot.active and' -> 'local toggle = false and': 1 failed.",
+    "sha256": "3968c4a7a93277c57beb934372c3b6663d1ad62cd8ffcfadbd61491383c42cd9"
+  }
+}

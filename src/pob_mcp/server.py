@@ -4,10 +4,18 @@ from __future__ import annotations
 
 from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 
-from . import knowledge, toolset_build, toolset_calc_data, toolset_prices, toolset_skills_config, toolset_tree_items
+from . import (
+    knowledge,
+    toolset_build,
+    toolset_calc_data,
+    toolset_items_extra,
+    toolset_prices,
+    toolset_skills_config,
+    toolset_tree_items,
+)
 from .app import engines, run_text, server
 
-TOOLSETS = (toolset_build, toolset_tree_items, toolset_skills_config, toolset_calc_data, toolset_prices)
+TOOLSETS = (toolset_build, toolset_tree_items, toolset_skills_config, toolset_calc_data, toolset_prices, toolset_items_extra)
 LIVE_PRICING = (
     "Price gear live: league_info first for the league (and any warning that PoB models an older patch), then "
     "price_check for uniques, gems and currency, trade_search for rares and price_build for the build's total; use "
