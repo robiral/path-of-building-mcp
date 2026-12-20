@@ -1,0 +1,24 @@
+{
+  "root_cause": "Several bundled mechanics and game-context guides contained stale or imprecise claims relative to PoB Community v2.69.1 (patch 3.30) and the hardened remove_item behavior: Endurance charges described as elemental resist instead of elemental damage reduction, flat crit added after multipliers instead of before, linear reservation math instead of staged truncation, enemyLevel omitting pinnacle/uber defaults, Purity of Ice listed for freeze immunity with imprecise Pantheon lines, and progression.md claiming remove_item always deletes from every loadout.",
+  "prevention": "Added four PoB-verified guides (layering, triggers, minions, scaling) plus regression test tests/test_guide_defences_specialists.py that checks the repaired facts directly and validates minions.md Spectre IDs, layering.md/scaling.md 3.30 tree nodes, and config.md variables against vendor/PathOfBuilding.",
+  "scope": "Audited defences.md, buffs.md, skills.md, damage.md, config.md, endgame.md, improve.md, progression.md and workflow.md against vendor/PathOfBuilding v2.69.1 (CalcDefence.lua, CalcPerform.lua, CalcOffence.lua, CalcTriggers.lua, BossSkills.lua, ConfigOptions.lua, Data/Spectres.lua, TreeData/3_30/tree.lua) and src/pob_mcp/lua/api/items.lua.",
+  "found": 6,
+  "fixed": 6,
+  "paths": [
+    "src/pob_mcp/knowledge/defences.md",
+    "src/pob_mcp/knowledge/damage.md",
+    "src/pob_mcp/knowledge/skills.md",
+    "src/pob_mcp/knowledge/config.md",
+    "src/pob_mcp/knowledge/endgame.md",
+    "src/pob_mcp/knowledge/progression.md"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_guide_defences_specialists.py",
+    "command": ".venv/Scripts/python -m pytest -q -rs tests/test_guide_defences_specialists.py tests/test_units.py tests/test_mcp_cli_hardening.py tests/test_packaging_and_docs.py",
+    "failure": "AssertionError: assert 'elemental damage reduction' in defences.md when reverted to '+4% elemental resist'; AssertionError: Unknown Spectre IDs in minions.md: ['Metadata/Monsters/BloodChieftain/MonkeyChiefBloodEnrageTYPO'] when corrupted.",
+    "success": "5 passed in 0.06s in tests/test_guide_defences_specialists.py; 82 passed in 15.80s across guide, unit, MCP hardening and packaging tests.",
+    "mutation": "Fault 1 reverted defences.md Endurance charge text to '+4% elemental resist' -> 1 failed, 4 passed (test_repaired_guide_facts). Fault 2 changed MonkeyChiefBloodEnrage to MonkeyChiefBloodEnrageTYPO in minions.md -> 1 failed, 4 passed (test_minions_spectre_ids_exist_in_pob). Both reverted byte-for-byte -> 5 passed in 0.06s.",
+    "sha256": "30014807b30c9452e016bccb2ffc64b4665cd6978894fc8f3abddd9a7c5ed54e"
+  }
+}

@@ -7,7 +7,7 @@ Welcome to the **pob-mcp** wiki — documentation for running the [Path of Build
 ## Pages
 
 - **[Installation and Setup](Installation-and-Setup)** — Python install, `pob-mcp setup` (`v2.69.1`), environment variables (including `POB_MCP_LEAGUE`), `doctor`, `selftest`, and MCP client configuration.
-- **[MCP Tools and Workflows](MCP-Tools-and-Workflows)** — Complete map of the 69 MCP tools across 5 toolsets (including PoB loadouts and live pricing), the 15 `pob://guides/*` topics, and the 4 prompts: `create_build`, `minmax_build`, `improve_build`, `review_build`.
+- **[MCP Tools and Workflows](MCP-Tools-and-Workflows)** — Complete map of the 69 MCP tools across 5 toolsets (including PoB loadouts and live pricing), the 19 `pob://guides/*` topics, and the 4 prompts: `create_build`, `minmax_build`, `improve_build`, `review_build`.
 - **[Architecture and Sandbox](Architecture-and-Sandbox)** — Single-thread LuaJIT isolation, `luasyntax.py` down-levelling, `what_if` allow-listing, and the HTTPS host and path allow-list for build sites, poedb, poe.ninja and the trade API.
 - **[Troubleshooting and Testing](Troubleshooting-and-Testing)** — Source discovery vs. desktop installs, league and pricing issues, offline vs. live/full-sweep test suites, and hygiene checks.
 

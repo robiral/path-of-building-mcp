@@ -22,7 +22,18 @@ Deaths in maps cost about 10% of the level's experience: past ~92 defences gate 
   right setting for the DPS ladder below. "Uber Pinnacle Boss" adds 70% less damage taken, so its DPS is about
   0.3x the pinnacle number; "No" or "Standard Boss" give higher DPS that only applies to maps.
 - Boss skill presets in the config (Shaper ball/slam/beam, Sirus meteor, Exarch ball, Eater beam, Maven fireball,
-  Atziri Flameblast, Cortex degen) set enemy damage for max-hit checks.
+  Atziri Flameblast, Cortex degen) set enemy damage for max-hit checks (`BossSkills.lua`, default roll range 70):
+
+| Preset | Type | Pinnacle | Uber | Notes |
+|---|---|---|---|---|
+| Shaper Slam | Physical | 13,710 | 23,980 | Uber: cannot be blocked, evaded or suppressed |
+| Sirus Meteor | Phys + 75% ele/chaos | 31,261 | 49,866 | 25/25/25% chaos/fire/lightning |
+| Maven Memory Game | Cold/Fire/Light | 28,923 | 30,615 | Cannot be blocked or suppressed |
+| Atziri Flameblast | Fire | 77,374 | 81,200 | 8/10% fire pen; Pinnacle already counts as uber |
+| Eater Beam | Lightning | 23,991 | 25,177 | |
+| Maven Fireball | Fire | 16,615 | 35,349 | Uber: 30% fire pen |
+| Exarch Ball | Fire | 16,557 | 17,375 | Cannot be blocked or suppressed |
+| Shaper Ball | Cold | 12,944 | 13,584 | 25/40% cold pen |
 - Check config before trusting a number: enemy shocked or exposed, curses, Wither, always-max charges, flasks,
   rage, "killed recently", Onslaught, shotgunning projectiles, maximum DoT stacks, assumed minion counts, Blood
   Shrine buffs, and Full DPS summing skills that cannot all run at once.
@@ -54,8 +65,10 @@ DoT and minion builds read `TotalDot` / `FullDPS`; ramp-up builds (poison stacks
 - Read max hits with `get_stats(query="MaximumHitTaken")` with guard skills and flasks off.
 - Spell suppression prevents 40% of suppressed spell damage; Dex/evasion builds usually aim for 100% chance.
   Block and spell block cap at 75%.
-- Ailments: freeze protection is the first must-have (boots, Purity of Ice, or fully upgraded Brine King), then
-  chill, shock, ignite, bleed/Corrupted Blood and poison handling, and curse effect reduction.
+- Ailments: freeze protection is the first must-have (`Purity of Elements`, `Arctic Armour`, upgraded Brine King,
+  freeze-immunity flask, or Charge Mastery), then chill, shock,
+  ignite, bleed/Corrupted Blood and poison handling, and curse effect reduction. See `guide('layering')` for full
+  ailment, crit, stun, reservation and physical-taken-as recipes.
 - Recovery: leech, regeneration, recoup or life on block; the build needs one that works on its usual map mods.
 
 ## Map mods that can stop a build
@@ -86,10 +99,13 @@ build cannot run.
 ## Pantheon
 Unlocked during the campaign. Upgrades need the souls of specific map bosses: since 3.30, a Divine Vessel used on
 a map makes it Deified, and certain bosses killed there drop a filled vessel.
-- Major: `TheBrineKing` (stun, freeze immunity when upgraded; default mapping pick when freeze is not covered),
-  `Arakaali` (damage over time, chaos), `Solaris` (single-target physical and crit damage; bossing), `Lunaris`
-  (physical reduction and movement among many enemies; mapping).
-- Minor: `Gruthkul` (physical), `Garukhan` (shock), `Abberath` (ignite), `Shakari` (poison/chaos), `Ralakesh`
-  (bleed, Corrupted Blood), `Yugul` (curses, reflect), `Ryslatha` (life flasks), `Tukohama` (stationary).
+- Major: `TheBrineKing` (stun protection only if stunned in the past 2 s; upgraded Belcer gives 100% avoid
+  freeze; default mapping pick when freeze is not covered), `Arakaali` (damage over time, chaos), `Solaris`
+  (single-target physical and crit damage; bossing), `Lunaris` (physical reduction and movement among many
+  enemies; mapping).
+- Minor: `Gruthkul` (physical), `Garukhan` (60% reduced shock effect), `Abberath` (60% less ignite duration,
+  not immunity), `Shakari` (50% less poison duration; immune at 3+ poisons), `Ralakesh` (25% reduced phys DoT
+  while moving, no extra moving bleed damage, Corrupted Blood immunity only at 5+ stacks — not bleed immunity),
+  `Yugul` (30% reduced curse effect, reflect), `Ryslatha` (life flasks), `Tukohama` (stationary).
 - Set them with `set_character(pantheon_major=..., pantheon_minor=...)` using exactly these values (other
   spellings are accepted silently and do nothing); check `statChanges`.

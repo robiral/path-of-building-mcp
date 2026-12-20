@@ -74,8 +74,8 @@ desktop app's Loadouts dropdown), so one build code carries every stage:
    and drop gems whose requirement is above level N; equip leveling or budget items (`equip_unique`, `craft_rare`
    with low tiers, `item_level` near the stage); check `build_audit`.
 3. `manage_loadouts(action="switch", name=...)` moves between stages; `manage_loadouts()` lists them. Each
-   loadout's tree, gems, items and config change on their own, but `remove_item` deletes an item from every
-   loadout unless `keep_in_inventory=true`. `undo` reverts loadout changes too.
+   loadout's tree, gems, items and config change on their own, and `remove_item` keeps items still equipped in
+   other loadouts (only deleting from inventory when unused elsewhere). `undo` reverts loadout changes too.
 4. Before `export_build`, switch to the loadout you present first and restore the final level
    (`set_character(level=...)`); loadouts are saved in the code. `price_build(loadout=...)` prices each stage.
 5. Write the plan into `notes`: per stage the skill, links, key passives in order, gear, ascendancy order, and the

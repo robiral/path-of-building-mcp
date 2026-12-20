@@ -5,8 +5,9 @@ prove claims with tool output rather than memory.
 
 PoB does not know prices, leveling stages, content difficulty or how skills feel. Before designing a build read
 guides `archetypes` (skill and ascendancy choice), `progression` (stage-by-stage plan), `economy` (budget
-tiers and live prices) and `endgame` (DPS and defence targets per content). To improve an existing build, follow
-guide `improve`.
+tiers and live prices), `endgame` (DPS and defence targets per content), `layering` (defence, ailment,
+reservation and utility recipes), and as relevant `triggers`, `minions` and `scaling`. To improve an existing
+build, follow guide `improve`.
 
 ## Creating a build from scratch
 1. `list_classes` → pick class + ascendancy. `new_build(class_name, ascendancy, level=90)`.

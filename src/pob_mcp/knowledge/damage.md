@@ -28,21 +28,23 @@ Order is fixed: Physical → Lightning → Cold → Fire → Chaos. Damage can o
 - Converted damage is scaled by modifiers of every type it passed through (a phys→fire hit benefits from
   physical AND fire increases), and only the final type's resist applies.
 - `explain_stat("PhysicalMin")` / the damage-type table in breakdowns shows Base, Inc/red, More/less,
-  Converted Damage, Total, Conversion and Gain columns.
+  Converted Damage, Total, Conversion and Gain columns. See `guide('scaling')` for conversion-priority rules
+  and keystone traps (`Avatar of Fire`, `Brutality Support`, `Original Sin`).
 
 ## Hit damage per type
 `TypeDamage = (Base + Added×Effectiveness) × (1 + ΣINC/100) × ΠMORE`, then the "effective DPS modifier"
 against the enemy (see Enemy). Min and max are computed separately; average = (min + max) / 2.
 
 ## Critical strikes
-- Crit chance = base crit (gem or weapon) × (1 + ΣINC crit chance) × MORE, + flat BASE crit, capped 100%.
-  PoB's `CritChance` is then adjusted by hit chance where relevant (`CritChance` vs effective crit).
+- Crit chance = `(base crit + flat BASE crit) × (1 + ΣINC crit chance) × ΠMORE`, capped at 100%, then
+  multiplied by hit chance for attacks (so crit attack DPS scales with `HitChance²`).
 - Base crit multiplier is +150% total (50% extra from Base). Elemental Overload sets "crits deal no extra
   damage"; Resolute Technique means never crit. `CritEffect = 1 + crit% × (CritMultiplier − 1)`.
 - Lucky crit chance rolls twice. Non-crit damage is weighted `(1 − crit)`, crit `crit × CritMultiplier`.
 
 ## Speed, hit chance and DPS
-- `Speed` = 1 / (base time / ((1 + ΣINC speed) × ΠMORE speed)), capped by cooldowns and the 30.3/s server tick.
+- `Speed` = 1 / (base time / ((1 + ΣINC speed) × ΠMORE speed)), capped by cooldowns and `30.3 × Repeats`
+  per second for non-channelling skills (channelling is exempt). See `guide('triggers')` for CDR breakpoints.
   Action speed (chill on you, Tailwind...) multiplies it.
 - Attacks: `HitChance` from accuracy vs enemy evasion: `125 × acc / (acc + (eva/5)^0.9)`, clamped 5–100%,
   times (1 − enemy block chance).

@@ -45,7 +45,9 @@ Skip the question only when the request already names the kind ("more damage", "
 ### Damage
 1. Name the stat: hits `CombinedDPS` (or `FullDPS` for several groups), DoT `TotalDot` / `IgniteDPS` /
    `PoisonDPS` / `BleedDPS`, minions `actor="minion"` stats. `explain_stat` on it shows which multipliers are
-   thin: a scaling type with few sources gives the largest relative gain.
+   thin: a scaling type with few sources gives the largest relative gain. Read `guide('scaling')` for conversion,
+   crit/accuracy and DoT-cap traps, `guide('triggers')` for CDR breakpoints and `guide('minions')` for spectre or
+   Animate Guardian builds.
 2. Cheapest first: config fixes, then supports (`rank_supports`, `replace=<gem>` when the group is full), gem
    levels and quality (`update_skill_group`), curses / exposure / auras with spare reservation, then passives
    (`rank_passives(stat=...)`), anoint (`search_anoints` + `what_if`), then gear (`rank_item_mods`,
@@ -58,8 +60,9 @@ Skip the question only when the request already names the kind ("more damage", "
 1. Ask or infer what kills the character: big hits (max hit), sustained damage (EHP, recovery), ailments
    (freeze, shock, ignite, bleed, poison), curses, or map mods (reflect, no regen, reduced max resistances).
 2. Floors first, in this order: elemental resistances 75% (`get_stats(query="Missing")`), attribute and level
-   requirements, chaos resistance, spell suppression or block where the tree supports it, ailment immunities on
-   flasks or tree, then pool size (`Life`, `EnergyShield`) and mitigation (armour, evasion, `TotalEHP`).
+   requirements, chaos resistance, spell suppression or block where the tree supports it, physical-taken-as
+   conversion, ailment/crit/stun/curse checklists (`guide('layering')`), then pool size (`Life`, `EnergyShield`)
+   and mitigation (armour, evasion, `TotalEHP`).
 3. Tools: `rank_passives(stat="TotalEHP")` and `stat="Life"`, `rank_item_mods(slot, stat="TotalEHP")`,
    `get_stats(query="MaximumHitTaken")` per damage type, `explain_stat("TotalEHP")`, `set_config` for the enemy
    damage the target content deals (guide `config`). Recovery: `NetLifeRegen`, `LifeLeechGainRate`, flasks.

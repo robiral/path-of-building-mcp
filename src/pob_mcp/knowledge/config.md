@@ -11,7 +11,7 @@ lists options that some modifier in the build actually uses — set those to rea
 | `usePowerCharges`, `useFrenzyCharges`, `useEnduranceCharges` | check | count your maximum charges as active |
 | `overridePowerCharges` (and Frenzy/Endurance) | count | use a specific number instead of maximum |
 | `enemyIsBoss` | list None/Boss/Pinnacle/Uber | enemy resistances, armour/evasion, damage and penetration presets |
-| `enemyLevel` | count | default 83 (capped by your level) |
+| `enemyLevel` | count | default 83 for normal/standard boss (capped by your level); 84 for pinnacle and 85 for uber (uncapped) |
 | `conditionEnemyShocked` + `conditionShockEffect` | check + count | shock and its % effect |
 | `conditionEnemyChilled`, `conditionEnemyFrozen`, `conditionEnemyIgnited` | check | elemental ailment conditions |
 | `conditionEnemyBleeding`, `conditionEnemyPoisoned`, `multiplierPoisonOnEnemy` | check/count | physical/chaos ailments |
@@ -24,6 +24,13 @@ lists options that some modifier in the build actually uses — set those to rea
 | `multiplierNearbyEnemies` | count | for "per nearby enemy" mods |
 | `meleeDistance`, `projectileDistance` | count | distance-based modifiers (Point Blank, Far Shot) |
 | `enemyFireResist`... `enemyPhysicalReduction` | count | override enemy defences |
+| `presetBossSkills`, `enemyDamageRollRange`, `enemyDamageType` | list/count | boss-slam preset, roll range (default 70) and damage type |
+| `enemyPhysicalDamage`, `enemyPhysicalOverwhelm`, `enemyCritDamage` | count | custom enemy hit damage, phys overwhelm and crit extra damage |
+| `conditionSuppressedRecently`, `multiplierHitsSuppressedRecently`, `buffPhasing` | check/count | suppression mastery and phasing conditions |
+| `conditionBlockedRecently`, `conditionBeenHitRecently`, `conditionStunnedRecently` | check | block, hit and stun "recently" triggers |
+| `conditionInsane`, `LostNonVaalBuffRecently`, `MoltenShellDamageMitigated` | check/count | `Doppelgänger Guise`, `Veteran's Awareness` and `Molten Shell` tracking |
+| `conditionUnbrokenWard`, `DisableEHPGainOnBlock` | check | ward state; turn off EHP gain-on-block inflation |
+| `conditionEnemyRareOrUnique`, `enemyMultiplierEnemyPresenceSeconds` | check/count | drives Eldritch "in Presence of" implicits |
 | `bandit`, `pantheonMajorGod`, `pantheonMinorGod` | list | character choices (also via set_character) |
 | `resistancePenalty` | list 0/−30/−60 | campaign resistance penalty (default Act 10, −60) |
 

@@ -21,7 +21,7 @@ Minions have their own switches (`minionsUsePowerCharges` ...).
 | Tailwind | `buffTailwind` | 8% increased action speed |
 | Adrenaline | `buffAdrenaline` | 100% increased damage, 25% increased attack/cast/movement speed, 10% physical damage reduction |
 | Fortification | `buffFortification`, `overrideFortification` | 20 stacks max by default; each stack is 1% less damage taken from hits; base duration 6 s |
-| Unholy Might | `buffUnholyMight` | 100% of physical damage converted to chaos; enables Wither |
+| Unholy Might | `buffUnholyMight` | 100% of physical damage converted to chaos; 25% chance to Wither on hit (15-stack cap) |
 | Elusive | `buffElusive`, `overrideBuffElusive` | decays over time; PoB uses an average effect unless overridden |
 "Buff effect on self" increases scale these. Flask-granted buffs follow the flask switches (`set_flask_active`).
 
@@ -32,8 +32,9 @@ Minions have their own switches (`minionsUsePowerCharges` ...).
   e.g. an enemy on Profane Ground (config) takes 10% increased curse effect.
 - Wither: 6% increased chaos damage taken per stack, 15 stacks max (`multiplierWitheredStackCount`, needs a
   Wither source).
-- Common enemy conditions: `conditionEnemyIntimidated`, `conditionEnemyUnnerved`, `conditionEnemyMaimed`,
-  `conditionEnemyHindered`, `conditionEnemyBlinded`, `conditionEnemyCoveredInAsh`.
+- Common enemy conditions: `conditionEnemyIntimidated` (+10% attack damage taken), `conditionEnemyUnnerved`
+  (+10% spell damage taken), `conditionEnemyMaimed`, `conditionEnemyHindered`, `conditionEnemyBlinded`,
+  `conditionEnemyCoveredInAsh`.
 
 ## Exposure
 Only the strongest exposure of each element applies. "Extra exposure" mods (e.g. Mastermind of Discord's
@@ -43,7 +44,8 @@ element. Manual switches: `conditionEnemyFireExposure`, `conditionEnemyColdExpos
 
 ## Auras, heralds and reservation
 Aura effect scales every number an aura grants; reservation must fit in your unreserved life/mana
-(`build_info` warns when it does not). Check `Unreserved Mana` on the sidebar after adding auras.
+(`build_info` warns when it does not). Check `Unreserved Mana` on the sidebar after adding auras. See
+`guide('layering')` for reservation efficiency math, aura stacks, cost sustain and utility socket packages.
 
 ## Life/mana states
 `conditionFullLife`, `conditionLowLife` (enemy and minion variants exist), `conditionLeeching`,

@@ -1,6 +1,6 @@
 # MCP Tools and Workflows
 
-`pob-mcp` exposes 69 MCP tools across 5 toolsets, 4 built-in workflow prompts (`create_build`, `minmax_build`, `improve_build`, `review_build`), and 15 bundled guides at `pob://guides` / `pob://guides/{topic}`.
+`pob-mcp` exposes 69 MCP tools across 5 toolsets, 4 built-in workflow prompts (`create_build`, `minmax_build`, `improve_build`, `review_build`), and 19 bundled guides at `pob://guides` / `pob://guides/{topic}`.
 
 ## Tool Reference by Toolset
 
@@ -38,7 +38,7 @@ Call `league_info` first in every pricing session.
 - Every mutating tool returns `statChanges` (`before -> after`) and, when the main skill is disabled, `mainSkillProblem` identifying the conflicting gem/weapon restriction.
 - **Resources:** `pob://guides`, `pob://guides/{topic}`, `pob://build/summary`.
 - **Mechanics guides (10):** `ailments`, `buffs`, `config`, `damage`, `defences`, `items`, `modifiers`, `skills`, `tree`, `workflow`.
-- **Game-context guides (5):** `archetypes`, `progression`, `economy`, `endgame`, `improve`.
+- **Game-context guides (9):** `archetypes`, `progression`, `economy`, `endgame`, `improve`, `layering`, `triggers`, `minions`, `scaling`.
 
 ### Prompts
 

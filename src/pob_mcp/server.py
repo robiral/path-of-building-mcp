@@ -65,12 +65,14 @@ def _build_prompt(goal: str, budget: str, league: str, minmax: bool, ascendancy:
         "0. Call league_info: use its currentLeague for every price (or the league the user names), and pass a "
         "warning about PoB modelling an older patch on to the user.\n"
         "1. Interpret the goal: ascendancy, damage archetype, budget tier, content target, trade or SSF. State the "
-        "assumptions you make for anything the goal leaves out.\n"
+        "assumptions you make for anything the goal leaves out. For trigger, minion/spectre/Animate Guardian, or "
+        "conversion/crit builds also read guide('triggers'), guide('minions') or guide('scaling').\n"
         + _choice_step(ascendancy, skill, minmax)
         + "3. Endgame version at level 90: new_build; main skill with rank_supports; auras, curse, guard and movement "
         "groups within reservation; passives with rank_passives and search_passives; ascendancy nodes; gear inside "
         "the budget (equip_unique, craft_rare with realistic tiers); realistic set_config.\n"
-        "4. Compare with guide('endgame') targets for the content the budget reaches: fix defensive floors "
+        "4. Compare with guide('endgame') targets for the content the budget reaches and check guide('layering') "
+        "for physical-taken-as, ailments, reservation, cost sustain and utility sockets: fix defensive floors "
         "(resistances, life/ES, max hits, ailments) before adding damage; iterate with what_if and compare_items.\n"
         "5. Stage the build as PoB loadouts in one build (guide('progression')): from the endgame loadout run "
         'manage_loadouts(action="create", name=..., copy_from=...) for "Act 1-3 (1-33)", "Act 4-10 (33-68)", '
@@ -142,7 +144,9 @@ def review_build(focus: str = "overall") -> str:
         f"Review the current build with focus on: {focus}.\n"
         "Use build_info, list_skills, list_items(detail=true), allocated_passives and search_config(only_set=true).\n"
         "Check: resistances and chaos res, life/ES pool and EHP, max hits, spell suppression/block, ailment immunity, "
-        "reservation, attribute requirements, accuracy (attacks), unsupported mods flagged by PoB, and warnings.\n"
+        "reservation, attribute requirements, accuracy (attacks), unsupported mods flagged by PoB, and warnings "
+        "(guide('layering') covers defensive and ailment gaps). For minion builds check get_stats(actor=\"minion\"); "
+        "for triggered spells compare SkillTriggerRate with TriggerRateCap.\n"
         "Use explain_stat to justify each finding, rank_passives (mode remove) for wasted points and "
         "rank_passives (mode add) for upgrades. Prove each recommendation with what_if before suggesting it.\n"
         + LIVE_PRICING

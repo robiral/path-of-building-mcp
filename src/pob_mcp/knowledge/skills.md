@@ -25,17 +25,26 @@ tag (`spell`, `attack`, `aura`, `curse`, `minion`, `totem`, `trap`, `mine`, `bra
 `area`, `duration`, `fire`, `cold`, `lightning`, `chaos`, `physical`, `movement`, `guard`, `warcry`, `herald`).
 
 ## Reservation
-Auras/heralds/banners/blessings reserve mana or life: `base reservation × (1 + ΣINC reservation)`, with
-reservation efficiency dividing the cost. Over-reservation appears in `build_info.warnings`.
-`explain_stat("ManaUnreserved")` and the reservations table in `explain_stat("Mana")` show each skill.
+Auras/heralds/banners/blessings reserve mana or life. PoB (`CalcPerform.lua`) truncates each step:
+`base = floor(baseReservation × supportMult)`, apply `ΣINC` and `MORE` with `floor`, then
+`reserved = round(mod / (1 + Σefficiency/100) / efficiencyMore)`. Top sources include Mana Mastery (12% MRE,
+not Reservation Mastery), `Charisma` (16%), `Sovereignty` (12%) and Eater helm/amulet implicits. For skill
+costs, 3.29+ uses Cost Efficiency (`round(chainedMult / (1 + costEfficiency)) + totalCost`) alongside flat
+reductions like the Elreon −7 total mana cost bench craft. Over-reservation appears in `build_info.warnings`.
+`explain_stat("ManaUnreserved")` and the reservations table in `explain_stat("Mana")` show each skill. See
+`guide('layering')` for aura stacks and cost-sustain patterns.
 
 ## Delivery mechanics
 - Totems, traps, mines and brands are separate KeywordFlags: "totem damage" etc. only apply to them, and
   you do not get "damage with hits from you" style conditions. Config: active totem/trap/mine counts.
-- Triggered skills (Cast on Crit, Cast when Damage Taken, Arcanist Brand, Mjölner, Cospri's...) use PoB's
-  trigger-rate calculation (`get_stats(query="Trigger")`); speed is the trigger rate, not cast speed.
+- Triggered skills (`Cast On Critical Strike`, `Cast when Damage Taken` L20 threshold 3,272, `Arcanist Brand`,
+  `Mjölner`, `Cospri's Malice`...) use PoB's trigger-rate calculation (`get_stats(query="Trigger")`); speed is
+  the trigger rate, not cast speed. `Automation` is an **active** gem (0.6 s CD, 150% mult) for instant
+  non-reservation spells such as guard skills. Read `guide('triggers')` for exact CDR breakpoints.
 - Minions are a separate actor: use `actor="minion"` in `get_stats`/`explain_stat`, minion supports
-  in the group, `set_main_skill(minion=..., minion_skill=...)`. Spectres need `add_spectre` first.
+  in the group, `set_main_skill(minion=..., minion_skill=...)`. Spectres need `add_spectre` first (pass exact
+  IDs for duplicate names) and pass gem `count` in `add_skill_group` for `full_dps`. Read `guide('minions')`
+  for verified Spectre IDs and Animate Guardian rules.
 - Channelling skills have stages/ramp configured in the skill options section of the config.
 
 ## Common support choices (check numbers with what_if)
