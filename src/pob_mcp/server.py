@@ -10,12 +10,13 @@ from . import (
     toolset_calc_data,
     toolset_items_extra,
     toolset_prices,
+    toolset_rank,
     toolset_skills_config,
     toolset_tree_items,
 )
 from .app import engines, run_text, server
 
-TOOLSETS = (toolset_build, toolset_tree_items, toolset_skills_config, toolset_calc_data, toolset_prices, toolset_items_extra)
+TOOLSETS = (toolset_build, toolset_tree_items, toolset_items_extra, toolset_skills_config, toolset_calc_data, toolset_rank, toolset_prices)
 LIVE_PRICING = (
     "Price gear live: league_info first for the league (and any warning that PoB models an older patch), then "
     "price_check for uniques, gems and currency, trade_search for rares and price_build for the build's total; use "

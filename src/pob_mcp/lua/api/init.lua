@@ -27,7 +27,7 @@ end
 
 local MODULES = { "history", "build", "loadouts", "tree", "items", "craft", "rare", "skills", "config", "calc", "sections", "verify", "data", "reasons", "matcher",
 	"modelling", "estimates", "events", "counts", "pack", "reflect", "rules", "coverage", "audit", "supports", "cluster", "hits", "selfstate", "uptime",
-	"gems", "itemsets", "viscera", "tattoo", "implicits", "unique", "itemedit", "party", "treelinks" }
+	"gems", "itemsets", "viscera", "tattoo", "implicits", "unique", "itemedit", "party", "treelinks", "rank", "rankgems" }
 
 for _, name in ipairs(MODULES) do
 	local module = dofile(dir .. "/" .. name .. ".lua")

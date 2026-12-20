@@ -88,13 +88,43 @@ function U.socketUse(slotName)
 	return gems, sockets
 end
 
+local SOCKET_COLOURS = { "R", "G", "B" }
+
+-- INVARIANT: mirrors CalcSetup's getMatchingSocketQuality: the gem at 'at' sits in the socket after every gem that
+-- groups earlier in the list put in the same slot.
+local function socketQualityAt(group, at)
+	local build = U.build()
+	local slot = group.slot and build.itemsTab.slots[group.slot]
+	local item = slot and slot.selItemId ~= 0 and build.itemsTab.items[slot.selItemId]
+	local sockets = item and item.sockets
+	if not sockets then
+		return function() return 0 end
+	end
+	local offset = 0
+	for _, other in ipairs(build.skillsTab.socketGroupList) do
+		if other == group then
+			break
+		elseif other.slot == group.slot then
+			offset = offset + #other.gemList
+		end
+	end
+	local socket = sockets[offset + at]
+	return function(gemData)
+		local colour = SOCKET_COLOURS[gemData.grantedEffect.color or 0]
+		local matches = sockets.colourAlwaysMatches or (socket and colour and socket.color == colour)
+		return matches and data.misc.MatchingSocketQualityBonus or 0
+	end
+end
+
 function M.skills_rank_supports(args)
 	local group, index = groupFor(args)
 	local swapped = position(group, args.replace)
 	local statTable = U.powerStat(args.stat or "CombinedDPS")
+	local useFull = statTable.stat == "FullDPS"
 	local calcFunc = U.powerCalculator()
-	local base = U.powerOf(calcFunc(), statTable)
+	local base = U.powerOf(calcFunc({}, useFull), statTable)
 	local at = swapped or #group.gemList + 1
+	local socketQuality = socketQualityAt(group, at)
 	local original = group.gemList[at]
 	local results, deadline, truncated = {}, os.clock() + (tonumber(args.timeLimitSeconds) or 45), nil
 	-- SAFETY: each candidate sits in the group only while the calculator runs; the original gem list is restored even on error.
@@ -107,10 +137,11 @@ function M.skills_rank_supports(args)
 			group.gemList[at] = { nameSpec = gemData.name, gemId = gemData.id, skillId = gemData.grantedEffectId, gemData = gemData,
 				level = tonumber(args.level) or gemData.naturalMaxLevel or 20, quality = tonumber(args.quality) or 20,
 				enabled = true, enableGlobal1 = true, enableGlobal2 = false, count = 1 }
-			local gain = U.powerOf(calcFunc(), statTable) - base
+			local gain = U.powerOf(calcFunc({}, useFull), statTable) - base
 			results[#results + 1] = { name = gemData.name, gain = U.round(gain, 3),
 				gainPercent = base ~= 0 and U.round(gain / math.abs(base) * 100, 3) or nil, tags = U.clean(gemData.tagString or ""),
-				needsWeapon = needs(gemData.grantedEffect), trigger = gemData.grantedEffect.isTrigger or nil }
+				needsWeapon = needs(gemData.grantedEffect), trigger = gemData.grantedEffect.isTrigger or nil,
+				socketQuality = socketQuality(gemData) }
 		end
 	end)
 	group.gemList[at] = original
@@ -128,7 +159,8 @@ function M.skills_rank_supports(args)
 		note = (swapped and "gain = the stat change from swapping that gem for each support"
 			or "gain = the stat change from adding each support to the group; when its item's sockets are full pass replace=<gem>")
 			.. ". trigger=true supports are rated at PoB's trigger rate, as if their condition (being stunned, taking damage, "
-			.. "breaking ward) came as often as the cooldown allows: check that with set_config first." }
+			.. "breaking ward) came as often as the cooldown allows: check that with set_config first. socketQuality is the "
+			.. "quality each support gets from a socket of its colour; one with 0 would gain more after recolouring." }
 end
 
 return M

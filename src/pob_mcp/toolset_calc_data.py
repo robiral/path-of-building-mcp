@@ -29,6 +29,7 @@ WHAT_IF_TOOLS = {
     "remove_item": "items_remove",
     "set_flask_active": "items_set_active",
     "add_skill_group": "skills_add_group",
+    "add_spectre": "skills_add_spectre",
     "update_skill_group": "skills_update_group",
     "remove_skill_group": "skills_remove_group",
     "set_main_skill": "skills_set_main",
@@ -186,7 +187,7 @@ async def what_if(
 
 @server.tool()
 async def rank_passives(
-    stat: Annotated[str, Field(description="Stat to optimise: FullDPS, CombinedDPS, TotalDPS, AverageDamage, Speed, TotalDot, IgniteDPS, PoisonDPS, BleedDPS, Life, EnergyShield, Mana, Armour, Evasion, TotalEHP, Str/Dex/Int, BlockChance, SpellSuppressionChance or any output key")] = "CombinedDPS",
+    stat: Annotated[str, Field(description="Stat to optimise: FullDPS, CombinedDPS, TotalDPS, AverageDamage, Speed, TotalDot, IgniteDPS, PoisonDPS, BleedDPS, Life, EnergyShield, Mana, Armour, Evasion, TotalEHP, PhysicalMaximumHitTaken, SecondMinimalMaximumHitTaken, TotalDotDPS, FullDotDPS, Str/Dex/Int, BlockChance, SpellSuppressionChance or any output key")] = "CombinedDPS",
     mode: Annotated[str, Field(description="'add' ranks unallocated nodes; 'remove' finds the least valuable allocated nodes")] = "add",
     max_distance: Annotated[int, Field(ge=1, le=30, description="Only nodes within this many points")] = 10,
     node_types: Annotated[list[str] | None, Field(description="Restrict to Normal, Notable, Keystone, Mastery, Socket")] = None,
@@ -220,9 +221,11 @@ async def compare_items(
     slot: Annotated[str | None, Field(description="Slot to test them in (auto-picked per item if omitted)")] = None,
     stat: Annotated[str | None, Field(description="Sort by the change in this stat (e.g. 'CombinedDPS', 'Life')")] = None,
     limit: Annotated[int, Field(ge=1, le=100)] = 25,
+    stats: Annotated[list[str] | None, Field(description="Several stats to report (e.g. ['CombinedDPS', 'TotalEHP']); with more than one, rows sort by the sum of their percent changes")] = None,
 ) -> str:
-    """Compare candidate items against what is equipped, without changing the build: stat changes for each."""
-    return await run_text("calc_compare_items", candidates=candidates, slot=slot, stat=stat, limit=limit)
+    """Compare candidate items against what is equipped, without changing the build: stat changes for each.
+    A flask tried in an inactive flask slot is calculated as active."""
+    return await run_text("calc_compare_items", candidates=candidates, slot=slot, stat=stat, stats=stats, limit=limit)
 
 
 @server.tool()
@@ -294,20 +297,8 @@ async def unsupported_mechanics(
     limit: Annotated[int, Field(ge=1, le=300)] = 50,
 ) -> str:
     """Passive, ascendancy, mastery, unique-item and gem stat lines PoB does not calculate, with coverage percentages.
-    Each finding's 'model' suggests how to approximate it: related Configuration options (set_config) and a
-    condition-free, reworded, averaged or per-count version PoB parses (custom_mods; 'derivation' shows any arithmetic),
-    or 'outsideCalc' when no model applies and why (non-combat, not simulated, event, limit, build-up, grants skill,
-    restriction, applied elsewhere, or PoB gap with the manual calculation); 'noEffect' marks lines PoB parses but turns
-    into no number; 'partOf' is the whole modifier when it wraps across lines. scope='build' also lists the build's own
-    gems, and its 'estimate' works PoB gaps out from the build's numbers (main skill and its minion): values plus a
-    customMod, itemLine or set_config values PoB parses (e.g. Essence Drain life regeneration, Lucky minion hits,
-    Plague Bearer, impact rates, Akoya's Gaze exert-only DPS, Shared Suffering ailments, averaged Pact Boons, life or
-    mana per skill use, hit, warcry or flask (Divinity uptime, Last Breath), reflected damage (including the
-    reflect map mods against your hits and what prevention lines stop), Lucky or Unlucky
-    enemy hits, minion, overlapping-instance and target counts, splash and spread ailments per extra enemy, return
-    hits, fork and mine projectile counts, totem regeneration) and checks restriction lines against the build
-    (values.followsRule plus what breaks it).
-    Confirm the real effect with poedb_page."""
+    Each finding's 'model' suggests a set_config or custom_mods approximation, or says why it is outside PoB's
+    calculations; scope='build' adds 'estimate' values worked out from the build. guide('workflow') explains each field."""
     return await run_text("data_coverage", query=query, scope=scope, limit=limit)
 
 

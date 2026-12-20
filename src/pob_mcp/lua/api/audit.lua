@@ -1,6 +1,6 @@
 -- What a build still lacks before it is finished: PoB's warnings (attributes, reservation, gems beyond an item's sockets),
 -- uncapped resistances, unspent or overspent points, empty or impossible gear, free sockets in the main skill's item,
--- empty jewel sockets and lines PoB ignores.
+-- empty jewel sockets and lines PoB ignores; auditbuild.lua and auditdefence.lua add the setup and defence checks.
 local U = POBMCP.util
 local M = {}
 
@@ -17,9 +17,40 @@ local HINTS = {
 	{ "too many gems in your", "an item holds only its sockets (up to 6 on body armours and two-handers, 4 on helmets, gloves and boots, 3 on one-handers and shields): write a longer 'Sockets:' line or move gems with update_skill_group(index, slot=...)" },
 	{ "^You do not have enough Unreserved", RESERVED },
 	{ "^Your unreserved %a+ is", RESERVED },
-	{ "^You do not have enough", "raise the pool (rank_passives(stat='Mana') or stat='Life') or lower the cost with fewer or cheaper supports" },
+	{ "^You do not have enough Accuracy", "rank_passives(stat='Accuracy') or rank_item_mods(slot, stat='Accuracy')" },
+	{ "^You do not have enough","raise the pool (rank_passives(stat='Mana') or stat='Life') or lower the cost with fewer or cheaper supports" },
 	{ "^Main skill disabled", "set_main_skill to a usable skill, or equip a weapon the skill accepts" },
 }
+
+local auditBuild = dofile(POBMCP_API_DIR .. "/auditbuild.lua")
+local auditDefence = dofile(POBMCP_API_DIR .. "/auditdefence.lua")
+
+local function modelStatus(model)
+	if not model then
+		return "no model"
+	elseif model.outsideCalc then
+		return "outside PoB's calculations"
+	elseif model.config or model.customMod then
+		return "a set_config/custom_mods model exists"
+	end
+	return "no model"
+end
+
+-- Unparsed lines on allocated ascendancy and Bloodline nodes, each named, apart from data_coverage's other counts.
+local function ascendancyLines()
+	local out = {}
+	for _, node in pairs(U.build().spec.allocNodes) do
+		if node.ascendancyName and node.sd and node.type ~= "ClassStart" and node.type ~= "AscendClassStart" then
+			for _, entry in ipairs(U.nodeUnsupported(node)) do
+				local model = U.modelHints(entry.line, nil, entry.previous, entry.following)
+				out[#out + 1] = { name = U.clean(node.dn) .. " (" .. tostring(U.ascendancyName(node)) .. ")", line = entry.line,
+					model = modelStatus(model), query = U.clean(node.dn) }
+			end
+		end
+	end
+	table.sort(out, function(a, b) return a.name .. a.line < b.name .. b.line end)
+	return out
+end
 
 local function hint(warning)
 	for _, entry in ipairs(HINTS) do
@@ -129,8 +160,15 @@ function M.build_audit()
 	gear(add)
 	local coverage = POBMCP.handlers.data_coverage({ scope = "build", limit = 1 })
 	local ignored = 0
-	for _, count in pairs(coverage.counts or {}) do
-		ignored = ignored + count.unsupported
+	for kind, count in pairs(coverage.counts or {}) do
+		ignored = ignored + (kind == "ascendancy" and 0 or count.unsupported)
+	end
+	for _, check in ipairs({ auditBuild, auditDefence }) do
+		local ok, err = pcall(check, add, { ascendancy = ascendancyLines() })
+		if not ok then
+			add("consider", "audit", "an audit check failed: " .. U.clean(type(err) == "table" and err.message or tostring(err)),
+				"report it; the other findings stand")
+		end
 	end
 	if ignored > 0 then
 		add("consider", "coverage", string.format("%d stat line%s on the build %s not calculated by PoB", ignored,
