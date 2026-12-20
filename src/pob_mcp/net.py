@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import email.utils
+import http.client
 import json
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
 from urllib.parse import unquote, urlsplit
 
 from . import __version__
@@ -12,6 +15,7 @@ from . import __version__
 USER_AGENT = f"pob-mcp/{__version__} (+https://github.com/robiral/path-of-building-mcp)"
 DEFAULT_TIMEOUT = 20.0
 DEFAULT_MAX_BYTES = 8 * 1024 * 1024
+DEFAULT_RETRY_AFTER = 5.0
 
 BUILD_SITE_HOSTS = frozenset(
     {
@@ -95,6 +99,24 @@ def _error_detail(exc: urllib.error.HTTPError) -> str:
     return f": {str(message)[:200]}" if message else ""
 
 
+def retry_after_seconds(value: str | None) -> float:
+    """Seconds to wait from a ``Retry-After`` header (delay seconds or an HTTP date); DEFAULT_RETRY_AFTER if absent."""
+    text = (value or "").strip()
+    if not text:
+        return DEFAULT_RETRY_AFTER
+    try:
+        return max(0.0, float(text))
+    except ValueError:
+        pass
+    try:
+        when = email.utils.parsedate_to_datetime(text)
+    except (TypeError, ValueError, IndexError):
+        return DEFAULT_RETRY_AFTER
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return max(0.0, (when - datetime.now(timezone.utc)).total_seconds())
+
+
 def request(
     url: str,
     allowed: frozenset[str],
@@ -125,16 +147,15 @@ def request(
     except urllib.error.HTTPError as exc:
         error_headers = {key.lower(): value for key, value in (exc.headers or {}).items()}
         if exc.code == 429:
-            try:
-                retry_after = float(error_headers.get("retry-after") or 0)
-            except ValueError:
-                retry_after = 0.0
+            retry_after = retry_after_seconds(error_headers.get("retry-after"))
             raise RateLimited(f"Rate limited by {host}; retry in {retry_after:.0f} s", retry_after, error_headers) from exc
         raise NetError(f"HTTP {exc.code} from {host}{_error_detail(exc)}") from exc
     except urllib.error.URLError as exc:
         raise NetError(f"Could not reach {host}: {exc.reason}") from exc
     except TimeoutError as exc:
         raise NetError(f"Timed out fetching {host}") from exc
+    except (OSError, http.client.HTTPException) as exc:
+        raise NetError(f"Connection to {host} failed: {exc.__class__.__name__}") from exc
     if len(body) > max_bytes:
         raise NetError(f"Response from {host} exceeds {max_bytes} bytes")
     return body, response_headers

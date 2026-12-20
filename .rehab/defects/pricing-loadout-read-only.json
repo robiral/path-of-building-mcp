@@ -1,0 +1,20 @@
+{
+  "root_cause": "price_build(loadout=...) switched the active loadout and back with build_loadout_switch, so pricing a loadout mutated build state and undo history and could leave the wrong loadout active if the second switch failed.",
+  "prevention": "_read_build now makes one read-only build_loadout_read call and never switches; an offline test mocks run and requires exactly that call for a loadout and only items_list/skills_list otherwise.",
+  "scope": "Searched src/pob_mcp for build_loadout_switch and run( callers in the price tools; only toolset_prices._read_build switched loadouts (two switch calls in one function).",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/toolset_prices.py",
+    "tests/test_prices_hardening.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_prices_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -rs tests/test_prices_hardening.py",
+    "failure": "Injecting the old switch call made test_read_build_reads_a_loadout_without_switching fail: the recorded call was build_loadout_switch instead of build_loadout_read (1 failed, 40 passed).",
+    "success": "With every fix in place tests/test_prices_hardening.py passes (41 passed), alongside tests/test_prices.py, test_prices_trade.py, test_league.py and test_units.py; test_price_tools.py passes except the loadout test that waits for build_loadout_read from Delegate 1.",
+    "mutation": "Replaced run(\"build_loadout_read\", name=loadout) with run(\"build_loadout_switch\", name=loadout); the loadout test failed as expected; the exact reverse edit restored 41 passed.",
+    "sha256": "97d7ba095ac19b76951ccd19162d9c80553a2e5ede6527003c51d5c45d1fe96f"
+  }
+}

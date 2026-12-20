@@ -8,8 +8,17 @@ from pathlib import Path
 _TREE_LIST = re.compile(r"treeVersionList\s*=\s*\{([^}]*)\}", re.S)
 _VERSION = re.compile(r"^VERSION\[([^\]]+)\]\[([^\]]+)\]", re.M)
 _HEADER = re.compile(r"^--- (.+?) ---\s*$", re.M)
-_SECTIONS = re.compile(r"^(New to|Fixed|User Interface|Accuracy|Other|Microtransaction)", re.I)
-_PATCH_LEAGUE = re.compile(r"^(\d+\.\d+)\s*-\s*(.+)$")
+_SECTIONS = re.compile(
+    r"^(?:New to|New Calculations|Fixed|User Interface|Accuracy|Other|Microtransactions?|Implemented|Misc\w*"
+    r"|Preliminary|Documentation|Balance|Bug Fix(?:es)?|Skill Gems?|Passive Tree|Items?|General|Known Issues"
+    r"|(?:Patch )?Changes?)\b",
+    re.I,
+)
+_PATCH_LEAGUE = re.compile(r"^(\d+\.\d+)(?:\s*-\s*|\s+)(.+)$")
+
+
+def _section(name: str) -> bool:
+    return bool(_SECTIONS.match(name.strip()))
 
 
 def pob_game_version(root: Path) -> dict:
@@ -26,13 +35,13 @@ def pob_game_version(root: Path) -> dict:
         if match := _VERSION.search(text):
             out["pobVersion"], out["pobReleased"] = match.group(1), match.group(2).replace("/", "-")
         for header in _HEADER.findall(text):
-            if _SECTIONS.match(header):
+            match = _PATCH_LEAGUE.match(header)
+            league = match.group(2).strip() if match else header.strip()
+            if _section(league):
                 continue
-            if match := _PATCH_LEAGUE.match(header):
-                out["league"] = match.group(2).strip()
+            out["league"] = league
+            if match:
                 out["patch"] = out["patch"] or match.group(1)
-            else:
-                out["league"] = header.strip()
             break
     return out
 
@@ -42,4 +51,4 @@ def same_league(a: str | None, b: str | None) -> bool:
     if not a or not b:
         return False
     x, y = a.lower().strip(), b.lower().strip()
-    return x == y or x.startswith(y + " ") or y.startswith(x + " ") or x.split()[0] == y.split()[0]
+    return x == y or x.startswith(y + " ") or y.startswith(x + " ")

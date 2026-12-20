@@ -7,7 +7,9 @@ from typing import Any
 
 from .prices_core import to_chaos
 
-_NON_LOCAL = re.compile(r"\b(rings?|amulets?|belts?|jewels?|talismans?|flasks?|quivers?|tinctures?)\b", re.I)
+_NON_LOCAL = re.compile(
+    r"\b(rings?|amulets?|belts?|vise|sash|jewels?|talismans?|flasks?|quivers?|tinctures?)\b", re.I
+)
 _MARKUP_SET = re.compile(r"<<set:[^>]*>>")
 _MARKUP_PAIR = re.compile(r"\[([^\]|]*)\|([^\]]*)\]")
 _MARKUP_ONE = re.compile(r"\[([^\]|]*)\]")
@@ -20,6 +22,8 @@ _MOD_KEYS = (
     ("explicitMods", "explicit"),
     ("craftedMods", "crafted"),
     ("crucibleMods", "crucible"),
+    ("mutatedMods", "mutated"),
+    ("veiledMods", "veiled"),
 )
 _FRAMES = {0: "Normal", 1: "Magic", 2: "Rare", 3: "Unique", 9: "Relic"}
 _INFLUENCES = {
@@ -44,6 +48,11 @@ _FLAGS = frozenset(
         "eater of worlds item", *(label.lower() for label in _INFLUENCES.values()),
     }
 )
+
+
+def local_base(text: str | None) -> bool:
+    """True when ``text`` (a base type or item class) names a weapon, armour or shield, whose mods are local."""
+    return bool(text and text.strip()) and not _NON_LOCAL.search(str(text))
 
 
 def _clean(text: Any) -> str:

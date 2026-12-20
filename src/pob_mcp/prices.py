@@ -14,8 +14,8 @@ from typing import Any
 from urllib.parse import quote
 
 from . import net
-from .prices_core import PSEUDO, TIMEOUT, TRADE, RateLimiter, Request, TTLCache, pseudo_id, read_json, to_chaos
-from .prices_items import item_text, listing_summary, parse_item_text
+from .prices_core import PSEUDO, TIMEOUT, TRADE, RateLimiter, Request, TTLCache, fold_name, pseudo_id, read_json, to_chaos
+from .prices_items import item_text, listing_summary, local_base, parse_item_text
 from .prices_ninja import EXCHANGE_TYPES, ITEM_TYPES, SEARCH_ORDER, UNIQUE_TYPES, Ninja
 
 __all__ = [
@@ -28,6 +28,7 @@ __all__ = [
     "RateLimiter",
     "Trade",
     "item_text",
+    "local_base",
     "parse_item_text",
     "pseudo_id",
     "to_chaos",
@@ -172,9 +173,9 @@ class Trade:
         filters += [_stat_filter(pseudo_id(key), low, None) for key, low in (pseudo or {}).items()]
         query: dict[str, Any] = {"status": {"option": "online" if online else "any"}}
         if name:
-            query["name"] = name
+            query["name"] = fold_name(name).strip()
         if base:
-            query["type"] = base
+            query["type"] = fold_name(base).strip()
         if filters:
             query["stats"] = [{"type": "and", "filters": filters}]
         groups: dict[str, Any] = {}

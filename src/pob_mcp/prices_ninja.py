@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlencode
 
 from . import net
-from .prices_core import NINJA, TIMEOUT, TRADE, Request, TTLCache, as_number, read_json
+from .prices_core import NINJA, TIMEOUT, TRADE, Request, TTLCache, as_number, fold_name, read_json
 
 NINJA_MAX_BYTES = 32 * 1024 * 1024
 OVERVIEW_WORKERS = 4
@@ -40,6 +40,8 @@ SEARCH_ORDER = UNIQUE_TYPES + ("SkillGem", "Viscera", "ClusterJewel") + EXCHANGE
 
 _NON_CHALLENGE = re.compile(r"standard|hardcore|\bhc\b|ruthless|\bssf\b", re.I)
 LEAGUE_ENV = "POB_MCP_LEAGUE"
+_DEFAULT_WORDS = ("", "current", "league", "challenge")
+_HC_ALIASES = ("hc", "hardcore challenge", "hc challenge", "hardcore current")
 
 
 class Ninja:
@@ -55,9 +57,18 @@ class Ninja:
         def load() -> list[str]:
             body, _ = self._request(TRADE + "data/leagues", net.TRADE_HOSTS, path_prefix=net.TRADE_PREFIX, timeout=TIMEOUT)
             rows = read_json(body, "the trade API").get("result") or []
-            return [str(r["id"]) for r in rows if isinstance(r, dict) and r.get("id") and r.get("realm") == "pc"]
+            leagues = [str(r["id"]) for r in rows if isinstance(r, dict) and r.get("id") and r.get("realm") == "pc"]
+            if not leagues:
+                raise net.NetError("The trade API listed no PC leagues")
+            return leagues
 
-        return self._cache.get(("leagues",), load)
+        try:
+            return list(self._cache.get(("leagues",), load))
+        except net.NetError:
+            known = self._cache.stale(("leagues",))
+            if known:
+                return list(known)
+            raise
 
     def challenge_league(self) -> str:
         """The current softcore trade challenge league, or ``Standard`` when none is running."""
@@ -71,11 +82,12 @@ class Ninja:
     def resolve_league(self, league: str | None, use_default: bool = True) -> str:
         """Map a user's league wording to a trade league id, or raise ValueError listing the valid ids.
 
-        Accepts the exact id in any case, ``current``, ``hc``/``hardcore`` (the hardcore challenge league) and a
-        longer or shorter form of an id (``Covens of Umbra`` -> ``Covens``).
+        Accepts the exact id in any case (``Hardcore`` is the permanent hardcore league), ``current``, ``hc`` (the
+        hardcore challenge league, or permanent ``Hardcore`` when none is running) and a longer or shorter form of
+        an id (``Covens of Umbra`` -> ``Covens``).
         """
         text = (league or "").strip()
-        if use_default and text.lower() in ("", "current", "league", "challenge"):
+        if use_default and text.lower() in _DEFAULT_WORDS:
             return self.current_league()
         leagues = self.trade_leagues()
         lowered = {name.lower(): name for name in leagues}
@@ -88,15 +100,28 @@ class Ninja:
                 f"(e.g. '{self.challenge_league()}') only as a guide, or use the economy guide's bands. "
                 f"Trade leagues: {', '.join(leagues)}"
             )
-        if key in ("hc", "hardcore challenge", "hc challenge", "hardcore current"):
-            hardcore = f"hardcore {self.challenge_league().lower()}"
-            if hardcore in lowered:
-                return lowered[hardcore]
+        if key in _HC_ALIASES:
+            for hardcore in (f"hardcore {self.challenge_league().lower()}", "hardcore"):
+                if hardcore in lowered:
+                    return lowered[hardcore]
         for name in leagues:
             low = name.lower()
             if key.startswith(low + " ") or low.startswith(key + " "):
                 return name
         raise ValueError(f"Unknown league '{text}'. Trade leagues right now: {', '.join(leagues)}")
+
+    def resolve_league_or_unverified(self, league: str | None) -> tuple[str, str | None]:
+        """``resolve_league``, but when the trade site is unreachable an explicit league (the argument, else
+        ``POB_MCP_LEAGUE``) is used as given; returns ``(league, warning)``, warning None when verified."""
+        try:
+            return self.resolve_league(league), None
+        except net.NetError as exc:
+            given = (league or "").strip()
+            if given.lower() in _DEFAULT_WORDS:
+                given = os.environ.get(LEAGUE_ENV, "").strip()
+            if not given or given.lower() in _HC_ALIASES or re.search(r"\bssf\b|solo self.found", given.lower()):
+                raise
+            return given, f"Could not verify league '{given}' on the trade site ({exc}); using it exactly as given."
 
     def overview(self, league: str, kind: str, type: str) -> dict:
         """Raw poe.ninja overview for ``kind`` ``item`` (stash) or ``exchange`` and a ninja ``type``."""
@@ -139,7 +164,8 @@ class Ninja:
         links: int | None = None,
         limit: int = 8,
     ) -> dict[str, list[dict]]:
-        """Price lines per name: exact case-insensitive name matches from the first type that has one, else substrings."""
+        """Price lines per name: exact case-insensitive name matches (or ``<name> Support``) from the first type that
+        has one, else substrings. Curly apostrophes match straight ones."""
         wanted = [names] if isinstance(names, str) else list(names)
         types = self._types(item_type)
         per_divine = self.rates(league)["chaosPerDivine"]
@@ -154,12 +180,13 @@ class Ninja:
                 for name in wanted:
                     if name in exact:
                         continue
-                    query = name.strip().lower()
-                    hits = [row for row in rows if row["name"].lower() == query]
+                    query = _key(name)
+                    hits = [row for row in rows if _key(row["name"]) == query]
+                    hits = hits or [row for row in rows if _key(row["name"]) == query + " support"]
                     if hits:
                         exact[name] = [_public(row) for row in hits if _passes(row, filters)]
                     else:
-                        partial[name] += [_public(row) for row in rows if query in row["name"].lower() and _passes(row, filters)]
+                        partial[name] += [_public(row) for row in rows if query in _key(row["name"]) and _passes(row, filters)]
         return {name: (exact[name] if name in exact else partial[name])[: max(0, limit)] for name in wanted}
 
     def _types(self, item_type: str | None) -> tuple[str, ...]:
@@ -225,6 +252,10 @@ def _exchange_rows(data: dict, type_name: str) -> list[dict]:
             continue
         rows.append({"id": str(line["id"]), "name": str(name), "type": type_name, "chaos": value * factor})
     return rows
+
+
+def _key(name: str) -> str:
+    return fold_name(name).strip().lower()
 
 
 def _passes(row: dict, filters: dict) -> bool:

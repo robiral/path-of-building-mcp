@@ -1,0 +1,20 @@
+{
+  "root_cause": "gameinfo.same_league treated any two names sharing a first word as the same league (Hardcore Covens vs Hardcore Mirage), hiding the outdated-PoB warning, and generic changelog headings such as Implemented Enhancements or 3.21 Changes were read as league names.",
+  "prevention": "same_league now needs an equal name or a whole-word prefix, and _SECTIONS covers the generic headings (balance, bug fixes, skill gems, passive tree, items, general, known issues, misc, documentation, changes) also after a patch number; tests use a changelog made of those headings.",
+  "scope": "Listed every '--- heading ---' in the vendored PoB changelog.txt and the headings named in the review, and searched for same_league callers (league_report only).",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob_mcp/gameinfo.py",
+    "tests/test_prices_hardening.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_prices_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -rs tests/test_prices_hardening.py",
+    "failure": "Re-adding the first-word fallback failed test_same_league_needs_a_whole_name_prefix, and trimming the new section words failed test_generic_changelog_headings_are_not_leagues (1 failed, 40 passed each).",
+    "success": "With every fix in place tests/test_prices_hardening.py passes (41 passed), alongside tests/test_prices.py, test_prices_trade.py, test_league.py and test_units.py; test_price_tools.py passes except the loadout test that waits for build_loadout_read from Delegate 1.",
+    "mutation": "Appended `or x.split()[0] == y.split()[0]` to same_league, then separately removed the new heading alternatives from _SECTIONS; each test failed as expected and each exact reverse edit restored 41 passed.",
+    "sha256": "97d7ba095ac19b76951ccd19162d9c80553a2e5ede6527003c51d5c45d1fe96f"
+  }
+}

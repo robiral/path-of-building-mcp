@@ -61,23 +61,40 @@ def _triples(header: str | None) -> list[tuple[float, float, float]]:
 
 
 class TTLCache:
-    """Thread-safe value cache with a time-to-live; loads run outside the lock so slow fetches overlap."""
+    """Thread-safe value cache with a time-to-live; one load per key at a time, different keys load in parallel."""
 
     def __init__(self, clock: Callable[[], float], ttl: float):
         self._clock = clock
         self._ttl = ttl
         self._lock = threading.Lock()
         self._values: dict[Any, tuple[float, Any]] = {}
+        self._loading: dict[Any, threading.Lock] = {}
+
+    def _fresh(self, key: Any) -> tuple[bool, Any]:
+        hit = self._values.get(key)
+        return (True, hit[1]) if hit and self._clock() - hit[0] < self._ttl else (False, None)
 
     def get(self, key: Any, load: Callable[[], Any]) -> Any:
         with self._lock:
-            hit = self._values.get(key)
-            if hit and self._clock() - hit[0] < self._ttl:
-                return hit[1]
-        value = load()
+            fresh, value = self._fresh(key)
+            if fresh:
+                return value
+            key_lock = self._loading.setdefault(key, threading.Lock())
+        with key_lock:
+            with self._lock:
+                fresh, value = self._fresh(key)
+            if fresh:
+                return value
+            value = load()
+            with self._lock:
+                self._values[key] = (self._clock(), value)
+            return value
+
+    def stale(self, key: Any) -> Any:
+        """The last value stored for ``key`` however old, or None."""
         with self._lock:
-            self._values[key] = (self._clock(), value)
-        return value
+            hit = self._values.get(key)
+            return hit[1] if hit else None
 
 
 class RateLimiter:
@@ -146,6 +163,11 @@ class RateLimiter:
                 if now + wait > deadline + 1e-9:
                     raise net.RateLimited(f"Trade API rate limit: retry in {math.ceil(wait)} s", wait)
             self._sleep(wait)
+
+
+def fold_name(text: Any) -> str:
+    """Item name with typographic (curly) apostrophes folded to a plain ``'``."""
+    return str(text or "").replace("\u2019", "'").replace("\u2018", "'")
 
 
 def to_chaos(amount: Any, currency: Any, rates: dict | None) -> float | None:

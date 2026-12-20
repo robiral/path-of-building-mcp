@@ -53,7 +53,8 @@ class _TextExtractor(HTMLParser):
             self.parts.append("- ")
 
     def handle_endtag(self, tag):
-        while self.stack:
+        open_tags = [open_tag for open_tag, _ in self.stack]
+        while tag in open_tags and self.stack:
             open_tag, skip = self.stack.pop()
             if skip:
                 self.skip_depth -= 1
@@ -97,6 +98,7 @@ class PoeDB:
         self._index_time = 0.0
         self._pages: dict[str, tuple[float, str]] = {}
         self._lock = threading.Lock()
+        self._pages_lock = threading.Lock()
 
     def _fetch_text(self, url: str, max_bytes: int = net.DEFAULT_MAX_BYTES) -> str:
         return net.fetch(url, net.POEDB_HOSTS, max_bytes=max_bytes).decode("utf-8", "replace")
@@ -133,7 +135,7 @@ class PoeDB:
             if all(w in low for w in words):
                 exact = low == query.lower().strip()
                 starts = low.startswith(words[0])
-                scored.append((0 if exact else 1 if starts else 2, len(label), label, desc, entry["value"]))
+                scored.append((0 if exact else 1 if starts else 2, len(label), label, desc, str(entry["value"])))
         scored.sort()
         return [
             {"title": label, "category": desc, "page": value, "url": BASE + quote(value, safe="/_-.()'")}
@@ -151,14 +153,16 @@ class PoeDB:
             if slug.startswith("us/"):
                 slug = slug[3:]
             url = BASE + quote(slug, safe="/_-.()'?=&")
-        cached = self._pages.get(url)
+        with self._pages_lock:
+            cached = self._pages.get(url)
         if cached and time.time() - cached[0] < 3600:
             text = cached[1]
         else:
             text = html_to_text(self._fetch_text(url))
-            self._pages[url] = (time.time(), text)
-            if len(self._pages) > 64:
-                self._pages.pop(next(iter(self._pages)))
+            with self._pages_lock:
+                self._pages[url] = (time.time(), text)
+                while len(self._pages) > 64:
+                    self._pages.pop(next(iter(self._pages)))
         if find:
             hit = text.lower().find(find.lower())
             if hit < 0:

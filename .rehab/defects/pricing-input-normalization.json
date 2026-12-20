@@ -1,0 +1,23 @@
+{
+  "root_cause": "Price inputs were compared literally: curly apostrophes missed poe.ninja and trade names, support gems named without ' Support' fell to substring matches, blank names were looked up, unmatched trade mods were silent, a nameless rare lost its first mod as a header line, and one malformed rare result aborted price_build.",
+  "prevention": "fold_name folds apostrophes for Ninja.lookup and Trade.search, lookup tries '<name> Support' before substrings, price_check rejects blank names, trade_search adds a top-level warning for unmatched lines, rare_text uses the base as the name line, and price_rares skips only the failing rare; each has an offline test.",
+  "scope": "Searched the price modules for name comparisons (lower(), == query), trade name/type fields, rare_text callers and the per-rare exception handler; the listed occurrences in prices_ninja, prices, toolset_prices and prices_build are all covered.",
+  "found": 6,
+  "fixed": 6,
+  "paths": [
+    "src/pob_mcp/prices_ninja.py",
+    "src/pob_mcp/prices.py",
+    "src/pob_mcp/prices_build.py",
+    "src/pob_mcp/toolset_prices.py",
+    "tests/test_prices_hardening.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_prices_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -rs tests/test_prices_hardening.py",
+    "failure": "Each reverted guard failed its test: no folding failed the lookup and trade apostrophe tests, no Support match failed the Spell Echo lookup, no blank check failed test_price_check_refuses_blank_names, no warning failed the unmatched test, no base fallback failed the rare_text test and the narrow except failed test_one_malformed_rare_does_not_stop_the_others.",
+    "success": "With every fix in place tests/test_prices_hardening.py passes (41 passed), alongside tests/test_prices.py, test_prices_trade.py, test_league.py and test_units.py; test_price_tools.py passes except the loadout test that waits for build_loadout_read from Delegate 1.",
+    "mutation": "Reverted one line at a time (fold_name in _key and Trade.search, the Support hits line, the blank check, _unmatched_warning, `or base` in rare_text, `except Exception`); each targeted test failed and each exact reverse edit restored 41 passed.",
+    "sha256": "97d7ba095ac19b76951ccd19162d9c80553a2e5ede6527003c51d5c45d1fe96f"
+  }
+}
