@@ -6,7 +6,7 @@
   `ExtraPoints` (bandit "None"/kill all = +1, some items/anoints grant more). At level 100: 99 + 23 + 1 = 123.
   `build_info.passivePoints` shows used vs available; PoB warns when over budget.
 - Ascendancy points: 2/4/6/8 after Normal/Cruel/Merciless/Eternal labyrinth (PoB suggests levels 33/55/68/75).
-- Bloodline / secondary ascendancies (where the tree version has them) use their own points.
+- Bloodline / secondary ascendancies share the 8 normal ascendancy points (selected per passive spec via set_character(secondary_ascendancy=...)).
 
 ## Node types
 `Normal` (small), `Notable`, `Keystone` (rule-changing), `Mastery` (choose one effect; each effect can be used
@@ -32,9 +32,11 @@ line PoB parses. Every parsed modifier of every node reaches the calculation (te
 ## Jewels on the tree
 - Socket a jewel by equipping it with `slot` = the socket node id/name after allocating the socket.
 - Cluster jewels in outer sockets generate new nodes; allocate them by name afterwards.
-- Timeless jewels (Glorious Vanity, Lethal Pride, Brutal Restraint, Militant Faith, Elegant Hubris)
-  transform notables/keystones within radius according to seed and conqueror; `passive_info` shows each conquered
-  node's `conqueredBy` (conqueror, seed) and its new stats, and `search_passives` finds them.
+- Timeless jewels (Glorious Vanity, Lethal Pride, Brutal Restraint, Militant Faith, Elegant Hubris, Heroic Tragedy
+  from the Kalguuran, and the five Abyss timeless jewels Festering Vengeance, Extinguishing Grasp, Baleful Dominion,
+  Destructive Aspiration and Reclaimed Malevolence) transform notables/keystones within radius according to seed
+  and conqueror; `passive_info` shows each conquered node's `conqueredBy` (conqueror, seed) and its new stats, and
+  `search_passives` finds them.
 - Thread of Hope, Impossible Escape and Intuitive Leap let you take passives in their radius unconnected: those cost
   1 point (`pointsToAllocate`, `rank_passives` and `allocate_passives` count only the passive itself).
 - Passives granted by items (Forbidden Flame + Flesh pairs, anoints) are not allocated nodes; `allocated_passives`
@@ -42,7 +44,10 @@ line PoB parses. Every parsed modifier of every node reaches the calculation (te
 
 ## Anoints
 Amulets (and some other items with Blight enchants) can "Allocate <Notable>": add the line to the item or use
-`equip_unique(..., extra_mods="Allocates Notable Name")`. `search_anoints` gives the oil recipe.
+`equip_unique(..., extra_mods="Allocates Notable Name")`. `search_anoints` gives the oil recipe. Keystones cannot be
+anointed. 3.30 adds Prismatic Oil, used in 33 recipes (e.g. Tranquility, Force of Darkness, Aspect of Stone).
+`Putrid Seed` grows four random passives when anointed, shaped by the oils used. Oil tiers and anoints by
+budget: guide('gear').
 
 ## Finding good nodes
 - `rank_passives(stat=...)` evaluates every reachable node (within `max_distance`) with PoB's calculator:

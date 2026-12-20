@@ -43,19 +43,32 @@ e.g. `Allocates Whispers of Doom` (anoint) or `{enchant}...`.
 - Equip into a tree socket by giving `slot` as the socket node id or name (allocate the socket first:
   `search_passives(node_type="socket")`). Radius jewels (Thread of Hope, Timeless jewels) affect nodes around it.
 - Cluster jewels: `craft_rare(base="Large Cluster Jewel", cluster="Fire Damage", passives=8, mods=["Burning Bright",
-  "Smoking Remains", "Fire Resistance"])` writes the enchant lines and takes only notables that roll with that
-  enchant (2 prefix notables plus suffix notables on large ones, one notable on small ones);
+  "Smoking Remains", "Widespread Destruction"])` writes the enchant lines and takes only notables that roll with
+  that enchant: Large 8-12 passives, 2 sockets, 3 notables (2 prefix + 1 suffix); Medium 4-6 passives, 1 socket,
+  2 notables; Small 2-3 passives, no socket, 1 notable. Jewels allow 2 prefixes and 2 suffixes, and
+  `"35% increased Effect"` needs item level 84. PoB orders Large notables by sort order and the middle one lands
+  on the back slot, so put the notable you can skip there (`Smoking Remains` in this recipe; guide('gear')).
   `search_mods(base, cluster=...)` lists them. By hand the lines are `Adds 8 Passive Skills`,
   `2 Added Passive Skills are Jewel Sockets`, `Added Small Passive Skills grant: 12% increased Fire Damage`,
   `1 Added Passive Skill is <Notable>`. Socket into an outer jewel socket; PoB builds the subgraph, then
   allocate the generated nodes by name (`rank_passives` ranks them).
 - Timeless jewels: `Glorious Vanity`, `Lethal Pride`, etc. with the seed/conqueror line from the item (e.g.
   `Commanded leadership over 10000 warriors under Kaom`, then `Passives in radius are Conquered by the Karui`);
-  PoB transforms nodes in radius.
+  PoB transforms nodes in radius. `equip_unique` rolls the middle seed; write the item with `equip_item` for an
+  exact seed. Also timeless: `Heroic Tragedy` (Kalguuran: Vorana, Uhtred, Medved) and the five Abyss jewels
+  `Festering Vengeance`, `Extinguishing Grasp`, `Baleful Dominion`, `Destructive Aspiration` and
+  `Reclaimed Malevolence` (`Subjugating 4050 souls in the thrall of Tecrod`).
 
 ## Flasks and tinctures
 Slots `Flask 1`..`Flask 5`. Use `set_flask_active` to decide whether their effects count (PoB's
 "use flask" checkboxes). Utility flask suffixes/prefixes come from `search_mods(base="Quicksilver Flask")`.
+- Craft them with `rarity="magic"`; there are no flask or tincture bench crafts. Requests match mod text, not
+  affix names: `"Immunity to Bleeding"` finds the Iguana suffix, `"Iguana"` finds nothing.
+- Legacy suffixes have weight 0 and cannot roll (attack or cast speed during effect, `of Staunching`, `of Heat`,
+  `of Dousing`, `of Grounding`, `of Curing`).
+- Instilling (`"Used when Charges reach full"`) and Enkindling enchants go in `enchants`; Enkindling takes two
+  entries, the bonus and `"Gains no Charges during Effect"`. PoB does not parse either kind: use `set_flask_active`.
+- Tinctures work with melee weapon attacks only. Bases, request words and recipes: guide('gear').
 
 ## Slots
 `Weapon 1`, `Weapon 2` (offhand/shield/quiver), `Weapon 1 Swap`, `Weapon 2 Swap`, `Helmet`, `Body Armour`,
@@ -70,6 +83,12 @@ abyssal sockets on items. `list_items(include_empty=true)` shows what exists.
   request did not fit and lists other wordings; `equip=true` equips it. `rarity="magic"` makes a magic item
   (one prefix, one suffix, one bench craft): the only kind for flasks and tinctures. `enchants=["Allocates
   Constitution"]` adds anoints or lab enchants and counts them in `Implicits:`.
+- Requests match words of the mod text (numbers as `#`) and the shortest matching mod wins; affix names such as
+  `Alchemist's` never match. 3.30 life tiers top at +(100-114) on rings up to +(175-189) on body armour.
+- `craft_rare` has no implicits parameter. Eldritch implicits go into `equip_item` text as `{exarch}` / `{eater}`
+  lines counted in `Implicits:`, e.g. `{exarch}+1% to all maximum Resistances` and
+  `{eater}+(15-16)% to all Elemental Resistances` on a body armour; `craftCheck` ignores implicits.
+  Slot-by-slot tiers and budgets: guide('gear').
 - `rank_item_mods(slot, stat="TotalEHP")` adds each mod family the slot's rare (or `base`) can still get at its best
   tier and ranks them by the stat change PoB calculates; `fits` says whether a prefix/suffix of that kind is free
   and `request` goes straight into `craft_rare`. `source="crafted"` ranks bench crafts.

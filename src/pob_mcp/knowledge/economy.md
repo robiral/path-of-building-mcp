@@ -54,10 +54,12 @@ prices"; the bands are the fallback when they fail (offline, rate limited, SSF).
 | Enlighten / Empower (level 3) | ~5-30 div; level 4+ high to mirror tier; Enhance is cheap |
 | Large cluster jewel with meta notables | ~1-20+ div; off-meta and Medium clusters mostly chaos tier |
 | Timeless jewel | random: chaos; chosen seed and keystone: 1-50+ div |
-| Watcher's Eye | one good mod: chaos to a few div; two meta mods: 10-100+ div |
+| Watcher's Eye | one good mod: chaos to a few div; two meta mods: 10-100+ div (model 2-3 mods with `extra_mods`) |
 | Forbidden Flame + Flesh (key ascendancy notable) | 5-100+ div per pair |
-| Cheap enablers (Aegis Aurora, Ashes of the Stars, Bottled Faith, Melding of the Flesh, Badge of the Brotherhood, Progenesis) | chaos to ~10 div |
+| Cheap enablers (Aegis Aurora, Ashes of the Stars, Bottled Faith, Melding of the Flesh, Badge of the Brotherhood) | chaos to ~10 div |
 | Mid enablers (The Squire, Nimis) | ~5-20+ div |
+| Uber-boss drops (Progenesis from Uber Maven, The Tides of Time from Uber Shaper) | ~5-50+ div and volatile; check live |
+| Prismatic Oil anoints (33 recipes, new in 3.30) | no stable band yet; price the oil live |
 | Headhunter / Mageblood | ~30-100 div / ~150-300 div |
 | Rare attack weapon | 300-400 pDPS: chaos to ~1 div; 500-700+ pDPS: tens of div; top crafted: mirror |
 
@@ -87,7 +89,10 @@ Item level, influence and corruption change prices a lot; Replica and Foulborn u
 Other 3.30 rules that affect gear plans (official patch notes): rare and magic drops from Act 6 onward can have an
 Item Tier 2-5 that raises their mod tiers and link chances; scarabs are replaced by Threads; Orbs of Chance are
 rare but much more likely to make a unique; Orbs of Binding are gone. In 3.29 sockets became white by default
-and any gem fits any socket (matching colour gives +10% quality), so off-colour links no longer block a build.
+and any gem fits any socket, so off-colour links no longer block a build. A gem in a socket of its own colour
+gains +10% quality: PoB applies it only to a group added with `add_skill_group(slot=...)` whose gem order matches
+the item's R/G/B socket order. White sockets give no +10% bonus unless the item says its sockets always match.
+Slot-by-slot crafting tiers, flasks, jewels and anoints by budget: guide('gear').
 
 ## Getting the most damage per divine (low budget first)
 1. Cap resistances and reach a sane life/ES pool before buying damage (guide `endgame` floors).
