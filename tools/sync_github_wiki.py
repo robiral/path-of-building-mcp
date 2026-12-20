@@ -40,6 +40,17 @@ def render_pages(wiki_dir: Path, out_dir: Path) -> list[str]:
     return written
 
 
+def remove_stale_pages(wiki_dir: Path, out_dir: Path) -> list[str]:
+    """Delete ``*.md`` pages in ``out_dir`` that no longer exist in ``wiki_dir``; return their names."""
+    keep = {src.name for src in wiki_dir.glob("*.md")}
+    removed: list[str] = []
+    for page in sorted(out_dir.glob("*.md")):
+        if page.name not in keep:
+            page.unlink()
+            removed.append(page.name)
+    return removed
+
+
 def push_wiki(wiki_dir: Path, wiki_url: str, message: str) -> list[str]:
     with tempfile.TemporaryDirectory(prefix="gh-wiki-") as tmp:
         clone_dir = Path(tmp) / "wiki"
@@ -50,6 +61,7 @@ def push_wiki(wiki_dir: Path, wiki_url: str, message: str) -> list[str]:
             check=True,
         )
         pages = render_pages(wiki_dir, clone_dir)
+        remove_stale_pages(wiki_dir, clone_dir)
         subprocess.run(["git", "-C", str(clone_dir), "add", "-A"], env=env, check=True)
         status = subprocess.run(
             ["git", "-C", str(clone_dir), "status", "--porcelain"],

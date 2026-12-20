@@ -54,7 +54,7 @@ Or point `command` at the environment's interpreter with `"args": ["-m", "pob_mc
 | Coverage | `unsupported_mechanics` (every passive, ascendancy, mastery, unique and gem line PoB ignores, or just the current build's, each with a suggested model: matching config options and a parseable condition-free custom mod, or why the line is outside PoB's calculations) |
 | Game data | `search_uniques`, `search_bases`, `search_mods` (tiers, ilvl, spawn weights, crafted, essence, veiled, influenced), `search_enchantments`, `search_anoints` |
 | Knowledge | `guide`: mechanics (workflow, damage, defences, ailments, buffs, items, tree, skills, config, modifiers) and game context for planning (archetypes, progression, economy, endgame, improve); `poedb_search`, `poedb_page` |
-| Prices | `league_info` (the league prices use, every trade league, the patch PoB models and a warning when they differ), `price_check` (poe.ninja medians for uniques, gems by level/quality/corruption, Viscera and currency, plus the Divine rate), `trade_search` (cheapest official trade listings from mod lines, pseudo totals or item text, each with `itemText` for `what_if`/`compare_items`), `price_build` (the build's or a loadout's cost with an unpriced list) |
+| Prices | `league_info` (the league prices use, every trade league, the patch PoB models and a warning when they differ), `price_check` (poe.ninja listing-based estimates for uniques, gems by level/quality/corruption, Viscera and currency, plus the Divine rate), `trade_search` (cheapest official trade listings from mod lines, pseudo totals or item text, each with `itemText` for `what_if`/`compare_items`), `price_build` (the build's or a loadout's cost with an unpriced list) |
 
 Every mutating tool returns `statChanges` (before -> after) and, when the main skill is disabled,
 `mainSkillProblem` naming the gem whose weapon restriction excludes the equipped weapon. Resources: `pob://guides`, `pob://guides/{topic}`,
@@ -99,15 +99,16 @@ Path of Building Community is © its authors under the MIT licence; it is downlo
 
 ## Documentation & Wiki
 
-- [GitHub Wiki](https://github.com/robiral/path-of-building-mcp/wiki) (source markdown in [`wiki/`](wiki/Home.md))
-- [Bundled guides](src/pob_mcp/knowledge/) exposed via `guide(topic)` and `pob://guides`
+- [GitHub Wiki](https://github.com/robiral/path-of-building-mcp/wiki) (source markdown in [`wiki/`](https://github.com/robiral/path-of-building-mcp/blob/main/wiki/Home.md))
+- [Bundled guides](https://github.com/robiral/path-of-building-mcp/tree/main/src/pob_mcp/knowledge) exposed via `guide(topic)` and `pob://guides`
+- [Changelog](https://github.com/robiral/path-of-building-mcp/blob/main/CHANGELOG.md)
 
 ## Contributing & Security
 
-- See [CONTRIBUTING.md](CONTRIBUTING.md) for test suites, hygiene checks, and PR guidelines.
-- See [SECURITY.md](SECURITY.md) for the LuaJIT sandbox model and private vulnerability reporting.
-- Participation is governed by our [Code of Conduct](CODE_OF_CONDUCT.md).
+- See [CONTRIBUTING.md](https://github.com/robiral/path-of-building-mcp/blob/main/CONTRIBUTING.md) for test suites, hygiene checks, and PR guidelines.
+- See [SECURITY.md](https://github.com/robiral/path-of-building-mcp/blob/main/SECURITY.md) for the LuaJIT sandbox model and private vulnerability reporting.
+- Participation is governed by our [Code of Conduct](https://github.com/robiral/path-of-building-mcp/blob/main/CODE_OF_CONDUCT.md).
 
 ## License
 
-`pob-mcp` is licensed under the [MIT License](LICENSE).
+`pob-mcp` is licensed under the [MIT License](https://github.com/robiral/path-of-building-mcp/blob/main/LICENSE).
