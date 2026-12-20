@@ -89,7 +89,7 @@ Layer order respected: net -> prices -> toolset_prices -> server.
   response headers; HTTP 429 -> `RateLimited` using `Retry-After`; redirects keep the allow-list AND path prefix).
   POST (`data` set) is refused unless host in `TRADE_HOSTS` and path starts with `/api/trade/search/`.
   `fetch()` keeps its signature and behaviour (wrap `request`). Do not add hosts to `BUILD_SITE_HOSTS`.
-- prices.py: 
+- prices.py:
   - `RateLimiter(clock=time.monotonic, sleep=time.sleep)`: `update(policy, rules_header, state_header)`,
     `wait_time(policy) -> float` (seconds until one more request fits every `max:period` rule given recorded
     request times, or the active penalty from state), `acquire(policy, max_wait)` sleeps when the wait is
