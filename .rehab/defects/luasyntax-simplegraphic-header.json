@@ -1,0 +1,19 @@
+{
+  "root_cause": "lupa 2.9 bundles LuaJIT 2.1.1795877850, whose lj_lex_setup skips only POSIX #! shebang lines and rejects leading #@ directives with 'unexpected symbol near \"#\"'. Path of Building's Launch.lua and six other files start with #@ directives, and luasyntax.downlevel returned None whenever no compound-assignment or safe-navigation syntax was present, passing #@ directly to LuaJIT loadfile.",
+  "prevention": "luasyntax._comment_directive rewrites any leading non-#! # line (preserving an optional UTF-8 BOM and line count) to a Lua comment (--#...) inside downlevel, which PobEngine._load_source runs for every PoB Lua file loaded through host.lua. tokenize also skips an optional UTF-8 BOM and #! shebang line. Regression tests in tests/test_luasyntax.py assert directly on downlevel output so both lupa 2.8 and lupa 2.9+ catch recurrence.",
+  "scope": "Scanned all 471 .lua files under vendor/PathOfBuilding (7 start with #@: src/Launch.lua, src/LaunchInstall.lua, src/HeadlessWrapper.lua, src/UpdateApply.lua, src/UpdateCheck.lua, src/Export/Launch.lua, src/Export/browse.lua; all 471 parse cleanly with the rewrite under lupa 2.9) and all 48 bundled Lua files under src/pob_mcp/lua (0 failures under lupa 2.9). Checked all Lua loading paths in src/pob_mcp (1 shared boundary: luasyntax.downlevel via PobEngine._load_source).",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/luasyntax.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_luasyntax.py",
+    "command": "python -m pytest -p no:faulthandler -q -rs tests/test_luasyntax.py",
+    "failure": "CI tests job on PR #2 (lupa 2.9 / LuaJIT 2.1.1795877850) failed with 20 failed, 420 passed, 5 skipped, 471 errors: Launch.lua:1: unexpected symbol near '#'. With the new test before repair (or with _comment_directive disabled), test_simplegraphic_header_commented_out fails with AssertionError: assert None is not None at tests/test_luasyntax.py:58.",
+    "success": "22 passed in 0.05s on local .venv (lupa 2.8), and 52 passed in 11.92s across tests/test_luasyntax.py, tests/test_sandbox.py and tests/test_engine_calc.py in isolated uv run with lupa>=2.9 (real PoB boot and calculation).",
+    "mutation": "Replaced the condition in _comment_directive with 'if False:' and ran tests/test_luasyntax.py: 1 failed, 21 passed (test_simplegraphic_header_commented_out failed at line 58 with assert None is not None). Restored byte-for-byte (sha256 ad4941a45867a8f9a198a3e946f4302a7804517a72373a9fe5fa3c958a594eb1) and reran: 22 passed in 0.05s.",
+    "sha256": "310dbfbd7f31f30dea5b66103ba399b46f8108742e00ee3bf6d8a4c8113c3cd7"
+  }
+}
