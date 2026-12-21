@@ -38,7 +38,10 @@ def test_precise_technique_accuracy_warning_points_at_accuracy(engine):
 
 def test_items_in_slots_pob_ignores(engine):
     cyclone(engine)
+    engine.call("config_custom_mods", text="+1 Ring Slot")
     engine.call("items_equip", text=RING + "+30 to maximum Life", slot="Ring 3")
+    assert not found(audit(engine), "fix", "Ring 3")
+    engine.call("config_custom_mods", mode="clear")
     assert found(audit(engine), "fix", "Ring 3 holds 'X, Iron Ring' but PoB ignores it")
     engine.call("items_equip", text="Rarity: Normal\nStone Axe", slot="Weapon 1 Swap")
     assert not found(audit(engine), "fix", "Weapon 1 Swap")
