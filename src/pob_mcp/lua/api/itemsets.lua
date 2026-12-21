@@ -134,8 +134,8 @@ function M.items_minion_set(args)
 	return U.mutate("minion item set " .. action, function()
 		if action == "create" then
 			local name = tostring(args.name or ""):gsub("^%s+", ""):gsub("%s+$", "")
-			if name == "" or name:find("[{}]") then
-				U.fail("Pass a name (no braces) for the new item set")
+			if name == "" or name:find("[{}]") or name:match("^%d+$") then
+				U.fail("Pass a name (not blank, all digits or containing braces) for the new item set")
 			end
 			for _, id in ipairs(tab.itemSetOrderList) do
 				if U.lower(tab.itemSets[id].title or "Default") == U.lower(name) then

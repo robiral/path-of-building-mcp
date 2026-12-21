@@ -65,8 +65,9 @@ end
 function M.calc_rank_masteries(args)
 	local ctx, spec, rows = U.rankContext(args), U.build().spec, {}
 	for nodeId, node in pairs(spec.allocNodes) do
+		local overridden = spec.hashOverrides and spec.hashOverrides[nodeId]
 		local current = spec.masterySelections[nodeId]
-		for _, option in ipairs(node.type == "Mastery" and node.masteryEffects or {}) do
+		for _, option in ipairs(not overridden and node.type == "Mastery" and node.masteryEffects or {}) do
 			local effect = spec.tree.masteryEffects[option.effect]
 			if effect and option.effect ~= current and not usedElsewhere(spec, nodeId, option.effect) then
 				local gain = U.rankScore(ctx, { removeNodes = { [node] = true }, addNodes = { [masteryNode(spec, node, effect)] = true } })

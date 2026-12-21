@@ -110,7 +110,7 @@ local function rankAdd(args, statTable, calcFunc, base, budget)
 			and wantedType(args.types, node) and inAscendancy(spec, node)
 			and U.matches((node.dn or "") .. " " .. table.concat(nodeStats(node), " "), args.query) then
 			if node.type == "Mastery" then
-				if includeMasteries then
+				if includeMasteries and not (spec.hashOverrides and spec.hashOverrides[nodeId]) then
 					for _, option in ipairs(node.masteryEffects or {}) do
 						local effect = spec.tree.masteryEffects[option.effect]
 						if effect and not effectAssignedElsewhere(spec, node, option.effect) then
