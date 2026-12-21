@@ -8,6 +8,14 @@ from pydantic import Field
 
 from .app import run_text, server
 
+ImbuedSupport = Annotated[
+    str | None,
+    Field(
+        description="3.27+ imbued support on the group's item slot, e.g. 'Added Fire Damage' ('' clears). Needs a slot; "
+        "one per slot; not for groups granted by items; search_gems(kind='imbuable') lists candidates"
+    ),
+]
+
 GemList = Annotated[
     list[Any],
     Field(
@@ -28,11 +36,14 @@ async def search_gems(
     query: Annotated[str | None, Field(description="Words in the gem name or tags, e.g. 'lightning projectile'")] = None,
     support: Annotated[bool | None, Field(description="true = supports only, false = actives only")] = None,
     tag: Annotated[str | None, Field(description="Gem tag such as 'spell', 'attack', 'minion', 'aura', 'curse'")] = None,
+    kind: Annotated[str | None, Field(description="exceptional, transfigured, awakened, vaal, imbuable (supports that can be an imbued_support) or imbued_only (supports obtainable only as an imbued support)")] = None,
     limit: Annotated[int, Field(ge=1, le=200)] = 25,
     brief: Annotated[bool, Field(description="Names only")] = False,
 ) -> str:
-    """Search skill and support gems (including transfigured variants)."""
-    return await run_text("skills_search_gems", query=query, support=support, tag=tag, limit=limit, brief=brief or None)
+    """Search skill and support gems (including transfigured variants); gems PoB hides from its gem list are skipped."""
+    return await run_text(
+        "skills_search_gems", query=query, support=support, tag=tag, kind=kind, limit=limit, brief=brief or None,
+    )
 
 
 @server.tool()
@@ -53,8 +64,10 @@ async def add_skill_group(
     enabled: bool = True,
     include_in_full_dps: Annotated[bool, Field(description="Count this group's skill in Full DPS")] = False,
     set_main: Annotated[bool, Field(description="Make this the main skill shown in the sidebar")] = False,
+    imbued_support: ImbuedSupport = None,
 ) -> str:
-    """Add a socket group (one active skill plus its supports, or several auras). Returns the new group index and stat changes."""
+    """Add a socket group (one active skill plus its supports, or several auras). Returns the new group index and stat changes,
+    and 'warnings' when the imbued support supports none of the group's active skills."""
     return await run_text(
         "skills_add_group",
         gems=gems,
@@ -63,6 +76,7 @@ async def add_skill_group(
         enabled=enabled,
         includeInFullDPS=include_in_full_dps or None,
         setMain=set_main or None,
+        imbuedSupport=imbued_support,
     )
 
 
@@ -75,8 +89,10 @@ async def update_skill_group(
     enabled: bool | None = None,
     include_in_full_dps: bool | None = None,
     set_main: bool = False,
+    imbued_support: ImbuedSupport = None,
 ) -> str:
-    """Change an existing socket group's gems, slot, label or enabled state."""
+    """Change an existing socket group's gems, slot, label, enabled state or imbued support. Minion item sets assigned
+    to gems carry over; a slot change moves the group's imbued support with it."""
     return await run_text(
         "skills_update_group",
         index=index,
@@ -86,6 +102,7 @@ async def update_skill_group(
         enabled=enabled,
         includeInFullDPS=include_in_full_dps,
         setMain=set_main or None,
+        imbuedSupport=imbued_support,
     )
 
 
@@ -125,6 +142,7 @@ async def set_main_skill(
     mines: Annotated[int | None, Field(description="Active mine count")] = None,
     minion: Annotated[str | None, Field(description="Minion for skills that summon a choice of minions: a name from list_skills' 'minions' (e.g. 'Summoned Skeleton Caster') or a PoB minion id")] = None,
     minion_skill: Annotated[str | None, Field(description="Which minion skill to calculate")] = None,
+    minion_item_set: Annotated[str | None, Field(description="Item set (title or id) the minion wears, for skills such as Animate Guardian; see minion_item_set")] = None,
 ) -> str:
     """Choose the main skill (and part/stages/minion) that the sidebar stats are calculated for."""
     return await run_text(
@@ -136,6 +154,7 @@ async def set_main_skill(
         mines=mines,
         minion=minion,
         minionSkill=minion_skill,
+        minionItemSet=minion_item_set,
     )
 
 

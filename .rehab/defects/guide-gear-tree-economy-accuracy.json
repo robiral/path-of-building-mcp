@@ -1,0 +1,22 @@
+{
+  "root_cause": "The items, tree and economy guides were written before PoB v2.69.1 (patch 3.30) data was audited: tree.md claimed Bloodline ascendancies use their own points although PassiveSpec counts them inside the 8 ascendancy points, items.md taught a 2-notable Large cluster recipe and omitted Heroic Tragedy, the Abyss timeless jewels, weight-0 flask suffixes and melee-only tinctures, economy.md listed the Uber Maven drop Progenesis as a cheap enabler and implied white sockets get the matching-socket quality bonus, and no guide explained that craft_rare requests match mod text rather than affix names.",
+  "prevention": "Added guide gear.md with live-verified craft_rare recipes plus regression test tests/test_guide_gear_crafting.py, which asserts the repaired facts in tree.md, items.md and economy.md, checks every unique, cluster enchant, cluster notable and anoint named in gear.md against vendor/PathOfBuilding data (Uniques, ClusterJewels.lua, ModJewelCluster.lua, TreeData/3_30/tree.lua including PrismaticOil recipes and notable sort order), and runs every craft_rare recipe in gear.md through PobEngine requiring no skipped requests and no craftCheck issues.",
+  "scope": "Audited items.md, tree.md and economy.md against PoB v2.69.1 sources: Data/Uniques (jewel, flask, belt, tincture, Special/Generated), Data/Bases/flask.lua and tincture.lua, ModFlask.lua, ModTincture.lua, EnchantmentFlask.lua, ClusterJewels.lua, ModJewelCluster.lua, ModEldritch.lua, TreeData/3_30/tree.lua, Classes/PassiveSpec.lua, Modules/Build.lua, Modules/CalcSetup.lua and Modules/ItemTools.lua, plus live craft_rare and equip_item runs through PobEngine. Guides owned by the sibling worker (archetypes, endgame, progression, layering, workflow) were out of scope.",
+  "found": 5,
+  "fixed": 5,
+  "paths": [
+    "src/pob_mcp/knowledge/gear.md",
+    "src/pob_mcp/knowledge/items.md",
+    "src/pob_mcp/knowledge/tree.md",
+    "src/pob_mcp/knowledge/economy.md"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_guide_gear_crafting.py",
+    "command": ".venv/Scripts/python -m pytest -q -rs tests/test_guide_gear_crafting.py tests/test_units.py tests/test_mcp_cli_hardening.py",
+    "failure": "AssertionError: assert 'share the 8 normal ascendancy points' in tree.md when reverted to 'use their own points'; AssertionError: 'Progenesis' not in the Cheap enablers row when restored; AssertionError: Divine Life Flask ['Instant Recovery', 'of Staunching'] skipped 'no natural mod on Divine Life Flask at item level 84 matches'.",
+    "success": "6 passed in 3.47s in tests/test_guide_gear_crafting.py; 74 passed in 16.32s across the gear guide, unit and MCP hardening tests.",
+    "mutation": "Fault 1 reverted tree.md Bloodline line to 'use their own points' -> 1 failed, 5 passed (test_repaired_tree_items_economy_facts). Fault 2 put Progenesis back into the economy.md Cheap enablers row -> 1 failed, 5 passed (test_repaired_tree_items_economy_facts). Fault 3 changed the gear.md Divine Life Flask recipe suffix to the weight-0 'of Staunching' -> 1 failed, 5 passed (test_gear_craft_rare_recipes_are_legal). Each fault reverted byte-for-byte (sha256 matched) -> 6 passed in 3.47s.",
+    "sha256": "0ad5165aeb9e73fccf15f29b3ead55d6ca8576d51f3844c18cef6144aa6ada12"
+  }
+}

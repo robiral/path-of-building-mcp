@@ -25,17 +25,34 @@ tag (`spell`, `attack`, `aura`, `curse`, `minion`, `totem`, `trap`, `mine`, `bra
 `area`, `duration`, `fire`, `cold`, `lightning`, `chaos`, `physical`, `movement`, `guard`, `warcry`, `herald`).
 
 ## Reservation
-Auras/heralds/banners/blessings reserve mana or life: `base reservation × (1 + ΣINC reservation)`, with
-reservation efficiency dividing the cost. Over-reservation appears in `build_info.warnings`.
-`explain_stat("ManaUnreserved")` and the reservations table in `explain_stat("Mana")` show each skill.
+Auras/heralds/banners/blessings reserve mana or life. PoB (`CalcPerform.lua`) truncates each step:
+`base = floor(baseReservation × supportMult)`, apply `ΣINC` and `MORE` with `floor`, then
+`reserved = round(mod / (1 + Σefficiency/100) / efficiencyMore)`. Top sources include Mana Mastery (12% MRE,
+not Reservation Mastery), `Charisma` (16%), `Sovereignty` (12%) and Eater helm/amulet implicits. For skill
+costs, 3.29+ uses Cost Efficiency (`round(chainedMult / (1 + costEfficiency)) + totalCost`) alongside flat
+reductions. Flat cost sources: the Elreon bench craft (non-channelling skills −(7–6) total mana cost, ilvl 81;
+channelling −3), the unveiled Elreon veiled prefix (non-channelling −(10–9), channelling −4) and Praxis
+(−(8–4)). Cost Efficiency sources: the corrupted ring implicit (20–25)% Mana Cost Efficiency and the veiled
+"Chosen" ring/amulet mod (13–15%). Paste corrupted implicits as `equip_item` text, since `search_mods` sources
+are natural, crafted, essence and veiled only (`guide('crafting')`). Over-reservation appears in
+`build_info.warnings`.
+`explain_stat("ManaUnreserved")` and the reservations table in `explain_stat("Mana")` show each skill. See
+`guide('layering')` for aura stacks and cost-sustain patterns.
 
 ## Delivery mechanics
 - Totems, traps, mines and brands are separate KeywordFlags: "totem damage" etc. only apply to them, and
   you do not get "damage with hits from you" style conditions. Config: active totem/trap/mine counts.
-- Triggered skills (Cast on Crit, Cast when Damage Taken, Arcanist Brand, Mjölner, Cospri's...) use PoB's
-  trigger-rate calculation (`get_stats(query="Trigger")`); speed is the trigger rate, not cast speed.
+- Base limits in PoB's character constants: 1 totem, 15 traps, 15 mines, 3 active brands, 1 curse, 30 maximum
+  Rage, and 3 maximum Frenzy, Endurance and Power Charges each. Every "+1 to maximum" line adds to these;
+  `guide('damage')` lists what each charge grants.
+- Triggered skills (`Cast On Critical Strike`, `Cast when Damage Taken` L20 threshold 3,272, `Arcanist Brand`,
+  `Mjölner`, `Cospri's Malice`...) use PoB's trigger-rate calculation (`get_stats(query="Trigger")`); speed is
+  the trigger rate, not cast speed. `Automation` is an **active** gem (0.6 s CD, 150% mult) for instant
+  non-reservation spells such as guard skills. Read `guide('triggers')` for exact CDR breakpoints.
 - Minions are a separate actor: use `actor="minion"` in `get_stats`/`explain_stat`, minion supports
-  in the group, `set_main_skill(minion=..., minion_skill=...)`. Spectres need `add_spectre` first.
+  in the group, `set_main_skill(minion=..., minion_skill=...)`. Spectres need `add_spectre` first (pass exact
+  IDs for duplicate names) and pass gem `count` in `add_skill_group` for `full_dps`. Read `guide('minions')`
+  for verified Spectre IDs and Animate Guardian rules.
 - Channelling skills have stages/ramp configured in the skill options section of the config.
 
 ## Common support choices (check numbers with what_if)

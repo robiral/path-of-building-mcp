@@ -1,0 +1,21 @@
+{
+  "root_cause": "build_audit and the PoB-backed rankers reused PoB calculator calls and warning hints without matching PoB's own conditions: the generic 'You do not have enough' hint caught Precise Technique's accuracy warning and told the user to raise Life or Mana (D1); compare_items forced Full DPS and rank_supports left it on even when ranking by another stat (D2); a candidate flask compared into an inactive flask slot was never activated, so its effect read as zero (D3); rank_supports scored each support with whatever matching-socket quality its socket colour happened to give, without saying so (D4); and build_audit folded unparsed ascendancy and Bloodline lines into one anonymous coverage count (D5).",
+  "prevention": "audit.lua matches '^You do not have enough Accuracy' before the generic pool hint and counts ascendancy lines apart, naming each one through auditbuild.lua; power.lua passes useFull only when a FullDPS stat is asked for (dropping Full DPS from both snapshots otherwise) and sets toggleFlask for a flask in an inactive slot; supports.lua passes useFull and reports each candidate's socketQuality, computed as CalcSetup's getMatchingSocketQuality does. New engine tests pin each behaviour against applying the change for real.",
+  "scope": "Searched every calcFunc call in src/pob_mcp/lua/api (power.lua, supports.lua and the new rank.lua and rankgems.lua) for the useFullDPS argument and flask toggles, and every HINTS pattern in audit.lua for an earlier, more specific PoB warning it could shadow; checked BuildDisplayStats.lua for the warnFunc texts and CalcSetup.lua for getMatchingSocketQuality and the inactive-flask path. The new rankers follow the same useFull, toggleFlask and pcall-restore rules.",
+  "found": 5,
+  "fixed": 5,
+  "paths": [
+    "src/pob_mcp/lua/api/audit.lua",
+    "src/pob_mcp/lua/api/power.lua",
+    "src/pob_mcp/lua/api/supports.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_rankers.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -p no:faulthandler tests/test_engine_rankers.py tests/test_engine_audit_upgrade.py -k \"full_dps or inactive_slot or socket_colour or precise_technique or ascendancy\"",
+    "failure": "Each one-line fault made its acceptance test fail: D2 showed a 'Full DPS' change when ranking by CombinedDPS, D3 showed no Movement Speed change for a Quicksilver Flask in an inactive slot, D4 reported socketQuality 10 for the blue Concentrated Effect in a red socket, D1 (test_engine_audit_upgrade.py) gave the accuracy warning the Life/Mana hint, D5 (test_engine_audit_upgrade.py) counted the Elementalist line in the generic 'stat lines on the build' total.",
+    "success": "With the fixes the five targeted tests pass, the 28 tests of both new files pass, and the existing audit, supports, calc, server and hardening suites stay green (784 passed across the non-live suite).",
+    "mutation": "D2: power.lua calcFunc(override, useFull) -> calcFunc(override, true); D3: the toggleFlask condition -> if false then; D4: supports.lua socketQuality = socketQuality(gemData) -> socketQuality = 10; D1: deleted the '^You do not have enough Accuracy' hint; D5: ignored = ignored + count.unsupported. Each failed its test (1 failed) and the reverse edit restored green.",
+    "sha256": "c0d2e709bb09c4ed0d764e0d880ae9a97be87ae90ca2da82cf64af222f04c359"
+  }
+}

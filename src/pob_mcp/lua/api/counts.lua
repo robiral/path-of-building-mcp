@@ -67,29 +67,19 @@ local function perUse(noun, perCount)
 	end
 end
 
--- SAFETY: the main gem's skill part changes only for one misc calculation and is restored even when that throws.
 local function partDPS(partName)
 	return function(out)
 		local skill = U.env().player.mainSkill
-		local source = skill.activeEffect.srcInstance
 		local index
 		for i, part in ipairs(skill.activeEffect.grantedEffect.parts or {}) do
 			if part.name == partName then
 				index = i
 			end
 		end
-		if not (index and source) then
+		if not (index and skill.activeEffect.srcInstance) then
 			return { how = "PoB calculates this in the skill part '" .. partName .. "' of the skill that has it" }
 		end
-		local previous = source.skillPart
-		source.skillPart = index
-		local ok, result = pcall(function()
-			return U.build().calcsTab:GetMiscCalculator()({}, false)
-		end)
-		source.skillPart = previous
-		if not ok then
-			error(result)
-		end
+		local result = U.partOutput(index)
 		return { values = { skillPart = partName, partIndex = index, partDPS = round(result.TotalDPS),
 				currentPartDPS = round(out.TotalDPS) },
 			how = string.format("PoB already counts this in the skill part '%s' (PoB's DPS for it here); choose it with "

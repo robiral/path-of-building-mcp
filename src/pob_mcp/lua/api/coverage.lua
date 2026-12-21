@@ -95,13 +95,14 @@ local function scanTree(state)
 end
 
 local function scanUniques(state)
-	for title, item in pairs(U.main().uniqueDB.byTitle) do
+	for _, unique in ipairs(U.uniques()) do
+		local item = unique.item
 		for _, list in ipairs({ item.implicitModLines or {}, item.explicitModLines or {} }) do
 			state.counts.unique.lines = state.counts.unique.lines + #list
 			for i, modLine in ipairs(list) do
 				if modLine.extra then
 					local status = next(modLine.modList or {}) and "partial" or "unrecognised"
-					addFinding(state, "unique", item.title or title, modLine.line, status, list[i - 1] and list[i - 1].line,
+					addFinding(state, "unique", unique.name, modLine.line, status, list[i - 1] and list[i - 1].line,
 						list[i + 1] and list[i + 1].line)
 				end
 			end
@@ -131,15 +132,25 @@ local function scanGems(state)
 	end
 end
 
+local function scanBuildGem(state, seen, gemData, level, quality)
+	if gemData and not seen[gemData.name] and not gemData.grantedEffect.unsupported then
+		seen[gemData.name] = true
+		scanGem(state, gemData, level, quality)
+	end
+end
+
 local function scanBuildGems(state)
 	local seen = {}
-	for _, group in ipairs(U.build().skillsTab.socketGroupList) do
-		for _, gem in ipairs(group.gemList or {}) do
-			local gemData = gem.gemData
-			if gemData and group.enabled ~= false and gem.enabled ~= false and not seen[gemData.name]
-				and not gemData.grantedEffect.unsupported then
-				seen[gemData.name] = true
-				scanGem(state, gemData, gem.level, gem.quality)
+	local skillsTab = U.build().skillsTab
+	for _, group in ipairs(skillsTab.socketGroupList) do
+		if group.enabled ~= false then
+			for _, gem in ipairs(group.gemList or {}) do
+				if gem.enabled ~= false then
+					scanBuildGem(state, seen, gem.gemData, gem.level, gem.quality)
+				end
+			end
+			if group.imbuedSupport then
+				scanBuildGem(state, seen, skillsTab:FindImbuedSupport(group.imbuedSupport), 1, 0)
 			end
 		end
 	end
@@ -156,9 +167,11 @@ local function scanBuild(state)
 		end
 	end
 	local itemsTab = U.build().itemsTab
+	local weaponSet = itemsTab.activeItemSet.useSecondWeaponSet and 2 or 1
 	for slotName, slot in pairs(itemsTab.slots) do
 		local item = slot.selItemId and itemsTab.items[slot.selItemId]
-		if item and not (slot.nodeId and not spec.allocNodes[slot.nodeId]) then
+		local inactive = (slot.nodeId and not spec.allocNodes[slot.nodeId]) or (slot.weaponSet and slot.weaponSet ~= weaponSet)
+		if item and not inactive then
 			for _, listName in ipairs(ITEM_LISTS) do
 				local list = item[listName] or {}
 				for i, modLine in ipairs(list) do

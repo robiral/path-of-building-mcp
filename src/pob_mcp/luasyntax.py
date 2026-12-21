@@ -2,8 +2,9 @@
 
 Path of Building ships a LuaJIT fork that accepts compound assignment
 (``x += 1``, ``s ..= "a"``) and safe navigation (``a?.b``, ``a?.:m()``,
-``a?[k]``). The embedded LuaJIT used here does not, so sources containing
-those forms are rewritten before they are compiled.
+``a?[k]``) and leading ``#`` directives (such as ``#@ SimpleGraphic``).
+The embedded LuaJIT used here does not, so sources containing those forms
+are rewritten before they are compiled.
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ _LONG_OPEN = re.compile(rb"\[(=*)\[")
 _CANDIDATE = re.compile(rb"\?[.:\[]|(?:[-+*/%^]|\.\.)=")
 _OPEN = {b"(": b")", b"[": b"]", b"{": b"}"}
 _CLOSE = {v: k for k, v in _OPEN.items()}
+_UTF8_BOM = b"\xef\xbb\xbf"
 
 
 @dataclass
@@ -54,6 +56,11 @@ def tokenize(src: bytes) -> list[Token]:
     """Split Lua source into tokens, dropping whitespace and comments."""
     tokens: list[Token] = []
     pos, n, newline = 0, len(src), False
+    if src.startswith(_UTF8_BOM):
+        pos = len(_UTF8_BOM)
+    if src.startswith(b"#!", pos):
+        end = src.find(b"\n", pos)
+        pos = n if end < 0 else end
     while pos < n:
         ch = src[pos : pos + 1]
         if ch in b" \t\r\f\v":
@@ -251,11 +258,18 @@ def _rewrite_compound(src: bytes, tokens: list[Token], op: int) -> bytes:
     return src[: tokens[op].start] + new + src[tokens[stop - 1].end :]
 
 
+def _comment_directive(src: bytes) -> tuple[bytes, bool]:
+    offset = len(_UTF8_BOM) if src.startswith(_UTF8_BOM) else 0
+    if src.startswith(b"#", offset) and not src.startswith(b"#!", offset):
+        return src[:offset] + b"--" + src[offset:], True
+    return src, False
+
+
 def downlevel(src: bytes) -> bytes | None:
     """Return rewritten source, or None when no extension syntax is present."""
+    src, changed = _comment_directive(src)
     if not _CANDIDATE.search(src):
-        return None
-    changed = False
+        return src if changed else None
     while True:
         tokens = tokenize(src)
         for i, tok in enumerate(tokens):

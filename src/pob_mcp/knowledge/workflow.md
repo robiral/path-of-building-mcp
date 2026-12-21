@@ -3,6 +3,15 @@
 The server runs the real Path of Building (PoE1) calculation engine. Treat its numbers as ground truth and
 prove claims with tool output rather than memory.
 
+PoB does not know prices, leveling stages, content difficulty or how skills feel. Before designing a build read
+guides `archetypes` (skill and ascendancy choice), `progression` (stage-by-stage plan), `economy` (budget
+tiers and live prices), `endgame` (DPS and defence targets per content), `layering` (defence, ailment,
+reservation and utility recipes), `covens` (3.30 Bloodlines, Viscera and Exceptional/Imbued supports), `gear`
+(flasks, tinctures, clusters, jewels, anoints and rare tiers), and as relevant `triggers`, `minions`, `scaling`,
+`crafting` (corrupted, synthesised, essence, veiled, Delve and Incursion mods), `bossing` (boss presets, boss
+skills, Delirium and map mods) and `stacking` (attribute, mana, defence, Ward and charge stacking uniques). To
+improve an existing build, follow guide `improve`.
+
 ## Creating a build from scratch
 1. `list_classes` → pick class + ascendancy. `new_build(class_name, ascendancy, level=90)`.
 2. Main skill: `search_gems` / `gem_info` to choose; `add_skill_group(gems=[skill, 5 supports], set_main=true)`.
@@ -24,7 +33,23 @@ prove claims with tool output rather than memory.
 8. Verify: `build_audit` lists what is still missing with a `how` for each (fix everything under `fix`); `build_info` sidebar;
    `explain_stat` on the DPS stat, Life/ES, resistances; `get_stats(query=...)`.
 9. Iterate with `what_if` (atomic multi-change test that auto-reverts), `snapshot`/`compare_snapshot`, `undo`.
-10. `export_build` → share code; `save_build` → file for the desktop app.
+10. Leveling stages: `manage_loadouts(action="create", name=..., copy_from=...)` per stage (guide `progression`).
+    Prices: `price_check` (uniques, gems, currency), `trade_search` (rares), `price_build` (whole build).
+11. `export_build` → share code (with every loadout); `save_build` → file for the desktop app.
+
+## Rankers and 3.30 tools
+- Every ranker scores options with PoB's own calculator against the current build (`stat`, default the main
+  DPS): `rank_supports`, `rank_passives`, `rank_item_mods`, `rank_masteries` (mastery effects of allocated
+  masteries), `rank_anoints` (amulet anoints), `rank_gems` (unused auras, heralds, curses, guards or warcries by
+  `kind`), `rank_cluster_notables`, `rank_uniques` (`slot`), `rank_pantheons` and `rank_tattoos` (`node`).
+- 3.30 systems: `search_viscera` / `equip_viscera` (Wickerman slots), `search_tattoos` / `set_tattoo` (Tattoos and
+  Runegrafts; `allocated_passives` lists them under `overrides`), `minion_item_set` (Animate Guardian gear),
+  `weapon_swap`, `modify_item` (anoint, quality, sockets, eldritch, bench craft, Foulborn, seed),
+  `jewel_sockets` (cheapest sockets first) and `party_buffs` (a party member's auras, curses and links).
+  `what_if` runs `set_tattoo`, `minion_item_set`, `equip_viscera`, `modify_item`, `weapon_swap` and `party_buffs`
+  like the other mutating tools.
+- `price_build` leaves rares out unless `include_rares=true`; `item_set` adds an Animate Guardian set and
+  `loadout` prices a stage without switching to it.
 
 ## Checklist for a viable endgame build (league-start to mapping)
 - Elemental resistances 75% (`FireResist`, `ColdResist`, `LightningResist` after the Act 10 −60% penalty);
@@ -68,8 +93,9 @@ prove claims with tool output rather than memory.
   minion and instance counts get the total for the main skill (a gem's `count` makes `full_dps` add them up);
   target limits, splash and spreading ailments get the damage each extra enemy in a pack takes; returning
   projectiles get the return hit's DPS, forks and detonation-sequence mines the projectile counts; reflect
-  prevention lines get the reflect map mod's damage per hit (Map Tier in Configuration) before and after them,
-  and leech from reflect the life per melee hit taken; Call of Steel and impale removal lines get the payout from
+  prevention lines get the reflect map mod's damage per hit before and after them (PoB's legacy 13/15/18%
+  percentage reflect by Map Tier in Configuration; the 3.29 Thorns values are patch-note figures PoB does not
+  model, see `guide('bossing')`), and leech from reflect the life per melee hit taken; Call of Steel and impale removal lines get the payout from
   PoB's impale numbers; Spell Cascade gets the hits per cast on one large target, Steel Spirit an average.
   Lines that decide a condition on you become `config`: socketed hexes reflected to you (curse levels), Hex
   Reflection (clears them), reflected Blind, ailments removed on flask use or warcry, lingering consecrated or

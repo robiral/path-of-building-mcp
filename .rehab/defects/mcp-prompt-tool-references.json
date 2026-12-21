@@ -1,0 +1,20 @@
+{
+  "root_cause": "Prompts, guides and server instructions name tools and arguments in free text with no check against the registered tools, so they could drift; improve_build and review_build still priced gear only from guide('economy') bands although live price tools exist, and economy.md described poe.ninja prices as a median of listings.",
+  "prevention": "A cross-reference test renders all four prompts with argument variants and scans them, app.INSTRUCTIONS and every knowledge/*.md guide: snake_case names must be registered tools or parameters, tool(...) keyword arguments must exist on that tool, what_if {tool, args} examples must name WHAT_IF_TOOLS with real arguments, and guide('topic') must exist. improve_build and review_build share LIVE_PRICING (league_info, price_check, trade_search, price_build, guide('economy') fallback), and economy.md says listing-based estimate.",
+  "scope": "Scanned all 15 knowledge guides, the server instructions and the create_build, minmax_build, improve_build and review_build prompts in both focus branches; all existing references resolved, and the two pricing gaps plus the economy wording were the only drift found.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "src/pob_mcp/server.py",
+    "src/pob_mcp/knowledge/economy.md"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_mcp_cli_hardening.py",
+    "command": ".venv/Scripts/python -m pytest -q -rs tests/test_mcp_cli_hardening.py tests/test_server.py tests/test_units.py",
+    "failure": "Renaming only_set to only_sett in review_build failed the guard with \"search_config() has no argument 'only_sett'\", and removing league_info from LIVE_PRICING failed the pricing assertion.",
+    "success": "The guard passes with no unknown tools, arguments, what_if operations or guide topics, and both prompts name league_info, price_check, trade_search, price_build and guide('economy').",
+    "mutation": "Injected 'only_sett' into review_build and dropped league_info from LIVE_PRICING one at a time; each failed test_guides_instructions_and_prompts_only_reference_real_tools_and_arguments and passed after reverting.",
+    "sha256": "55068f7ee49c64a079f0842e20b7cf6a8e38fa26bf680934eb137688a7273be2"
+  }
+}

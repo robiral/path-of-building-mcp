@@ -53,6 +53,14 @@ def _posix(path: Path) -> bytes:
     return str(path).replace("\\", "/").encode()
 
 
+def _pin_data_dirs() -> None:
+    """Make relative data-directory settings absolute while the launch directory is still current: boot changes it."""
+    for name in ("POB_MCP_HOME", "POB_BUILDS_DIR"):
+        value = os.environ.get(name)
+        if value:
+            os.environ[name] = str(Path(value).expanduser().resolve())
+
+
 class PobEngine:
     """Owns one headless PoB instance. All Lua access happens on a single worker thread."""
 
@@ -62,8 +70,12 @@ class PobEngine:
             raise PobError(
                 "Path of Building source not found. Run `pob-mcp setup` or set POB_PATH to a PoB Community checkout."
             )
-        self.pob_root = Path(root)
+        self.pob_root = Path(root).resolve()
         self.base_cwd = Path.cwd()
+        _pin_data_dirs()
+        self.home = paths.home_dir().resolve()
+        self.user = paths.user_dir().resolve()
+        self.builds = paths.builds_dir().resolve()
         self.logs: deque[str] = deque(maxlen=400)
         self._src_cache: dict[tuple[str, float], bytes | None] = {}
         old = threading.stack_size(LUA_THREAD_STACK)
@@ -110,8 +122,8 @@ class PobEngine:
         g[b"python"] = None
         g[b"POBMCP_SRC"] = _posix(src)
         g[b"POBMCP_RUNTIME"] = _posix(self.pob_root / "runtime")
-        g[b"POBMCP_USER"] = _posix(paths.user_dir())
-        g[b"POBMCP_SANDBOX"] = _posix(paths.home_dir().resolve())
+        g[b"POBMCP_USER"] = _posix(self.user)
+        g[b"POBMCP_SANDBOX"] = _posix(self.home)
         g[b"POBMCP_SHIM"] = _posix(paths.LUA_DIR / "utf8_shim.lua")
         g[b"POBMCP_API_DIR"] = _posix(paths.LUA_DIR / "api")
         g[b"POBMCP_LOG"] = self._log

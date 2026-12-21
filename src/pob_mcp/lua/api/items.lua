@@ -106,6 +106,36 @@ function U.itemSummary(item, detail)
 	return entry
 end
 
+--- Whether PoB shows a slot: an allocated socket, or a slot its tree version, weapon set or parent item enables.
+function U.slotShown(slot)
+	return (slot.nodeId and U.build().spec.allocNodes[slot.nodeId] ~= nil) or (not slot.nodeId and slot:GetProperty("shown")) and true or false
+end
+
+local WICKERMAN = { Head = true, Body = true, Arm = true, Leg = true }
+
+local function hiddenReason(slot)
+	local version = U.build().spec.treeVersion
+	local display = (treeVersions[version] or {}).display or tostring(version)
+	if slot.slotName:match("^Graft") then
+		return string.format("Graft slots exist only on the 3.27 passive tree (this build uses %s)", display)
+	elseif WICKERMAN[slot.slotName] then
+		return string.format("Wickerman slots (Head, Body, Arm, Leg) exist only on the 3.30 passive tree (this build uses %s)", display)
+	elseif slot.slotName == "Ring 3" then
+		return "Ring 3 needs a modifier that grants an additional Ring slot"
+	elseif slot.parentSlot then
+		return string.format("the item in '%s' has fewer Abyssal sockets", slot.parentSlot.slotName)
+	end
+	return "Path of Building hides it for this build"
+end
+
+-- WHY: swap weapon slots are hidden while the other weapon set is active, yet equipping them on request is valid.
+local function requireShown(slot)
+	if slot.nodeId or U.slotShown(slot) or (slot.weaponSet and not slot.inactive) then
+		return slot
+	end
+	U.fail("Slot '%s' is not available: %s.", slot.slotName, hiddenReason(slot))
+end
+
 local function slotFor(name)
 	local slots = itemsTab().slots
 	if slots[name] then
@@ -142,7 +172,7 @@ end
 local function pickSlot(item, requested)
 	local tab = itemsTab()
 	if requested then
-		local slot = slotFor(requested)
+		local slot = requireShown(slotFor(requested))
 		if not tab:IsItemValidForSlot(item, slot.slotName) then
 			U.fail("%s (%s) cannot be equipped in '%s'. %s", U.clean(item.name), item.type, slot.slotName, slotHint(item))
 		end
@@ -150,8 +180,7 @@ local function pickSlot(item, requested)
 	end
 	local fallback
 	for _, slot in ipairs(tab.orderedSlots) do
-		local shown = not slot.nodeId or U.build().spec.allocNodes[slot.nodeId]
-		if shown and tab:IsItemValidForSlot(item, slot.slotName) and not slot.slotName:match("Swap") then
+		if U.slotShown(slot) and tab:IsItemValidForSlot(item, slot.slotName) then
 			if slot.selItemId == 0 then
 				return slot
 			end
@@ -164,8 +193,33 @@ local function pickSlot(item, requested)
 	return fallback
 end
 
+--- Allocates the cheapest path to a free jewel socket that fits the item and returns its slot name and cost.
+local function autoSocket(item)
+	local tab, spec, best = itemsTab(), U.build().spec, nil
+	for nodeId, slot in pairs(tab.sockets) do
+		local node, held = spec.nodes[nodeId], tab.items[spec.jewels[nodeId] or 0]
+		local path = node and not node.alloc and U.allocationPath(node)
+		local cost = node and (node.alloc and 0 or path and #path)
+		if cost and not held and tab:IsItemValidForSlot(item, slot.slotName)
+			and (not best or cost < best.cost or (cost == best.cost and nodeId < best.node.id)) then
+			best = { node = node, cost = cost, slot = slot }
+		end
+	end
+	if not best then
+		U.fail("No free jewel socket fits %s (%s); allocate one or free one first.", U.clean(item.name), item.baseName)
+	end
+	if not best.node.alloc then
+		spec:AllocNode(best.node)
+		tab:UpdateSockets()
+	end
+	return best.slot.slotName, { socketNode = best.node.id, pointsSpent = best.cost }
+end
+
 local function equip(item, slotName)
-	local tab = itemsTab()
+	local tab, socket = itemsTab(), nil
+	if U.lower(slotName) == "auto-socket" then
+		slotName, socket = autoSocket(item)
+	end
 	local slot = pickSlot(item, slotName)
 	local previous = slot.selItemId ~= 0 and tab.items[slot.selItemId] or nil
 	tab:AddItem(item, true)
@@ -175,7 +229,7 @@ local function equip(item, slotName)
 	if item.clusterJewel or (previous and previous.clusterJewel) or item.baseName == "Timeless Jewel" then
 		U.build().spec:BuildClusterJewelGraphs()
 	end
-	return slot, previous
+	return slot, previous, socket
 end
 
 local function makeItem(text)
@@ -189,72 +243,18 @@ end
 function M.items_equip(args)
 	return U.mutate("equip item", function()
 		local item = makeItem((args.text or ""):gsub("\r\n", "\n"))
-		local slot, previous = equip(item, args.slot)
+		local slot, previous, socket = equip(item, args.slot)
 		return { equipped = U.itemSummary(item, true), slot = slot.slotName, replaced = previous and U.clean(previous.name) or nil,
-			craftCheck = U.craftCheck(item) }
-	end)
-end
-
-local function findUnique(name)
-	local db = U.main().uniqueDB
-	local item = db.byTitle[U.lower(name)]
-	if item then
-		return item
-	end
-	local matches = {}
-	for title, candidate in pairs(db.byTitle) do
-		if U.matches(title, name) then
-			table.insert(matches, candidate.title)
-		end
-	end
-	table.sort(matches)
-	if #matches == 1 then
-		return db.byTitle[U.lower(matches[1])]
-	end
-	for baseName in pairs(U.build().data.itemBases) do
-		if U.lower(baseName) == U.lower(name) then
-			U.fail("'%s' is an item base, not a unique. Use equip_item with text 'Rarity: Normal\n%s' (or Magic/Rare with mod lines).", baseName, baseName)
-		end
-	end
-	U.fail("Unique '%s' not found%s", name, #matches > 0 and (". Did you mean: " .. table.concat(U.limit(matches, 10), ", ")) or "")
-end
-
-function M.items_equip_unique(args)
-	return U.mutate("equip unique", function()
-		local template = findUnique(args.name or "")
-		local item = makeItem(template.raw)
-		if args.variant then
-			local index = tonumber(args.variant)
-			if not index then
-				for i, label in ipairs(item.variantList or {}) do
-					if U.matches(label, args.variant) then
-						index = i
-						break
-					end
-				end
-			end
-			if not index or not (item.variantList or {})[index] then
-				U.fail("Unknown variant '%s'. Variants: %s", tostring(args.variant), table.concat(item.variantList or {}, " | "))
-			end
-			item.variant = index
-			item:BuildAndParseRaw()
-		end
-		if args.text then
-			item = makeItem(item:BuildRaw() .. "\n" .. args.text)
-		end
-		local slot, previous = equip(item, args.slot)
-		return { equipped = U.itemSummary(item, true), slot = slot.slotName, replaced = previous and U.clean(previous.name) or nil }
+			craftCheck = U.craftCheck(item), autoSocket = socket }
 	end)
 end
 
 function M.items_list(args)
 	local tab = itemsTab()
-	local spec = U.build().spec
 	local equipped, used = {}, {}
 	for _, slot in ipairs(tab.orderedSlots) do
 		local item = slot.selItemId ~= 0 and tab.items[slot.selItemId] or nil
-		local visible = not slot.nodeId or spec.allocNodes[slot.nodeId]
-		if visible and (item or args.includeEmpty) then
+		if U.slotShown(slot) and (item or args.includeEmpty) then
 			local entry = { slot = slot.slotName, item = item and U.itemSummary(item, args.detail) or nil }
 			if item and (item.type == "Flask" or item.type == "Tincture") then
 				entry.active = tab.activeItemSet[slot.slotName] and tab.activeItemSet[slot.slotName].active or false
@@ -306,13 +306,19 @@ function M.items_remove(args)
 	return U.mutate("remove item", function()
 		local tab = itemsTab()
 		local item, slot = resolveItem(args)
-		if args.keepInInventory and slot then
-			slot:SetSelItemId(0)
+		local users = not args.keepInInventory and U.otherItemUsers(item.id) or {}
+		if args.keepInInventory or users[1] then
+			for _, held in pairs(slot and { slot } or tab.slots) do
+				if held.selItemId == item.id then
+					held:SetSelItemId(0)
+				end
+			end
 			tab:PopulateSlots()
 		else
 			tab:DeleteItem(item)
 		end
-		return { removed = U.clean(item.name), slot = slot and slot.slotName or nil }
+		return { removed = U.clean(item.name), slot = slot and slot.slotName or nil, keptForOtherLoadouts = users[1] and true or nil,
+			usedBy = users[1] and users or nil }
 	end)
 end
 
@@ -335,19 +341,58 @@ end
 
 function M.items_slots()
 	local tab = itemsTab()
-	local spec = U.build().spec
 	local out = {}
 	for _, slot in ipairs(tab.orderedSlots) do
-		if not slot.nodeId or spec.allocNodes[slot.nodeId] then
+		if U.slotShown(slot) then
 			table.insert(out, slot.slotName)
 		end
 	end
 	return { slots = out }
 end
 
-U.makeItem = makeItem
-U.pickSlot = pickSlot
-U.slotFor = slotFor
-U.findUnique = findUnique
+--- The items a loadout equips, each as items_get reports it: the gear in an item set and the jewels a passive tree
+--- sockets on allocated nodes.
+function U.setItems(itemSet, spec)
+	local tab, out = itemsTab(), {}
+	for _, slot in ipairs(tab.orderedSlots) do
+		local state = not slot.nodeId and U.slotShown(slot) and itemSet[slot.slotName]
+		local id = slot.nodeId and spec.allocNodes[slot.nodeId] and spec.jewels[slot.nodeId] or state and state.selItemId
+		local item = id and tab.items[id]
+		if item then
+			local entry = U.itemSummary(item, true)
+			entry.slot = slot.slotName
+			table.insert(out, entry)
+		end
+	end
+	return out
+end
+
+local SOCKET_SIZES = { [0] = "small", [1] = "medium", [2] = "large", basic = true, small = true, medium = true, large = true, charm = true }
+
+--- Jewel sockets with their size, contents and the points a path to each costs.
+function M.items_jewel_sockets(args)
+	local tab, spec, out = itemsTab(), U.build().spec, {}
+	local wanted = args.size and U.lower(args.size)
+	if wanted and SOCKET_SIZES[wanted] ~= true then
+		U.fail("size must be basic, small, medium, large or charm")
+	end
+	for nodeId, slot in pairs(tab.sockets) do
+		local node = spec.nodes[nodeId]
+		local size = node and (node.charmSocket and "charm" or node.expansionJewel and SOCKET_SIZES[node.expansionJewel.size] or "basic")
+		if node and (not wanted or wanted == size) and (node.alloc or args.includeUnallocated ~= false) then
+			local path = not node.alloc and U.allocationPath(node)
+			local jewel = tab.items[spec.jewels[nodeId] or 0]
+			table.insert(out, { slot = slot.slotName, socketNode = nodeId, name = node.dn, size = size, allocated = node.alloc or false,
+				pointsToAllocate = path and #path or nil, reachable = node.alloc or path ~= nil, jewel = jewel and U.clean(jewel.name) or nil })
+		end
+	end
+	table.sort(out, function(a, b)
+		local ca, cb = a.allocated and 0 or a.pointsToAllocate or 999, b.allocated and 0 or b.pointsToAllocate or 999
+		return ca < cb or (ca == cb and a.socketNode < b.socketNode)
+	end)
+	return { count = #out, sockets = out }
+end
+
+U.equipItem, U.makeItem, U.pickSlot, U.slotFor = equip, makeItem, pickSlot, slotFor
 
 return M

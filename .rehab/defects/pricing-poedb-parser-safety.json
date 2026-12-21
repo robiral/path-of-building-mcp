@@ -1,0 +1,20 @@
+{
+  "root_cause": "poedb's HTML extractor popped the whole tag stack on a stray close tag, ending skipped navigation early and leaking its text; search passed non-string index values to quote() and sorted mixed types; the page cache dict was mutated from worker threads without a lock.",
+  "prevention": "handle_endtag pops only when the tag is open, index values are stringified before sorting and quoting, and _pages reads and writes go through a lock; tests cover a stray </b> inside <nav> and numeric page values.",
+  "scope": "Searched poedb.py for stack pops, quote() calls and _pages accesses; one occurrence of each pattern exists and all are fixed.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "src/pob_mcp/poedb.py",
+    "tests/test_prices_hardening.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_prices_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -rs tests/test_prices_hardening.py",
+    "failure": "Restoring the unconditional pop leaked 'menu' and 'secret' and failed test_stray_close_tag_does_not_leak_skipped_navigation; dropping str() failed test_poedb_search_accepts_numeric_page_values with a TypeError.",
+    "success": "With every fix in place tests/test_prices_hardening.py passes (41 passed), alongside tests/test_prices.py, test_prices_trade.py, test_league.py and test_units.py; test_price_tools.py passes except the loadout test that waits for build_loadout_read from Delegate 1.",
+    "mutation": "Changed `while tag in open_tags and self.stack:` to `while self.stack:`, then separately removed str() around entry['value']; each test failed and each exact reverse edit restored 41 passed.",
+    "sha256": "97d7ba095ac19b76951ccd19162d9c80553a2e5ede6527003c51d5c45d1fe96f"
+  }
+}

@@ -110,7 +110,7 @@ local function rankAdd(args, statTable, calcFunc, base, budget)
 			and wantedType(args.types, node) and inAscendancy(spec, node)
 			and U.matches((node.dn or "") .. " " .. table.concat(nodeStats(node), " "), args.query) then
 			if node.type == "Mastery" then
-				if includeMasteries then
+				if includeMasteries and not (spec.hashOverrides and spec.hashOverrides[nodeId]) then
 					for _, option in ipairs(node.masteryEffects or {}) do
 						local effect = spec.tree.masteryEffects[option.effect]
 						if effect and not effectAssignedElsewhere(spec, node, option.effect) then
@@ -192,6 +192,42 @@ local function pct(delta, base)
 	end
 	return U.round(delta / math.abs(base) * 100, 3)
 end
+U.powerBudget, U.powerPct = makeBudget, pct
+
+-- WHY: PoB's misc calculator skips Full DPS only when told false, so a comparison by another stat drops it on both sides.
+local function dropFullDPS(snap)
+	for key in pairs(snap.values) do
+		if key:match("^player:Full") then
+			snap.values[key] = nil
+		end
+	end
+end
+
+local function compareStats(args)
+	local list = {}
+	for _, ref in ipairs(type(args.stats) == "table" and args.stats or {}) do
+		list[#list + 1] = resolveStat(ref)
+	end
+	if args.stat then
+		table.insert(list, 1, resolveStat(args.stat))
+	end
+	local useFull = not list[1]
+	for _, statTable in ipairs(list) do
+		useFull = useFull or statTable.stat == "FullDPS"
+	end
+	return list, useFull
+end
+
+local function rowStats(row, statTables, output, calcBase)
+	for n, statTable in ipairs(statTables) do
+		local base = statOf(calcBase, statTable)
+		local delta = statOf(output, statTable) - base
+		row.statDelta = n == 1 and U.round(delta, 3) or row.statDelta
+		row.stats = row.stats or {}
+		row.stats[statTable.stat] = { delta = U.round(delta, 3), percent = pct(delta, base) }
+		row.percentSum = statTables[2] and U.round((row.percentSum or 0) + (pct(delta, base) or 0), 3) or nil
+	end
+end
 
 return function(M)
 	-- Ranks unallocated passives (mode=add) or allocated ones (mode=remove) by their effect on one stat.
@@ -260,8 +296,12 @@ return function(M)
 			U.fail("Provide 'candidates': a list of {text} or {unique, variant} items, plus an optional 'slot'")
 		end
 		local calcFunc, calcBase = calculator()
+		local statTables, useFull = compareStats(args)
 		local baseSnap = U.statSnapshot(calcBase)
-		local statTable = args.stat and resolveStat(args.stat) or nil
+		if not useFull then
+			dropFullDPS(baseSnap)
+		end
+		local sortKey = statTables[2] and "percentSum" or "statDelta"
 		local results = {}
 		for i, candidate in ipairs(args.candidates) do
 			local ok, entry = pcall(function()
@@ -277,16 +317,18 @@ return function(M)
 					item = U.makeItem(tostring(candidate.text or ""):gsub("\r\n", "\n"))
 				end
 				local slot = U.pickSlot(item, candidate.slot or args.slot)
-				local output = calcFunc({ repSlotName = slot.slotName, repItem = item }, true)
+				local override = { repSlotName = slot.slotName, repItem = item }
+				if item.type == "Flask" and not slot.active then
+					override.toggleFlask = item
+				end
+				local output = calcFunc(override, useFull)
 				local row = {
 					index = i,
 					name = U.clean(item.name),
 					slot = slot.slotName,
 					changes = U.statDiff(baseSnap, U.statSnapshot(output), args.limit or 25),
 				}
-				if statTable then
-					row.statDelta = U.round(statOf(output, statTable) - statOf(calcBase, statTable), 3)
-				end
+				rowStats(row, statTables, output, calcBase)
 				return row
 			end)
 			if ok then
@@ -295,9 +337,9 @@ return function(M)
 				table.insert(results, { index = i, error = type(entry) == "table" and entry.message or tostring(entry) })
 			end
 		end
-		if statTable then
-			table.sort(results, function(a, b) return (a.statDelta or -math.huge) > (b.statDelta or -math.huge) end)
+		if statTables[1] then
+			table.sort(results, function(a, b) return (a[sortKey] or -math.huge) > (b[sortKey] or -math.huge) end)
 		end
-		return { stat = statTable and statTable.stat or nil, results = results }
+		return { stat = statTables[1] and statTables[1].stat or nil, sortedBy = statTables[1] and sortKey or nil, results = results }
 	end
 end

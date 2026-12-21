@@ -202,8 +202,9 @@ def _unique_catalogue(engine):
 
     rows = lua_exec(
         engine,
-        'local t = {} for title, item in pairs(POBMCP.util.main().uniqueDB.byTitle) do '
-        'table.insert(t, title .. "\\t" .. tostring(item.type) .. "\\t" .. ((item.clusterJewel or item.base.subType == "Blightcore") and "large" or "")) end '
+        'local t = {} for _, unique in ipairs(POBMCP.util.uniques()) do local item = unique.item '
+        'table.insert(t, unique.name:lower() .. "\\t" .. tostring(item.type) .. "\\t" .. '
+        '((item.clusterJewel or item.base.subType == "Blightcore") and "large" or "")) end '
         'table.sort(t) return table.concat(t, "\\n")',
     )
     return [row.split("\t") for row in rows.decode().split("\n")]

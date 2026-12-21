@@ -1,0 +1,21 @@
+{
+  "root_cause": "Unique pricing picked the cheapest poe.ninja row for a name, ignoring the row variant, so build-defining variant uniques (Watcher's Eye, Impossible Escape, Forbidden Flame) were priced at their cheapest variant and the build total was understated.",
+  "prevention": "prices_build._unique_rows matches poe.ninja variants against the selected PoB variant label and mod text, prefers the most specific match, and reports ambiguous matches in unpriced with chaosMin/chaosMax/divineMin/divineMax, variantUncertain and a separate uncertainRange instead of the total; tests cover exact, most-specific, selected-variant and ambiguous cases plus 6-link and single-variant uniques.",
+  "scope": "Searched the price build path for _pick_unique and every min(..., chaos) selection over unique rows; one unique selector existed (toolset_prices._pick_unique), moved into prices_build. Gem and Viscera selection key on gem level/quality or base and were left unchanged.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/prices_build.py",
+    "src/pob_mcp/toolset_prices.py",
+    "tests/test_prices_hardening.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_prices_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -rs tests/test_prices_hardening.py",
+    "failure": "Forcing the old behaviour (every variant pool treated as certain) failed test_unique_variant_is_matched_from_mod_text_and_selected_variant and test_ambiguous_unique_variant_is_a_range_outside_the_total (2 failed, 39 passed).",
+    "success": "With every fix in place tests/test_prices_hardening.py passes (41 passed), alongside tests/test_prices.py, test_prices_trade.py, test_league.py and test_units.py; test_price_tools.py passes except the loadout test that waits for build_loadout_read from Delegate 1.",
+    "mutation": "Changed `if len(variants) <= 1:` to `if True:` in prices_build._unique_rows; both variant tests failed as expected; the exact reverse edit restored 41 passed.",
+    "sha256": "97d7ba095ac19b76951ccd19162d9c80553a2e5ede6527003c51d5c45d1fe96f"
+  }
+}

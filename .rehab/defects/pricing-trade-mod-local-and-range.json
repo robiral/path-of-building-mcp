@@ -1,0 +1,22 @@
+{
+  "root_cause": "trade_search(mods=...) always matched mods as non-local, so weapon and armour bases searched the global stat id (wrong listings), and ModRequest accepted min greater than max, sending an unsatisfiable filter.",
+  "prevention": "ModRequest gained local: bool | None (explicit override wins) and a validator rejecting min > max; _mod_stats infers local from the base via prices_items.local_base, which also now treats Stygian Vise and Rustic Sash as belts. Parametrised tests cover axe, ring, belt, override and no-base cases.",
+  "scope": "Searched callers of Trade.match_line: search_item_text already passed parse_item_text's local flag; only toolset_prices._trade_search ignored it. The shared _NON_LOCAL pattern was extended for belt bases without 'belt' in the name.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob_mcp/toolset_prices.py",
+    "src/pob_mcp/prices_items.py",
+    "src/pob_mcp/prices.py",
+    "tests/test_prices_hardening.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_prices_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -rs tests/test_prices_hardening.py",
+    "failure": "Forcing local=bool(mod.local) failed the Siege Axe case of test_mod_requests_use_local_stats_for_weapon_and_armour_bases, and disabling the range check failed test_mod_request_rejects_min_above_max (1 failed, 40 passed each).",
+    "success": "With every fix in place tests/test_prices_hardening.py passes (41 passed), alongside tests/test_prices.py, test_prices_trade.py, test_league.py and test_units.py; test_price_tools.py passes except the loadout test that waits for build_loadout_read from Delegate 1.",
+    "mutation": "Replaced the inferred local argument with local=bool(mod.local), then separately replaced `self.min > self.max:` with `False:`; each new test failed as expected and each exact reverse edit restored 41 passed.",
+    "sha256": "97d7ba095ac19b76951ccd19162d9c80553a2e5ede6527003c51d5c45d1fe96f"
+  }
+}

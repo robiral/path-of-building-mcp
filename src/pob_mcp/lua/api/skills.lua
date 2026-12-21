@@ -1,4 +1,4 @@
--- Skills: gem lookup, socket groups, main skill selection, spectres and per-skill DPS.
+-- Skills: gem lookup, socket groups, imbued supports and main skill selection.
 local U = POBMCP.util
 local M = {}
 local gemTooltip = require("Classes.GemTooltip")
@@ -37,9 +37,34 @@ local function makeGem(spec)
 	}
 end
 
+local function groupGems(list)
+	local gems = {}
+	for _, spec in ipairs(list or {}) do
+		local gem = makeGem(spec)
+		if U.build().data.gems[gem.gemId].grantedEffect.imbuedOnly then
+			U.fail("'%s' is only obtainable as an imbued support; pass imbued_support", gem.nameSpec)
+		end
+		table.insert(gems, gem)
+	end
+	return gems
+end
+
+local function minionSet(gem)
+	local gemData = gem.gemData
+	local effect = gemData and (gemData.grantedEffect.minionHasItemSet and gemData.grantedEffect
+		or gemData.secondaryGrantedEffect and gemData.secondaryGrantedEffect.minionHasItemSet and gemData.secondaryGrantedEffect)
+	if not effect then
+		return nil
+	end
+	local tab = U.build().itemsTab
+	local id = tab.itemSets[gem.skillMinionItemSet or 0] and gem.skillMinionItemSet or tab.itemSetOrderList[1]
+	return { id = id, title = tab.itemSets[id].title or "Default", assigned = gem.skillMinionItemSet ~= nil }
+end
+
 local function gemEntry(gem)
 	local gemData = gem.gemData
 	return {
+		minionItemSet = minionSet(gem),
 		name = gemData and gemData.name or gem.nameSpec,
 		level = gem.level,
 		quality = gem.quality,
@@ -80,24 +105,26 @@ local function activeSkillEntry(activeSkill, index, isMain)
 	return entry
 end
 
-local function groupEntry(group, index)
+local function groupEntry(group, index, live)
 	local build = U.build()
+	live = live ~= false
 	local entry = {
 		index = index,
 		label = group.label ~= "" and group.label or nil,
 		displayLabel = U.clean(group.displayLabel),
 		slot = group.slot,
+		imbuedSupport = group.imbuedSupport,
 		enabled = group.enabled,
 		includeInFullDPS = group.includeInFullDPS or false,
 		source = group.source,
-		main = index == build.mainSocketGroup or nil,
+		main = live and index == build.mainSocketGroup or nil,
 		gems = {},
 		activeSkills = {},
 	}
 	for _, gem in ipairs(group.gemList) do
 		table.insert(entry.gems, gemEntry(gem))
 	end
-	for i, activeSkill in ipairs(group.displaySkillList or {}) do
+	for i, activeSkill in ipairs(live and group.displaySkillList or {}) do
 		table.insert(entry.activeSkills, activeSkillEntry(activeSkill, i, index == build.mainSocketGroup and i == (group.mainActiveSkill or 1)))
 	end
 	return entry
@@ -113,44 +140,19 @@ local function groupAt(index)
 end
 
 function M.skills_list()
-	local out = {}
+	local out, warnings = {}, {}
+	local sets = #U.build().itemsTab.itemSetOrderList
 	for index, group in ipairs(skillsTab().socketGroupList) do
-		table.insert(out, groupEntry(group, index))
-	end
-	return { mainSocketGroup = U.build().mainSocketGroup, groups = out }
-end
-
-function M.skills_search_gems(args)
-	local results = {}
-	for _, gemData in pairs(U.build().data.gems) do
-		local grantedEffect = gemData.grantedEffect
-		local isSupport = grantedEffect.support or false
-		local text = gemData.name .. " " .. (gemData.tagString or "") .. " " .. (grantedEffect.description or "")
-		if (args.support == nil or args.support == isSupport) and U.matches(text, args.query)
-			and (not args.tag or U.matches(gemData.tagString or "", args.tag)) and not grantedEffect.unsupported then
-			table.insert(results, gemData)
+		local entry = groupEntry(group, index)
+		for _, gem in ipairs(entry.gems) do
+			if gem.minionItemSet and not gem.minionItemSet.assigned and sets > 1 then
+				table.insert(warnings, string.format("Group #%d: %s equips its minion with item set '%s' by default; assign one with minion_item_set",
+					index, gem.name, gem.minionItemSet.title))
+			end
 		end
+		table.insert(out, entry)
 	end
-	table.sort(results, function(a, b)
-		local ea, eb = U.lower(a.name) == U.lower(args.query), U.lower(b.name) == U.lower(args.query)
-		if ea ~= eb then
-			return ea
-		end
-		return a.name < b.name
-	end)
-	local limited, truncated = U.limit(results, args.limit or 30)
-	local out = {}
-	for _, gemData in ipairs(limited) do
-		table.insert(out, {
-			name = gemData.name,
-			support = gemData.grantedEffect.support or false,
-			tags = gemTags(gemData),
-			description = not args.brief and U.clean(gemData.grantedEffect.description) or nil,
-			maxLevel = gemData.naturalMaxLevel,
-			attributes = { str = gemData.reqStr, dex = gemData.reqDex, int = gemData.reqInt },
-		})
-	end
-	return { count = #results, truncated = truncated, gems = out }
+	return { mainSocketGroup = U.build().mainSocketGroup, groups = out, warnings = warnings[1] and warnings or nil }
 end
 
 -- Fills a Tooltip with PoB's gem tooltip; unsupported stat lines carry colorCodes.UNSUPPORTED.
@@ -185,6 +187,27 @@ local function resolveMain(group, args)
 	end
 end
 
+local function groupSlot(name)
+	if name == nil or name == "" then
+		return name
+	end
+	local slot = U.slotFor(name)
+	if slot.nodeId then
+		U.fail("'%s' is a jewel socket; gems go in an item slot such as 'Body Armour'", slot.slotName)
+	end
+	return slot.slotName
+end
+
+local function finishGroup(result, group)
+	skillsTab():RebuildImbuedSupportBySlot()
+	local warnings = {}
+	for _, text in ipairs({ result.note or false, U.imbuedWarning(group) or false }) do
+		warnings[#warnings + 1] = text or nil
+	end
+	result.note, result.warnings = nil, warnings[1] and warnings or nil
+	return result
+end
+
 function U.indexOf(list, value)
 	for i, v in ipairs(list) do
 		if v == value then
@@ -194,58 +217,68 @@ function U.indexOf(list, value)
 end
 
 function M.skills_add_group(args)
-	return U.mutate("add skill group", function()
+	local group
+	local result = U.mutate("add skill group", function()
 		local tab = skillsTab()
-		local gems = {}
-		for _, spec in ipairs(args.gems or {}) do
-			table.insert(gems, makeGem(spec))
-		end
+		local gems = groupGems(args.gems)
 		if #gems == 0 then
 			U.fail("Provide at least one gem")
 		end
-		local group = {
+		group = {
 			label = args.label or "",
-			slot = args.slot,
+			slot = groupSlot(args.slot),
 			enabled = args.enabled ~= false,
 			includeInFullDPS = args.includeInFullDPS or false,
 			mainActiveSkill = 1,
 			mainActiveSkillCalcs = 1,
 			gemList = gems,
 		}
+		U.setImbuedSupport(group, args.imbuedSupport)
 		tab:ProcessSocketGroup(group)
 		table.insert(tab.socketGroupList, group)
+		tab:RebuildImbuedSupportBySlot()
 		if args.setMain or #tab.socketGroupList == 1 then
 			U.build().mainSocketGroup = #tab.socketGroupList
 		end
 		tab:AddUndoState()
 		return { index = #tab.socketGroupList }
 	end)
+	return finishGroup(result, group)
 end
 
 function M.skills_update_group(args)
-	return U.mutate("update skill group", function()
+	local group = groupAt(args.index)
+	local result = U.mutate("update skill group", function()
 		local tab = skillsTab()
-		local group = groupAt(args.index)
 		if args.gems then
-			local gems = {}
-			for _, spec in ipairs(args.gems) do
-				table.insert(gems, makeGem(spec))
+			local sets = {}
+			for _, gem in ipairs(group.gemList) do
+				sets[U.lower(gem.nameSpec)] = sets[U.lower(gem.nameSpec)] or { gem.skillMinionItemSet, gem.skillMinionItemSetCalcs }
 			end
-			group.gemList = gems
+			group.gemList = groupGems(args.gems)
+			for _, gem in ipairs(group.gemList) do
+				local kept = sets[U.lower(gem.nameSpec)] or {}
+				gem.skillMinionItemSet, gem.skillMinionItemSetCalcs = kept[1], kept[2]
+			end
 		end
-		for _, key in ipairs({ "label", "slot", "enabled", "includeInFullDPS" }) do
+		local oldSlot = group.slot
+		for _, key in ipairs({ "label", "enabled", "includeInFullDPS" }) do
 			if args[key] ~= nil then
 				group[key] = args[key]
 			end
 		end
-		if args.slot == "" then
-			group.slot = nil
+		if args.slot ~= nil then
+			local slotName = groupSlot(args.slot)
+			group.slot = slotName ~= "" and slotName or nil
 		end
+		local note = args.imbuedSupport == nil and U.moveImbuedSupport(group, oldSlot) or nil
+		U.setImbuedSupport(group, args.imbuedSupport)
 		tab:ProcessSocketGroup(group)
 		resolveMain(group, args)
 		tab:AddUndoState()
-		return { index = tonumber(args.index) }
+		return { index = tonumber(args.index), note = note }
 	end)
+	return finishGroup(result, group)
 end
 
 function M.skills_remove_group(args)
@@ -253,6 +286,7 @@ function M.skills_remove_group(args)
 		local tab = skillsTab()
 		local _, index = groupAt(args.index)
 		table.remove(tab.socketGroupList, index)
+		tab:RebuildImbuedSupportBySlot()
 		local build = U.build()
 		if build.mainSocketGroup >= index then
 			build.mainSocketGroup = math.max(1, build.mainSocketGroup - 1)
@@ -311,6 +345,12 @@ function M.skills_set_main(args)
 					return minion and minion.name or id
 				end)]
 			end
+			if args.minionItemSet then
+				if not activeSkill.activeEffect.grantedEffect.minionHasItemSet then
+					U.fail("'%s' does not equip its minion from an item set", activeSkill.activeEffect.grantedEffect.name)
+				end
+				src.skillMinionItemSet = U.findItemSet(args.minionItemSet)
+			end
 			if args.minionSkill then
 				if not activeSkill.minion then
 					U.fail("'%s' has no minion, so minionSkill does not apply", activeSkill.activeEffect.grantedEffect.name)
@@ -324,38 +364,6 @@ function M.skills_set_main(args)
 	end)
 end
 
-function M.skills_add_spectre(args)
-	return U.mutate("add spectre", function()
-		local build = U.build()
-		local found
-		for id, minion in pairs(build.data.minions) do
-			if U.lower(minion.name) == U.lower(args.name) or id == args.name then
-				found = id
-			end
-		end
-		if not found then
-			local names = {}
-			for id, minion in pairs(build.data.spectres) do
-				if U.matches(minion.name .. " " .. id, args.name) then
-					table.insert(names, minion.name .. " (" .. id .. ")")
-				end
-			end
-			U.fail("Spectre '%s' not found. Candidates: %s", tostring(args.name), table.concat(U.limit(names, 15), "; "))
-		end
-		if not isValueInTable(build.spectreList, found) then
-			table.insert(build.spectreList, found)
-		end
-		return { spectreList = build.spectreList }
-	end)
-end
-
-function M.skills_full_dps()
-	local output = U.output()
-	local out = {}
-	for _, skill in ipairs(output.SkillDPS or {}) do
-		table.insert(out, { name = skill.name, dps = U.round(skill.dps, 1), count = skill.count, total = U.round(skill.dps * skill.count, 1), part = skill.skillPart, source = skill.source, trigger = skill.trigger })
-	end
-	return { fullDPS = U.round(output.FullDPS, 1), fullDotDPS = U.round(output.FullDotDPS, 1), skills = out }
-end
+U.skillGroupEntry = groupEntry
 
 return M

@@ -1,0 +1,19 @@
+{
+  "root_cause": "build_loadout_delete let PoB's DeleteLoadout pick the next loadout, and fell back to a linked name when every remaining loadout was linked; PoB's link table keeps tree ids from before the deletion, so the lookup can name a shifted tree, and passing a name that matches nothing leaves the active set ids on deleted sets.",
+  "prevention": "The handler records the next loadout's tree object and stable set ids before deleting, passes \"\\1none\" so PoB activates nothing, then activates the tree by its new index and the recorded sets before any resync. A test deletes the active loadout with two linked loadouts left and checks the right tree and loadout are active.",
+  "scope": "Searched loadouts.lua and build.lua for DeleteLoadout, GetLoadoutByName and SetActiveLoadout callers: only build_loadout_delete depends on PoB's link table after the tree list changes.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/lua/api/loadouts.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -p no:cacheprovider tests/test_engine_hardening.py -k \"test_deleting_down_to_linked\"",
+    "failure": "Activating with the pre-deletion tree id (local specId = target.specId) made the test fail with StopIteration: no loadout was active, because Act 2's tree was paired with Act 1's sets.",
+    "success": "Deleting Default leaves 'Act 1 {1}' active with its own tree, and tests/test_engine_loadouts.py still passes.",
+    "mutation": "Replaced `local specId = U.indexOf(build.treeTab.specList, nextSpec)` with `local specId = target.specId`; the test failed as expected; the exact reverse edit restored green.",
+    "sha256": "d7ac1144f06224eff86f9bc13b32d3fa19768ee9b29875ea445fa341b2a3bdac"
+  }
+}

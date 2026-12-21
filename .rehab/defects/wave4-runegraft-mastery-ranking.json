@@ -1,0 +1,21 @@
+{
+  "root_cause": "Mastery rankers ignored spec.hashOverrides, so runegrafted masteries were still ranked as selectable mastery effects that set_mastery refuses (rank.lua calc_rank_masteries for allocated masteries and power.lua calc_rank_passives for unallocated masteries). Separately, items_minion_set allowed all-digit item set titles that U.findItemSet shadows with numeric item set ids.",
+  "prevention": "calc_rank_masteries and calc_rank_passives skip any mastery node present in spec.hashOverrides, and items_minion_set(action='create') rejects all-digit names matching '^%d+$'. tests/test_wave4_signoff_fixes.py verifies all three paths against the live PoB engine.",
+  "scope": "Checked calc_rank_masteries in src/pob_mcp/lua/api/rank.lua, calc_rank_passives mastery expansion in src/pob_mcp/lua/api/power.lua, and item set creation/lookup in src/pob_mcp/lua/api/itemsets.lua and loadouts.lua.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "src/pob_mcp/lua/api/rank.lua",
+    "src/pob_mcp/lua/api/power.lua",
+    "src/pob_mcp/lua/api/itemsets.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_wave4_signoff_fixes.py",
+    "command": ".venv\\Scripts\\python -m pytest -p no:faulthandler -q -rs tests/test_wave4_signoff_fixes.py",
+    "failure": "Removing each guard individually failed its acceptance test (1 failed, 2 passed for each of rank.lua, power.lua, and itemsets.lua): runegrafted masteries reappeared in calc_rank_masteries and calc_rank_passives, and creating minion item set '2' succeeded.",
+    "success": "All three acceptance tests pass (3 passed in 14.84s) after restoring every guard byte-for-byte.",
+    "mutation": "Fault 1 (rank.lua): removed 'not overridden and '; Fault 2 (power.lua): removed ' and not (spec.hashOverrides and spec.hashOverrides[nodeId])'; Fault 3 (itemsets.lua): removed ' or name:match(\"^%d+$\")'. Each failed 1 test and restoring returned 3 passed.",
+    "sha256": "0d7ce2379d401485a71147580afc7df8f613c657fedae4ed1a4307103a380805"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "root_cause": "The craft legality search enumerated mod family combinations with only a cost bound, so items with many candidate lines could make equipping run for an unbounded time on the single Lua thread.",
+  "prevention": "The search counts steps and stops after U.craftSearchSteps (50000) once it has a result, returning the best reading with truncated=true. A test lowers the cap and checks the truncated flag and result.",
+  "scope": "Searched the Lua API for recursive or combinatorial searches: craft.lua search is the only unbounded one; rare.lua and pack.lua iterate fixed lists.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/lua/api/craft.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -p no:cacheprovider tests/test_engine_hardening.py -k \"test_craft_check_search_is_capped\"",
+    "failure": "With the cap disabled (truncated = false) the capped check had no truncated field (KeyError).",
+    "success": "The default check has no truncated field and the capped one reports truncated true with a legality result.",
+    "mutation": "Replaced the step comparison with `truncated = false`; the test failed as expected; the exact reverse edit restored green.",
+    "sha256": "d7ac1144f06224eff86f9bc13b32d3fa19768ee9b29875ea445fa341b2a3bdac"
+  }
+}

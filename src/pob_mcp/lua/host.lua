@@ -51,17 +51,26 @@ local function normalise(path)
 	if not path:match("^%a:/") and not path:match("^/") then
 		path = srcDir .. "/" .. path
 	end
-	return path:lower()
+	return path:match("^%a:/") and path:lower() or path
 end
 
-local sandboxPrefix = normalise(sandboxDir):gsub("/*$", "/")
+local function prefix(dir)
+	return (normalise(dir):gsub("/*$", "/"))
+end
 
+local sandboxPrefix, srcPrefix, runtimePrefix = prefix(sandboxDir), prefix(srcDir), prefix(runtimeDir)
+
+local function under(full, dirPrefix)
+	return (full .. "/"):sub(1, #dirPrefix) == dirPrefix
+end
+
+-- SAFETY: setup installs PoB inside the data directory by default, so its sources stay read-only there too.
 function POBMCP_WRITABLE(path)
 	local full = normalise(path)
 	if ("/" .. full .. "/"):find("/%.%./") then
 		return false
 	end
-	return full:sub(1, #sandboxPrefix) == sandboxPrefix
+	return under(full, sandboxPrefix) and not under(full, srcPrefix) and not under(full, runtimePrefix)
 end
 
 local realOpen, realRemove, realRename = io.open, os.remove, os.rename
@@ -84,8 +93,24 @@ os.rename = function(from, to)
 	end
 	return realRename(from, to)
 end
+local realOutput, realInput = io.output, io.input
+io.output = function(file)
+	if type(file) == "string" then
+		file = assert(io.open(file, "w"))
+	end
+	return realOutput(file)
+end
+io.input = function(file)
+	if type(file) == "string" then
+		file = assert(io.open(file, "r"))
+	end
+	return realInput(file)
+end
 os.execute = function()
 	return nil, "pob-mcp: process execution is disabled"
+end
+os.exit = function()
+	error("pob-mcp: os.exit is disabled", 2)
 end
 io.popen = nil
 
@@ -104,16 +129,23 @@ function __pobmcp_snm(v, name, ...)
 end
 
 local downlevel = POBMCP_LOADSRC
-local nativeLoadfile = loadfile
+local nativeLoadfile, nativeLoad = loadfile, load
+
+-- SAFETY: precompiled bytecode skips LuaJIT's verifier and can corrupt memory, so chunks load as text only.
+function load(chunk, name)
+	return nativeLoad(chunk, name, "t")
+end
+loadstring = load
 
 function loadfile(path)
-	if path then
-		local src = downlevel(path)
-		if src then
-			return loadstring(src, "@" .. path)
-		end
+	if path == nil then
+		return nil, "pob-mcp: reading a chunk from stdin is disabled"
 	end
-	return nativeLoadfile(path)
+	local src = downlevel(path)
+	if src then
+		return loadstring(src, "@" .. path)
+	end
+	return nativeLoadfile(path, "t")
 end
 
 function dofile(path)

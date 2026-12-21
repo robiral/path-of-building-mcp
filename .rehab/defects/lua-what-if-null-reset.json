@@ -1,0 +1,20 @@
+{
+  "root_cause": "POBMCP.call stripped every JSON null from calc_what_if arguments, including the nested config_set values where null means reset to default, so a what-if config reset arrived as an empty values object and failed.",
+  "prevention": "calc_what_if is in keepNull and calls U.stripOperationNulls, which strips nulls from the top-level arguments and from each operation except the args of methods listed in keepNull. A test resets a config value through what-if and checks another operation still has its nulls stripped.",
+  "scope": "Searched init.lua and the API for keepNull and stripNulls: config_set is the only method whose nulls carry meaning, and calc_what_if is the only handler that forwards nested arguments to other handlers.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/lua/api/init.lua",
+    "src/pob_mcp/lua/api/calc.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -p no:cacheprovider tests/test_engine_hardening.py -k \"test_what_if_keeps_null\"",
+    "failure": "Without calc_what_if in keepNull, test_what_if_keeps_null_only_for_config_resets failed with \"Operation 1 (config_set) failed: Provide 'values' as an object mapping option name to value (null resets to default)\".",
+    "success": "The what-if reset reports isSet false and a kept skills_add_group with includeInFullDPS null stores false.",
+    "mutation": "Removed `calc_what_if = true` from POBMCP.keepNull; the test failed as expected; the reverse edit restored green.",
+    "sha256": "d7ac1144f06224eff86f9bc13b32d3fa19768ee9b29875ea445fa341b2a3bdac"
+  }
+}

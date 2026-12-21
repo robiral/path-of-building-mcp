@@ -1,0 +1,19 @@
+{
+  "root_cause": "host.lua confined writes by wrapping io.open, os.remove and os.rename only: PoB sources installed inside the data directory were writable, io.output and io.input opened files natively, os.exit could end the server, loadfile(nil) read stdin, load accepted precompiled bytecode, and paths were lowercased even on case-sensitive systems.",
+  "prevention": "POBMCP_WRITABLE also refuses PoB's src and runtime directories and folds case only for drive-letter paths; io.output and io.input open string paths through the wrapped io.open; os.exit raises; loadfile and dofile refuse a nil path; load, loadstring and loadfile run in text mode. Tests run host.lua in a bare LuaJIT state for each escape.",
+  "scope": "Reviewed every global host.lua exposes from the io, os, package and base libraries against PoB's use of them; io.lines reads only, and debug and string.dump stay available because loading their output is refused.",
+  "found": 6,
+  "fixed": 6,
+  "paths": [
+    "src/pob_mcp/lua/host.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -p no:cacheprovider tests/test_engine_hardening.py -k \"test_host\"",
+    "failure": "Each fault failed its test with assert True is False or False is True: POBMCP_WRITABLE allowed src/Settings.xml inside the sandbox, '/data/home/user/x' matched '/Data/Home', io.output on src/probe.txt succeeded, and load accepted string.dump output.",
+    "success": "The three bare-host tests pass and tests/test_sandbox.py still passes.",
+    "mutation": "One at a time: dropped the src and runtime clauses from POBMCP_WRITABLE, lowercased every path, removed the io.output open, and removed the \"t\" mode from load; each made a host test fail; each reverse edit restored green.",
+    "sha256": "d7ac1144f06224eff86f9bc13b32d3fa19768ee9b29875ea445fa341b2a3bdac"
+  }
+}

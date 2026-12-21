@@ -72,7 +72,8 @@ local function gameFrequencies()
 			n = n + 1
 		end
 	end
-	for _, item in pairs(U.main().uniqueDB.byTitle) do
+	for _, unique in ipairs(U.uniques()) do
+		local item = unique.item
 		for _, list in ipairs({ item.implicitModLines or {}, item.explicitModLines or {} }) do
 			for _, modLine in ipairs(list) do
 				countStems(df, modLine.line)

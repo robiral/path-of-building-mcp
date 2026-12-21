@@ -1,0 +1,19 @@
+{
+  "root_cause": "import_character_json forwarded character-window passive JSON, which carries no bandit_choice or pantheon fields, to ImportTab:ImportPassiveTreeAndJewels, which sets the bandit and pantheon dropdowns to None when those fields are missing. PoB's own account import (ImportTab.lua:838-842) fills them from the build first; the MCP path did not, so a loaded build lost its bandit and pantheon.",
+  "prevention": "toolset_build._keep_quest_choices copies bandit, pantheonMajorGod and pantheonMinorGod from build_info into the passive data's bandit_choice, pantheon_major and pantheon_minor when the JSON omits them, for both character-window and OAuth shapes, without mutating the caller's object. An offline test checks both shapes and that given values win; an engine test loads an exported build (so PoB's dropdowns hold the values) and imports passives.",
+  "scope": "Read ImportTab.lua ImportPassiveTreeAndJewels (charData.passives.bandit_choice / pantheon_major / pantheon_minor) and the account-name import at lines 838-842; _character_data is the only Python path that builds passivesJson, and build_import_character in lua/api/build.lua passes it through unchanged.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/toolset_build.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_wave3_integration_fixes.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -rs tests/test_wave3_integration_fixes.py -k \"bandit or quest\"",
+    "failure": "After load_build of an Alira / Lunaris / Abberath build, import_character_json(passives_json={'hashes': ...}) returned bandit, pantheonMajorGod and pantheonMinorGod as None.",
+    "success": "The import keeps Alira, Lunaris and Abberath, and JSON that names its own bandit or pantheon still wins.",
+    "mutation": "Replacing the kept dict comprehension with `kept = {}` failed test_character_data_keeps_the_builds_quest_choices and test_import_character_json_preserves_bandit_and_pantheon (2 failed); reverting the line made both pass. Without the load_build step the engine test could not fail, because set_character writes the config without moving PoB's dropdowns.",
+    "sha256": "2267e86e7e0178309385fa40c20daa42d782b7af79e0cd46fb6111b303e46d03"
+  }
+}

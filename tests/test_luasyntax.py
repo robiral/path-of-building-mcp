@@ -50,3 +50,37 @@ def test_strings_and_comments_untouched():
 
 def test_plain_source_returns_none():
     assert downlevel(b"local x = 1\nreturn x") is None
+
+
+def test_simplegraphic_header_commented_out():
+    src = b"#@ SimpleGraphic\r\nreturn 1\r\n"
+    out = downlevel(src)
+    assert out is not None
+    assert out.startswith(b"--#@ SimpleGraphic\r\n")
+    lines = out.splitlines()
+    assert len(lines) == 2
+    assert lines[1] == b"return 1"
+    assert run(src) == 1
+
+    for header, expected in ((b"#@\nreturn 2\n", 2), (b"#\nreturn 3\n", 3)):
+        rewritten = downlevel(header)
+        assert rewritten is not None and rewritten.startswith(b"--#")
+        assert run(header) == expected
+
+    bom_src = b"\xef\xbb\xbf#@ SimpleGraphic\nlocal x = 1\nx += 2\nreturn x"
+    bom_out = downlevel(bom_src)
+    assert bom_out is not None and bom_out.startswith(b"\xef\xbb\xbf--#@ SimpleGraphic\n")
+    assert run(bom_src) == 3
+
+    cand_src = b"#@ SimpleGraphic +=\nreturn 4"
+    cand_out = downlevel(cand_src)
+    assert cand_out is not None and cand_out.startswith(b"--#@")
+    assert run(cand_src) == 4
+
+
+def test_posix_shebang_preserved():
+    assert downlevel(b"#!/usr/bin/env luajit\nreturn 1\n") is None
+    src = b"#!/usr/bin/env luajit\nlocal x = 1\nx += 2\nreturn x\n"
+    out = downlevel(src)
+    assert out is not None and out.startswith(b"#!/usr/bin/env luajit\n")
+    assert run(src) == 3

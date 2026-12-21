@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import re
+from functools import cache
 from typing import Annotated, Any
 
 from mcp.server.mcpserver.exceptions import ToolError
@@ -12,6 +14,7 @@ from pydantic import Field
 from . import knowledge
 from .app import run_text, server, to_text, user_error
 from .poedb import PoeDB
+from .toolset_items_extra import _party_source
 
 Actor = Annotated[str, Field(description="'player' or 'minion'")]
 
@@ -27,6 +30,7 @@ WHAT_IF_TOOLS = {
     "remove_item": "items_remove",
     "set_flask_active": "items_set_active",
     "add_skill_group": "skills_add_group",
+    "add_spectre": "skills_add_spectre",
     "update_skill_group": "skills_update_group",
     "remove_skill_group": "skills_remove_group",
     "set_main_skill": "skills_set_main",
@@ -34,6 +38,12 @@ WHAT_IF_TOOLS = {
     "custom_mods": "config_custom_mods",
     "set_character": "build_set_character",
     "loadouts": "build_set_loadout",
+    "set_tattoo": "tree_set_tattoo",
+    "minion_item_set": "items_minion_set",
+    "equip_viscera": "viscera_equip",
+    "modify_item": "items_modify",
+    "weapon_swap": "items_weapon_swap",
+    "party_buffs": "party_buffs",
 }
 ARG_OVERRIDES = {
     "include_in_full_dps": "includeInFullDPS",
@@ -47,10 +57,56 @@ ARG_OVERRIDES = {
 _poedb = PoeDB()
 
 
-def _camel(name: str) -> str:
-    if name in ARG_OVERRIDES:
-        return ARG_OVERRIDES[name]
+# WHY: extraMods is the established example of a misspelt what_if key (tests/test_mcp_cli_hardening.py, pinned by
+# .rehab/defects/mcp-what-if-unknown-args.json), so its natural camelCase spelling stays an error.
+REJECTED_ALIASES = frozenset({"extraMods"})
+
+
+def _natural_camel(name: str) -> str:
     return re.sub(r"_([a-z])", lambda m: m.group(1).upper(), name)
+
+
+def _camel(name: str) -> str:
+    return ARG_OVERRIDES.get(name) or _natural_camel(name)
+
+
+@cache
+def what_if_params(tool: str) -> tuple[str, ...]:
+    """Parameter names of a registered tool; ``what_if`` accepts each in snake_case or camelCase."""
+    registered = server._tool_manager.get_tool(tool)
+    if registered is None:
+        raise ToolError(f"'{tool}' is not a registered tool")
+    return tuple(inspect.signature(registered.fn).parameters)
+
+
+@cache
+def what_if_keys(tool: str) -> dict[str, str]:
+    """Argument key ``what_if`` accepts for a tool -> engine argument name: each parameter in snake_case, as the
+    engine's key and in natural camelCase (``item_id``, ``id`` or ``itemId``)."""
+    keys: dict[str, str] = {}
+    for param in what_if_params(tool):
+        for key in (param, _camel(param), _natural_camel(param)):
+            if key not in REJECTED_ALIASES:
+                keys.setdefault(key, _camel(param))
+    return keys
+
+
+def _what_if_operation(index: int, op: Any) -> dict[str, Any]:
+    if not isinstance(op, dict):
+        raise ToolError(f"Operation {index}: expected {{'tool': name, 'args': {{...}}}}")
+    tool = op.get("tool") or op.get("method")
+    method = WHAT_IF_TOOLS.get(str(tool))
+    if not method:
+        raise ToolError(f"Operation {index}: '{tool}' is not allowed. Allowed: {', '.join(sorted(WHAT_IF_TOOLS))}")
+    given = op.get("args") or {}
+    if not isinstance(given, dict):
+        raise ToolError(f"Operation {index}: 'args' must be an object of {tool} arguments")
+    keys = what_if_keys(str(tool))
+    unknown = sorted(str(key) for key in given if key not in keys)
+    if unknown:
+        allowed = ", ".join(what_if_params(str(tool)))
+        raise ToolError(f"Operation {index}: {tool} has no argument {', '.join(map(repr, unknown))}. Allowed: {allowed}")
+    return {"method": method, "args": {keys[k]: v for k, v in given.items() if v is not None}}
 
 
 @server.tool()
@@ -132,20 +188,17 @@ async def what_if(
     limit: Annotated[int, Field(ge=1, le=300)] = 60,
 ) -> str:
     """Apply several changes, report the combined stat changes and resulting sidebar, then revert (unless keep=true)."""
-    converted = []
-    for i, op in enumerate(operations, 1):
-        tool = op.get("tool") or op.get("method")
-        method = WHAT_IF_TOOLS.get(str(tool))
-        if not method:
-            raise ToolError(f"Operation {i}: '{tool}' is not allowed. Allowed: {', '.join(sorted(WHAT_IF_TOOLS))}")
-        args = {_camel(k): v for k, v in (op.get("args") or {}).items() if v is not None}
-        converted.append({"method": method, "args": args})
+    converted = [_what_if_operation(i, op) for i, op in enumerate(operations, 1)]
+    for op in converted:
+        if op["method"] == "party_buffs" and "source" in op["args"]:
+            source = str(op["args"].pop("source"))
+            op["args"].update(await _party_source(source) if source.strip() else {})
     return await run_text("calc_what_if", operations=converted, keep=keep or None, limit=limit)
 
 
 @server.tool()
 async def rank_passives(
-    stat: Annotated[str, Field(description="Stat to optimise: FullDPS, CombinedDPS, TotalDPS, AverageDamage, Speed, TotalDot, IgniteDPS, PoisonDPS, BleedDPS, Life, EnergyShield, Mana, Armour, Evasion, TotalEHP, Str/Dex/Int, BlockChance, SpellSuppressionChance or any output key")] = "CombinedDPS",
+    stat: Annotated[str, Field(description="Stat to optimise: FullDPS, CombinedDPS, TotalDPS, AverageDamage, Speed, TotalDot, IgniteDPS, PoisonDPS, BleedDPS, Life, EnergyShield, Mana, Armour, Evasion, TotalEHP, PhysicalMaximumHitTaken, SecondMinimalMaximumHitTaken, TotalDotDPS, FullDotDPS, Str/Dex/Int, BlockChance, SpellSuppressionChance or any output key")] = "CombinedDPS",
     mode: Annotated[str, Field(description="'add' ranks unallocated nodes; 'remove' finds the least valuable allocated nodes")] = "add",
     max_distance: Annotated[int, Field(ge=1, le=30, description="Only nodes within this many points")] = 10,
     node_types: Annotated[list[str] | None, Field(description="Restrict to Normal, Notable, Keystone, Mastery, Socket")] = None,
@@ -179,9 +232,11 @@ async def compare_items(
     slot: Annotated[str | None, Field(description="Slot to test them in (auto-picked per item if omitted)")] = None,
     stat: Annotated[str | None, Field(description="Sort by the change in this stat (e.g. 'CombinedDPS', 'Life')")] = None,
     limit: Annotated[int, Field(ge=1, le=100)] = 25,
+    stats: Annotated[list[str] | None, Field(description="Several stats to report (e.g. ['CombinedDPS', 'TotalEHP']); with more than one, rows sort by the sum of their percent changes")] = None,
 ) -> str:
-    """Compare candidate items against what is equipped, without changing the build: stat changes for each."""
-    return await run_text("calc_compare_items", candidates=candidates, slot=slot, stat=stat, limit=limit)
+    """Compare candidate items against what is equipped, without changing the build: stat changes for each.
+    A flask tried in an inactive flask slot is calculated as active."""
+    return await run_text("calc_compare_items", candidates=candidates, slot=slot, stat=stat, stats=stats, limit=limit)
 
 
 @server.tool()
@@ -253,26 +308,14 @@ async def unsupported_mechanics(
     limit: Annotated[int, Field(ge=1, le=300)] = 50,
 ) -> str:
     """Passive, ascendancy, mastery, unique-item and gem stat lines PoB does not calculate, with coverage percentages.
-    Each finding's 'model' suggests how to approximate it: related Configuration options (set_config) and a
-    condition-free, reworded, averaged or per-count version PoB parses (custom_mods; 'derivation' shows any arithmetic),
-    or 'outsideCalc' when no model applies and why (non-combat, not simulated, event, limit, build-up, grants skill,
-    restriction, applied elsewhere, or PoB gap with the manual calculation); 'noEffect' marks lines PoB parses but turns
-    into no number; 'partOf' is the whole modifier when it wraps across lines. scope='build' also lists the build's own
-    gems, and its 'estimate' works PoB gaps out from the build's numbers (main skill and its minion): values plus a
-    customMod, itemLine or set_config values PoB parses (e.g. Essence Drain life regeneration, Lucky minion hits,
-    Plague Bearer, impact rates, Akoya's Gaze exert-only DPS, Shared Suffering ailments, averaged Pact Boons, life or
-    mana per skill use, hit, warcry or flask (Divinity uptime, Last Breath), reflected damage (including the
-    reflect map mods against your hits and what prevention lines stop), Lucky or Unlucky
-    enemy hits, minion, overlapping-instance and target counts, splash and spread ailments per extra enemy, return
-    hits, fork and mine projectile counts, totem regeneration) and checks restriction lines against the build
-    (values.followsRule plus what breaks it).
-    Confirm the real effect with poedb_page."""
+    Each finding's 'model' suggests a set_config or custom_mods approximation, or says why it is outside PoB's
+    calculations; scope='build' adds 'estimate' values worked out from the build. guide('workflow') explains each field."""
     return await run_text("data_coverage", query=query, scope=scope, limit=limit)
 
 
 @server.tool()
 async def poedb_search(
-    query: Annotated[str, Field(description="Name of a gem, item, passive, mod, mechanic, monster, boss...")],
+    query: Annotated[str, Field(description="Name of a gem, item, passive, mod, mechanic, monster, boss...; '' with category lists that category")] = "",
     category: Annotated[str | None, Field(description="Filter by poedb category label, e.g. 'Passive', 'Gem', 'Unique', 'Wiki'")] = None,
     limit: Annotated[int, Field(ge=1, le=50)] = 15,
 ) -> str:
@@ -303,7 +346,9 @@ async def poedb_page(
 async def guide(
     topic: Annotated[str | None, Field(description="Guide topic; omit to list topics")] = None,
 ) -> str:
-    """Path of Exile / Path of Building mechanics guides written from PoB's calculation code (workflow, damage, defences, ailments, buffs, items, skills, tree, config, modifiers)."""
+    """Path of Exile / Path of Building guides: mechanics from PoB's calculation code (workflow, damage, defences,
+    ailments, buffs, items, skills, tree, config, modifiers) and game context for planning (archetypes, progression,
+    economy, endgame, improve, layering, triggers, minions, scaling, covens, gear, crafting, bossing, stacking)."""
     if not topic:
         return to_text({"topics": knowledge.topics()})
     text = knowledge.read(topic)

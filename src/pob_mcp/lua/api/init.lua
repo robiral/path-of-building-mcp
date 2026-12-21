@@ -1,7 +1,7 @@
 -- JSON dispatch layer between the Python MCP server and the PoB build object.
 local json = require("dkjson")
 
-POBMCP = { handlers = {}, keepNull = { config_set = true } }
+POBMCP = { handlers = {}, keepNull = { config_set = true, calc_what_if = true } }
 
 local dir = POBMCP_API_DIR
 POBMCP.util = dofile(dir .. "/util.lua")
@@ -25,8 +25,9 @@ function modLib.mergeKeystones(env, modDB)
 	end
 end
 
-local MODULES = { "build", "tree", "items", "craft", "rare", "skills", "config", "calc", "sections", "verify", "data", "reasons", "matcher",
-	"modelling", "estimates", "events", "counts", "pack", "reflect", "rules", "coverage", "audit", "supports", "cluster", "hits", "selfstate", "uptime" }
+local MODULES = { "history", "build", "loadouts", "tree", "items", "craft", "rare", "skills", "config", "calc", "sections", "verify", "data", "reasons", "matcher",
+	"modelling", "estimates", "events", "counts", "pack", "reflect", "rules", "coverage", "audit", "supports", "cluster", "hits", "selfstate", "uptime",
+	"gems", "itemsets", "viscera", "tattoo", "implicits", "unique", "itemedit", "party", "treelinks", "rank", "rankgems" }
 
 for _, name in ipairs(MODULES) do
 	local module = dofile(dir .. "/" .. name .. ".lua")
@@ -47,6 +48,24 @@ local function stripNulls(value)
 		end
 	end
 	return value
+end
+U.stripNulls = stripNulls
+
+--- Drops JSON nulls from a what-if call, keeping them only inside the args of operations whose method keeps nulls.
+function U.stripOperationNulls(args)
+	local ops = args.operations
+	args.operations = nil
+	stripNulls(args)
+	args.operations = ops
+	for _, op in ipairs(type(ops) == "table" and ops or {}) do
+		if type(op) == "table" then
+			local opArgs = op.args ~= json.null and op.args or nil
+			op.args = nil
+			stripNulls(op)
+			op.args = POBMCP.keepNull[op.method] and opArgs or stripNulls(opArgs)
+		end
+	end
+	return args
 end
 
 local function encodeException(reason, value)

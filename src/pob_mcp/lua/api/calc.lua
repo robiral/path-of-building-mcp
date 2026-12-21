@@ -336,12 +336,17 @@ local WHAT_IF_METHODS = {
 	tree_allocate = true, tree_deallocate = true, tree_set_mastery = true, tree_reset = true, tree_import_url = true,
 	items_equip = true, items_equip_unique = true, items_craft_rare = true, items_remove = true, items_set_active = true,
 	skills_add_group = true, skills_update_group = true, skills_remove_group = true, skills_set_main = true,
-	config_set = true, config_custom_mods = true, build_set_character = true, build_set_loadout = true,
+	config_set = true, config_custom_mods = true, build_set_character = true, build_set_loadout = true, skills_add_spectre = true,
+	items_minion_set = true, viscera_equip = true, tree_set_tattoo = true, items_modify = true, items_weapon_swap = true, party_buffs = true,
 }
+
+function M.calc_what_if_methods()
+	return { methods = U.sortedKeys(WHAT_IF_METHODS) }
+end
 
 -- Applies a list of mutations, reports the combined stat changes, then restores the build unless keep=true.
 function M.calc_what_if(args)
-	local ops = args.operations
+	local ops = U.stripOperationNulls(args).operations
 	if type(ops) ~= "table" or #ops == 0 then
 		U.fail("Provide 'operations': a list of {method, args} using mutating tool names (e.g. tree_allocate, items_equip, config_set)")
 	end
@@ -367,9 +372,14 @@ function M.calc_what_if(args)
 	local changes = ok and U.statDiff(before, U.statSnapshot(), args.limit or 60) or nil
 	local sidebar = ok and U.sidebar() or nil
 	if not ok or not args.keep then
-		U.loadXML(xml, U.build().buildName)
-		U.recalc()
+		local restored, restoreErr = pcall(function()
+			U.loadXML(xml, U.build().buildName)
+			U.recalc()
+		end)
 		U.history = savedHistory
+		if ok and not restored then
+			ok, err = false, restoreErr
+		end
 	end
 	if not ok then
 		error(err, 0)

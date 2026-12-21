@@ -1,0 +1,19 @@
+{
+  "root_cause": "what_if accepted a parameter only in snake_case or as the engine's own key, so for renamed parameters (item_id -> id, include_in_full_dps -> includeInFullDPS, pantheon_major -> pantheonMajorGod) the natural camelCase spelling a model writes (itemId, includeInFullDps, pantheonMajor) was rejected as unknown.",
+  "prevention": "toolset_calc_data.what_if_keys derives, for every parameter of every WHAT_IF_TOOLS tool, the snake_case name, the engine key and the natural camelCase spelling, all mapped to the engine key; anything else is still rejected. extraMods stays rejected because the pinned hardening test defines it as the canonical typo. Tests cover the aliases, typo rejection and a sweep over every what_if parameter.",
+  "scope": "Checked every ARG_OVERRIDES entry against the registered signatures of the WHAT_IF_TOOLS tools (remove_item, add_skill_group, update_skill_group, set_character, equip_unique, ...) and the existing what_if tests in tests/test_mcp_cli_hardening.py and tests/test_server.py.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/toolset_calc_data.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_wave3_integration_fixes.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -rs tests/test_wave3_integration_fixes.py -k what_if",
+    "failure": "what_if rejected {'tool': 'remove_item', 'args': {'itemId': 3}} with \"has no argument 'itemId'\".",
+    "success": "itemId, includeInFullDps and pantheonMajor map to id, includeInFullDPS and pantheonMajorGod, while itemID, item, pantheon, extraMods and includeInFullDpsx are still rejected (11 passed).",
+    "mutation": "Dropping `_natural_camel(param)` from the alias tuple failed the itemId, includeInFullDps and pantheonMajor cases (3 failed); reverting the line restored 11 passed.",
+    "sha256": "2267e86e7e0178309385fa40c20daa42d782b7af79e0cd46fb6111b303e46d03"
+  }
+}

@@ -104,7 +104,8 @@ def test_bane_names_the_curses_above_its_level_cap(engine):
 def test_pob_already_leaves_other_supports_off_constricted_skills(engine):
     line = "Supported Skills cannot be Supported by other Supports"
     engine.call("build_new", className="Witch", level=90)
-    engine.call("skills_add_group", gems=["Arc", "Constriction", "Controlled Destruction"], setMain=True)
+    engine.call("skills_add_group", gems=["Arc", "Controlled Destruction"], slot="Body Armour", imbuedSupport="Constriction",
+                setMain=True)
     finding = engine.call("data_coverage", scope="build", query=line, limit=5)["findings"][0]
     assert finding["model"]["outsideCalc"]["category"] == "applied elsewhere" and "estimate" not in finding["model"]
     group = engine.call("skills_list")["groups"][0]

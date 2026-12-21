@@ -1,0 +1,20 @@
+{
+  "root_cause": "resolve_league('hc') only tried 'Hardcore <challenge>', so with no challenge league running it raised Unknown league instead of reaching permanent Hardcore, and the docstring claimed 'hardcore' meant the challenge league.",
+  "prevention": "'hc' aliases now try the hardcore challenge league and then permanent Hardcore, exact ids (including 'Hardcore') resolve to themselves, and the docstring says so; tests run against a full realistic league list and a list without a challenge league.",
+  "scope": "Searched prices_ninja.resolve_league and every alias tuple for hardcore wording; one alias branch existed. _NON_CHALLENGE and challenge_league were checked and need no change.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/prices_ninja.py",
+    "tests/test_prices_hardening.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_prices_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -rs tests/test_prices_hardening.py",
+    "failure": "Dropping the permanent 'hardcore' fallback failed test_hc_falls_back_to_permanent_hardcore_without_a_challenge_league with Unknown league 'hc' (1 failed, 40 passed).",
+    "success": "With every fix in place tests/test_prices_hardening.py passes (41 passed), alongside tests/test_prices.py, test_prices_trade.py, test_league.py and test_units.py; test_price_tools.py passes except the loadout test that waits for build_loadout_read from Delegate 1.",
+    "mutation": "Changed the fallback tuple to only the challenge form; the no-challenge test failed as expected; the exact reverse edit restored 41 passed.",
+    "sha256": "97d7ba095ac19b76951ccd19162d9c80553a2e5ede6527003c51d5c45d1fe96f"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "root_cause": "prices_items._MOD_KEYS omitted the trade API's mutatedMods and veiledMods, so Foulborn mutated lines and veiled lines vanished from listing mods and from the PoB paste text built for compare_items.",
+  "prevention": "Both keys are listed with their own categories, and an offline test requires item_mods to return explicit, mutated and veiled lines in order.",
+  "scope": "Compared _MOD_KEYS with the trade API item fields used by fetch results (enchant, scourge, implicit, fractured, explicit, crafted, crucible, mutated, veiled); only mutatedMods and veiledMods were missing.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob_mcp/prices_items.py",
+    "tests/test_prices_hardening.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_prices_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -rs tests/test_prices_hardening.py",
+    "failure": "Removing the mutatedMods entry failed test_foulborn_mutated_and_veiled_mods_are_kept because the mutated line was missing from item_mods (1 failed, 40 passed).",
+    "success": "With every fix in place tests/test_prices_hardening.py passes (41 passed), alongside tests/test_prices.py, test_prices_trade.py, test_league.py and test_units.py; test_price_tools.py passes except the loadout test that waits for build_loadout_read from Delegate 1.",
+    "mutation": "Deleted the (\"mutatedMods\", \"mutated\") line from _MOD_KEYS; the Foulborn test failed as expected; restoring the line brought back 41 passed.",
+    "sha256": "97d7ba095ac19b76951ccd19162d9c80553a2e5ede6527003c51d5c45d1fe96f"
+  }
+}

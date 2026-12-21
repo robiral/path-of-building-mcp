@@ -6,7 +6,7 @@ import asyncio
 import json
 import re
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
@@ -15,13 +15,25 @@ from . import codes, net, paths
 from .app import run, run_text, server, to_text, user_error
 
 _SAFE_NAME = re.compile(r"^[\w .,'()\[\]+-]{1,120}$")
+_DEVICE_NAMES = frozenset({"CON", "PRN", "AUX", "NUL"} | {f"{port}{n}" for port in ("COM", "LPT") for n in "123456789\u00b9\u00b2\u00b3"})
+
+
+def _safe_segment(part: str) -> bool:
+    """True for a folder or file name that is portable: allowed characters, no leading or trailing dot or space,
+    and not a Windows device name (CON, NUL, COM1, LPT1 ... with or without an extension)."""
+    if not _SAFE_NAME.match(part) or part[0] in ". " or part[-1] in ". ":
+        return False
+    return part.split(".")[0].rstrip().upper() not in _DEVICE_NAMES
 
 
 def _saved_path(name: str) -> Path:
     root = paths.builds_dir().resolve()
     clean = name.strip().removesuffix(".xml")
-    if not all(_SAFE_NAME.match(part) and part not in (".", "..") for part in clean.split("/")):
-        raise ToolError("Build names may only contain letters, digits, spaces and . , ' ( ) [ ] + - _ (use / for sub-folders)")
+    if not all(_safe_segment(part) for part in clean.split("/")):
+        raise ToolError(
+            "Build names may only contain letters, digits, spaces and . , ' ( ) [ ] + - _ (use / for sub-folders); "
+            "a name cannot start or end with '.' or a space, or be a Windows device name such as CON, NUL, COM1 or LPT1"
+        )
     target = (root / f"{clean}.xml").resolve()
     if root not in target.parents:
         raise ToolError("Build path escapes the builds folder")
@@ -85,7 +97,10 @@ async def build_audit() -> str:
     overspent points, empty gear slots, rares that could not exist) and 'consider' (negative
     chaos resistance, empty off-hand, flask and jewel slots, free sockets in the main skill's item, stat lines PoB
     does not calculate), each with the tool
-    to use. 'finished' is true when nothing needs fixing. Run it before presenting a build."""
+    to use. 'finished' is true when nothing needs fixing. Run it before presenting a build.
+    Gear fixes may need modify_item (anoint, quality, sockets, eldritch and corrupted implicits), jewel_sockets for
+    free sockets, set_tattoo for tattoos and runegrafts, minion_item_set for Animate Guardian gear, and party_buffs
+    when party auras or curses are part of the plan."""
     return await run_text("build_audit")
 
 
@@ -122,9 +137,10 @@ async def load_build(
 @server.tool()
 async def export_build(
     include_xml: Annotated[bool, Field(description="Also return the raw XML")] = False,
+    export_party_buffs: Annotated[bool, Field(description="Embed this build's auras and curses as party buffs in the code, for a party member to load with party_buffs")] = False,
 ) -> str:
     """Export the current build as a PoB share code (paste into Path of Building: Import/Export Build)."""
-    result = await run("build_export")
+    result = await run("build_export", exportPartyBuffs=export_party_buffs or None)
     out: dict[str, Any] = {"name": result.get("name"), "code": codes.encode(result["xml"])}
     if include_xml:
         out["xml"] = result["xml"]
@@ -167,12 +183,12 @@ async def set_character(
     ascendancy: Annotated[str | None, Field(description="Ascendancy name, or 'None'")] = None,
     secondary_ascendancy: Annotated[str | None, Field(description="Bloodline / secondary ascendancy where supported")] = None,
     level: Annotated[int | None, Field(ge=1, le=100)] = None,
-    bandit: Annotated[str | None, Field(description="None, Alira, Kraityn or Oak")] = None,
-    pantheon_major: Annotated[str | None, Field(description="Major god: None, TheBrineKing, Arakaali, Solaris, Lunaris")] = None,
-    pantheon_minor: Annotated[str | None, Field(description="Minor god: None, Abberath, Gruthkul, Yugul, Shakari, Tukohama, Ralakesh, Garukhan, Ryslatha")] = None,
+    bandit: Annotated[str | None, Field(description="None, Alira, Kraityn or Oak (case-insensitive)")] = None,
+    pantheon_major: Annotated[str | None, Field(description="Major god: None, TheBrineKing, Arakaali, Solaris, Lunaris; labels such as 'Soul of Lunaris', 'Brine King' or 'lunaris' also work")] = None,
+    pantheon_minor: Annotated[str | None, Field(description="Minor god: None, Abberath, Gruthkul, Yugul, Shakari, Tukohama, Ralakesh, Garukhan, Ryslatha; labels such as 'Soul of Shakari' also work")] = None,
     reset_tree: Annotated[bool, Field(description="Clear allocated passives")] = False,
 ) -> str:
-    """Change class, ascendancy, level, bandit or pantheon. Returns the stat changes."""
+    """Change class, ascendancy, level, bandit or pantheon. Unknown bandit or god names fail with the valid list. Returns the stat changes."""
     return await run_text(
         "build_set_character",
         className=class_name,
@@ -227,24 +243,126 @@ async def loadouts(
     skill_set: Annotated[int | None, Field(description="Activate skill set #")] = None,
     config_set: Annotated[int | None, Field(description="Activate config set #")] = None,
 ) -> str:
-    """List passive trees, item sets, skill sets and config sets; pass ids to switch the active ones."""
+    """List passive trees, item sets, skill sets and config sets; pass ids to switch the active ones.
+    For named PoB Loadouts (create, copy, rename, delete) use manage_loadouts."""
     if all(v is None for v in (passive_tree, item_set, skill_set, config_set)):
         return await run_text("build_loadouts")
     return await run_text("build_set_loadout", passiveTree=passive_tree, itemSet=item_set, skillSet=skill_set, configSet=config_set)
 
 
+_LOADOUT_ARGS = {"switch": ("name",), "rename": ("name", "new_name"), "delete": ("name",), "create": ("name",)}
+
+
 @server.tool()
-async def notes(text: Annotated[str | None, Field(description="New notes text; omit to read")] = None) -> str:
-    """Read or replace the build's Notes tab."""
-    return await run_text("build_notes", text=text)
+async def manage_loadouts(
+    action: Annotated[Literal["list", "create", "switch", "rename", "delete"], Field(description="What to do")] = "list",
+    name: Annotated[str | None, Field(description="Loadout to create, switch to, rename or delete (as listed)")] = None,
+    copy_from: Annotated[str | None, Field(description="create: loadout to copy; defaults to the active loadout")] = None,
+    new_name: Annotated[str | None, Field(description="rename: the new name")] = None,
+    blank: Annotated[bool, Field(description="create: start from PoB's fresh loadout (new Scion tree at the latest version, no items or skills) instead of a copy")] = False,
+) -> str:
+    """PoB Loadouts, as in the desktop app's Loadouts dropdown: each loadout is a passive tree, item set, skill set and
+    config set sharing one name (e.g. 'Act 1', 'Act 2', 'Endgame'). 'create' copies the active loadout (or copy_from)
+    and switches to it; blank=true creates an empty one. Level, bandit and pantheon are shared by all loadouts.
+    Loadouts are saved in the build code. The 'loadouts' tool lists and switches the raw sets by number instead."""
+    given = {"name": name, "new_name": new_name}
+    missing = [arg for arg in _LOADOUT_ARGS.get(action, ()) if not given[arg]]
+    if missing:
+        raise ToolError(f"action='{action}' needs {' and '.join(missing)}")
+    if action == "create":
+        if blank and copy_from:
+            raise ToolError("Pass either copy_from or blank=true, not both")
+        return await run_text("build_loadout_new", name=name, copyFrom=copy_from, blank=blank or None)
+    if action == "switch":
+        return await run_text("build_loadout_switch", name=name)
+    if action == "rename":
+        return await run_text("build_loadout_rename", name=name, newName=new_name)
+    if action == "delete":
+        return await run_text("build_loadout_delete", name=name)
+    return await run_text("build_loadout_list")
+
+
+@server.tool()
+async def notes(
+    text: Annotated[str | None, Field(description="New notes text; omit to read")] = None,
+    append: Annotated[bool, Field(description="Add the text on a new line after the existing notes instead of replacing them")] = False,
+) -> str:
+    """Read, replace or append to the build's Notes tab."""
+    return await run_text("build_notes", text=text, append=append or None)
+
+
+CharacterJson = str | dict[str, Any] | None
+
+
+def _json_object(value: str | dict[str, Any], label: str) -> dict[str, Any]:
+    if isinstance(value, dict):
+        data: Any = value
+    else:
+        try:
+            data = json.loads(value)
+        except json.JSONDecodeError as exc:
+            raise ToolError(f"{label} is not valid JSON: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ToolError(f"{label} must be a JSON object")
+    inner = data.get("character")
+    if isinstance(inner, dict) and ("equipment" in inner or "passives" in inner):
+        return inner
+    return data
+
+
+def _character_data(items: dict[str, Any] | None, passives: dict[str, Any] | None, build: dict[str, Any]) -> tuple[dict | None, dict | None]:
+    """Reshape character-window responses into the OAuth character object PoB's importer reads
+    (``equipment``, ``passives``, ``jewels``, ``class``, ``league``, ``level``); OAuth objects pass through."""
+    ascendancy = build.get("ascendancy")
+    character = {"class": ascendancy if ascendancy and ascendancy != "None" else build.get("className"),
+                 "league": "", "level": build.get("level")}
+    character.update({k: v for k, v in ((items or {}).get("character") or {}).items() if v is not None})
+    items_data = passives_data = None
+    if items is not None:
+        if "equipment" in items:
+            items_data = {**character, **items}
+        elif isinstance(items.get("items"), list):
+            items_data = {**character, "equipment": items["items"], "guardian": items.get("guardian")}
+        else:
+            raise ToolError("items_json needs 'items' (character-window/get-items) or 'equipment' (OAuth character)")
+    if passives is not None:
+        if "passives" in passives:
+            passives_data = {**character, **passives}
+        elif isinstance(passives.get("hashes"), list):
+            tree = {"hashes_ex": [], "mastery_effects": {}, **passives}
+            passives_data = {**character, "passives": tree, "jewels": passives.get("items") or []}
+        else:
+            raise ToolError("passives_json needs 'hashes' (character-window/get-passive-skills) or 'passives' (OAuth character)")
+        if isinstance(passives_data.get("passives"), dict):
+            passives_data["passives"] = _keep_quest_choices(passives_data["passives"], build)
+    return items_data, passives_data
+
+
+QUEST_CHOICES = (("bandit_choice", "bandit"), ("pantheon_major", "pantheonMajorGod"), ("pantheon_minor", "pantheonMinorGod"))
+
+
+def _keep_quest_choices(tree: dict[str, Any], build: dict[str, Any]) -> dict[str, Any]:
+    """The passive data with the build's bandit and pantheon filled in where the JSON omits them, as PoB's own
+    account import does (character-window responses carry no quest choices)."""
+    kept = {key: build.get(field) for key, field in QUEST_CHOICES if tree.get(key) is None and build.get(field)}
+    return {**tree, **kept}
 
 
 @server.tool()
 async def import_character_json(
-    items_json: Annotated[str | None, Field(description="JSON from pathofexile.com/character-window/get-items")] = None,
-    passives_json: Annotated[str | None, Field(description="JSON from pathofexile.com/character-window/get-passive-skills")] = None,
+    items_json: Annotated[CharacterJson, Field(description="JSON from pathofexile.com/character-window/get-items (text or object)")] = None,
+    passives_json: Annotated[CharacterJson, Field(description="JSON from pathofexile.com/character-window/get-passive-skills (text or object)")] = None,
 ) -> str:
-    """Import a live character's items, gems and passive tree from the official character-window JSON."""
+    """Import a live character's items, gems and passive tree from the official character-window JSON (or the OAuth
+    character object). Without items_json the tree is read for the current build's class and level."""
     if not items_json and not passives_json:
         raise ToolError("Provide items_json and/or passives_json")
-    return await run_text("build_import_character", itemsJson=items_json, passivesJson=passives_json)
+    items = _json_object(items_json, "items_json") if items_json else None
+    passives = _json_object(passives_json, "passives_json") if passives_json else None
+    build = await run("build_info")
+    items_data, passives_data = _character_data(items, passives, build)
+    return await run_text(
+        "build_import_character",
+        itemsJson=json.dumps(items_data) if items_data else None,
+        passivesJson=json.dumps(passives_data) if passives_data else None,
+    )

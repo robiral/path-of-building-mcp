@@ -48,6 +48,7 @@ def test_tool_surface():
     assert len(names) >= 50
     assert {"new_build", "load_build", "export_build", "allocate_passives", "equip_item", "add_skill_group",
             "set_config", "get_stats", "explain_stat", "what_if", "rank_passives", "poedb_search", "guide"} <= names
+    assert {"price_check", "trade_search", "price_build", "manage_loadouts"} <= names
     assert not [n for n in names if any(word in n for word in FORBIDDEN_TOOL_WORDS)]
     assert all(t.description for t in tools)
 
@@ -116,12 +117,29 @@ def test_guides_and_prompts():
         guide = await call(client, "guide", topic="ailments")
         prompts = (await client.list_prompts()).prompts
         prompt = await client.get_prompt("create_build", {"goal": "league starter"})
-        return index, damage, guide, prompts, prompt
+        ask = await client.get_prompt("improve_build", {})
+        focused = await client.get_prompt("improve_build", {"focus": "survivability", "budget": "10 divines"})
+        minmax = await client.get_prompt("minmax_build", {})
+        fixed = await client.get_prompt("minmax_build", {"ascendancy": "Elementalist", "skill": "Arc"})
+        return index, damage, guide, prompts, prompt, ask, focused, minmax, fixed
 
-    index, damage, guide, prompts, prompt = session(scenario)
+    index, damage, guide, prompts, prompt, ask, focused, minmax, fixed = session(scenario)
     topics = {t["topic"] for t in json.loads(index.contents[0].text)}
     assert {"workflow", "damage", "defences", "ailments", "items", "tree", "config", "skills", "modifiers"} <= topics
+    assert {"archetypes", "progression", "economy", "endgame", "improve"} <= topics
     assert "Conversion" in damage.contents[0].text or "conversion" in damage.contents[0].text
     assert "Ignite" in json.dumps(guide)
-    assert {p.name for p in prompts} == {"create_build", "review_build"}
+    assert {p.name for p in prompts} == {"create_build", "improve_build", "review_build", "minmax_build"}
     assert "league starter" in prompt.messages[0].content.text
+    assert "guide('progression')" in prompt.messages[0].content.text
+    ask_text = ask.messages[0].content.text
+    assert "ONE question" in ask_text and "survivability" in ask_text and "Wait for the answer" in ask_text
+    focused_text = focused.messages[0].content.text
+    assert "Focus: survivability" in focused_text and "10 divines" in focused_text
+    assert "ONE question" not in focused_text
+    minmax_text = minmax.messages[0].content.text
+    assert "manage_loadouts(" in minmax_text and "price_build" in minmax_text
+    assert "itemText" in minmax_text and "Shortlist" in minmax_text and "creator build" in minmax_text
+    fixed_text = fixed.messages[0].content.text
+    assert "Elementalist with Arc" in fixed_text and "Shortlist" not in fixed_text
+    assert "manage_loadouts(" in prompt.messages[0].content.text

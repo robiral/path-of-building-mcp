@@ -1,0 +1,23 @@
+{
+  "root_cause": "Ninja.trade_leagues cached whatever the trade API returned, including an empty list, and dropped the known leagues on a failed refresh; every price tool and league_info then failed outright when the trade site was unreachable even when the caller named a league.",
+  "prevention": "Empty league lists raise instead of caching, TTLCache.stale keeps the last good list on refresh failure, Ninja.resolve_league_or_unverified accepts an explicit league or POB_MCP_LEAGUE with leagueUnverified and a warning, and league_report keeps the pob block with a warning; the outdated-PoB warning names the upgrade path. Tests cover each branch through price_check, trade_search and price_build.",
+  "scope": "Searched for trade_leagues, resolve_league, current_league and challenge_league callers across src/pob_mcp: Ninja itself, toolset_prices (_league, league_report) and nothing else. All three price tools and league_info now route through the resilient helpers.",
+  "found": 4,
+  "fixed": 4,
+  "paths": [
+    "src/pob_mcp/prices_ninja.py",
+    "src/pob_mcp/prices_core.py",
+    "src/pob_mcp/prices_build.py",
+    "src/pob_mcp/toolset_prices.py",
+    "tests/test_prices_hardening.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_prices_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -rs tests/test_prices_hardening.py",
+    "failure": "Reverting any one guard failed its test: caching empty lists failed test_empty_league_list_is_never_cached, dropping the stale fallback failed test_last_known_leagues_survive_a_failed_refresh, always re-raising failed the two unverified-league tests, and catching ValueError instead of NetError failed test_league_report_survives_an_unreachable_trade_site.",
+    "success": "With every fix in place tests/test_prices_hardening.py passes (41 passed), alongside tests/test_prices.py, test_prices_trade.py, test_league.py and test_units.py; test_price_tools.py passes except the loadout test that waits for build_loadout_read from Delegate 1.",
+    "mutation": "Changed `if not leagues:` to `if False:`, `if known:` to `if False:`, `if not given or` to `if True or`, and `except net.NetError` to `except ValueError` in league_report, one at a time; each targeted test failed and each exact reverse edit restored 41 passed.",
+    "sha256": "97d7ba095ac19b76951ccd19162d9c80553a2e5ede6527003c51d5c45d1fe96f"
+  }
+}

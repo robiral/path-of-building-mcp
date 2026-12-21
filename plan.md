@@ -486,9 +486,27 @@ See §8 for audit findings and fixes.
   duration skeletons alive up to PoB's limit, with casts to reach the limit and PoB's DPS per skeleton. It replaces
   the counts.lua estimate that suggested a gem count, which ignored the skeleton limit.
   Reason-only lines 375 -> 374 unique. Mutants 10/10; Windows and Linux 434 passed, 2 skipped.
-- PENDING (guard-protected canonical map, needs Lead/human edit): section 1 commands -> setup
-  `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]" && .venv/Scripts/python -m pob_mcp setup`,
-  tests `.venv/Scripts/python -m pytest -q`, smoke `.venv/Scripts/python -m pob_mcp selftest`; exemplars
-  `src/pob_mcp/lua/api/config.lua`, `src/pob_mcp/toolset_calc_data.py`, `tests/test_engine_calc.py`; deltas: PoB pinned by
-  `paths.POB_TESTED_REF`, one Lua worker thread, Lua writes only under POB_MCP_HOME, never a raw-Lua tool, network via
-  `net.fetch` allow-list only, pytest `-p no:faulthandler` (LuaJIT SEH noise), Lua files <= 400 lines.
+- 2026-12-13: Uniques sharing a title, and Combat Focus (util.lua, items.lua, data.lua, coverage.lua, matcher.lua,
+  hits.lua, counts.lua; tests/test_engine_data.py, test_engine_hits.py, test_engine_coverage.py). PoB's byTitle keeps
+  one unique per title, which hid 7 (Combat Focus, Grand Spectrum, Doryani's Delusion, Stormblood) from equip_unique,
+  search, coverage and the matcher; U.uniques() lists every one, naming shared titles 'Title, Base', and equip_unique
+  asks for the base instead of picking one. Combat Focus's 'cannot choose' line: PoB already totals the attributes on
+  every passive in radius (the game's rule since 2.6.0), so the estimate averages PoB's DPS of the same kind of part
+  over the elements left (equal chance), flags a selected banned part, and says when the jewel is under 40, over its
+  limit, or the skill is Prismatic Burst (weighted by attributes, no formula given). U.partOutput is shared with
+  counts.lua. Reason-only lines 374 -> 373 unique. Mutants 28/28; Windows and Linux 437 passed, 2 skipped.
+- 2026-12-14: Traps and mines used again, and honest reasons for lines PoB never simulates (hits.lua, reasons.lua;
+  tests/test_engine_hits.py, test_engine_matcher.py, test_engine_verification.py). A trap triggering, or a mine
+  detonating, an additional time repeats the use at PoB's damage, so the estimate scales the main trap or mine skill's
+  hit DPS by 1 + chance (ailments from the repeats are not counted). Config-only lines whose hints were wrong now carry
+  a 'not simulated', 'non-combat' or 'applied elsewhere' reason and no config: stuns on you from only some hits and
+  stun-triggered recovery (PoB keeps one stun avoidance chance), kills that shatter or destroy the corpse, enemy leech
+  from you and enemy spell suppression, Desecrated Ground on block, Burning Hoofprints, chill immunity after a chill,
+  chests, Covetous Dark's modifier steal, beam length, Nova target location, Tornado hit by projectiles, and trap
+  throwing speed on Lightning Spire and Seismic Trap frequency (PoB's skill code already scales it). On-kill
+  explosions stay out: PoB does simulate explosions (ExplodeMod). Config-only lines 783 -> 741 unique; in a 50-line
+  sample about 2% of the remaining hints are wrong and 18% weak (the trigger, not the effect). Reason-only lines
+  373 -> 407 unique. The removed hints were counted as models, so the coverage floor in test_engine_verification.py
+  drops from 0.5 to 0.45 of ignored lines with a model (now about 48%); a mutant adding an over-broad reason still
+  breaks it. Mutants 34/35 (1 equivalent); Windows and Linux 439 passed, 2 skipped.
+- Updated `AGENTS.md` with setup, verification, examples and engine boundaries. The network guidance includes `net.request` for pricing clients.

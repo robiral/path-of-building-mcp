@@ -1,0 +1,21 @@
+{
+  "root_cause": "net.request only converted HTTPError, URLError and TimeoutError, so a dropped connection or IncompleteRead while reading the body escaped as a raw exception; Retry-After HTTP dates and a missing header became 0 s, and TTLCache let concurrent callers download the same overview several times.",
+  "prevention": "Body-read OSError and HTTPException become NetError, retry_after_seconds parses delay seconds or HTTP dates with a 5 s default, and TTLCache serialises loads per key; tests cover both read errors, the three Retry-After forms and a two-thread cache load.",
+  "scope": "Searched src/pob_mcp for urlopen, opener.open and retry-after parsing (net.request only) and for TTLCache users (Ninja and Trade); all go through the fixed functions.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "src/pob_mcp/net.py",
+    "src/pob_mcp/prices_core.py",
+    "tests/test_prices_hardening.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_prices_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -rs tests/test_prices_hardening.py",
+    "failure": "Narrowing the except to HTTPException failed the ConnectionResetError case, returning 0.0 for a missing or bad Retry-After failed test_retry_after_http_date_and_missing_header, and a fresh lock per call failed test_ttl_cache_loads_a_key_once_under_concurrency with 2 loads.",
+    "success": "With every fix in place tests/test_prices_hardening.py passes (41 passed), alongside tests/test_prices.py, test_prices_trade.py, test_league.py and test_units.py; test_price_tools.py passes except the loadout test that waits for build_loadout_read from Delegate 1.",
+    "mutation": "Changed `(OSError, http.client.HTTPException)` to `(http.client.HTTPException,)`, the default return to 0.0, and `with key_lock:` to `with threading.Lock():`, one at a time; each test failed and each exact reverse edit restored 41 passed.",
+    "sha256": "97d7ba095ac19b76951ccd19162d9c80553a2e5ede6527003c51d5c45d1fe96f"
+  }
+}

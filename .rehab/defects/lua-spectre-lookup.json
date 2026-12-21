@@ -1,0 +1,19 @@
+{
+  "root_cause": "skills_add_spectre searched data.minions, which also holds ordinary minions, and kept the last of several spectres sharing a name, so it could add a non-spectre or an arbitrary variant.",
+  "prevention": "findSpectre searches data.spectres, takes an exact id first, and fails listing the ids when a name matches several spectres. A test rejects Raised Zombie, requires an id for a shared name and accepts the exact id.",
+  "scope": "Searched the Lua API for data.minions and data.spectres: skills.lua minion name lookups and rules.lua read minions for display only; skills_add_spectre was the only lookup that adds to spectreList.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/lua/api/skills.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_hardening.py",
+    "command": ".venv\\Scripts\\python -m pytest -q -p no:cacheprovider tests/test_engine_hardening.py -k \"test_spectres_come_from\"",
+    "failure": "Searching data.minions again let skills_add_spectre add Raised Zombie (Failed: DID NOT RAISE Exception).",
+    "success": "Raised Zombie is rejected, a shared spectre name lists its ids and the exact id is added.",
+    "mutation": "Replaced `U.build().data.spectres` with `U.build().data.minions` in findSpectre; the test failed as expected; the exact reverse edit restored green.",
+    "sha256": "d7ac1144f06224eff86f9bc13b32d3fa19768ee9b29875ea445fa341b2a3bdac"
+  }
+}

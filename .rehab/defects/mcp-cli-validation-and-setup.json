@@ -1,0 +1,20 @@
+{
+  "root_cause": "The CLI trusted its inputs and outcomes: setup reported the clone as ready even when an earlier search root (POB_PATH or the repo vendor copy) shadowed it, git and filesystem failures escaped as tracebacks, --log-level reached logging.basicConfig unvalidated, selftest never checked its numbers and skipped engine shutdown on errors, and doctor did not show which PoB ref and patch were active.",
+  "prevention": "setup compares paths.find_pob_root() with the resolved clone and warns with POB_PATH/--dest guidance; setup catches FileNotFoundError, CalledProcessError and OSError and exits 1 with one line; --log-level is an argparse type with fixed choices (exit 2); selftest runs in try/finally with shutdown and fails unless Arc has positive Hit DPS and Cast Rate; doctor reports activePobRef, activePobCommit, activePobIsTested and pobGame. Offline CLI tests in tests/test_mcp_cli_hardening.py pin each behaviour.",
+  "scope": "Read every subcommand in src/pob_mcp/__main__.py and the helpers it calls in paths.py and gameinfo.py; searched src/ for subprocess.run, logging.basicConfig and PobEngine() call sites (paths.clone_pob, __main__._selftest, tests/conftest.py engine fixture, app.EngineHolder). EngineHolder already reports boot errors as ToolError and the conftest fixture already shuts down; no other CLI entry points exist.",
+  "found": 6,
+  "fixed": 6,
+  "paths": [
+    "src/pob_mcp/__main__.py",
+    "src/pob_mcp/paths.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_mcp_cli_hardening.py",
+    "command": ".venv/Scripts/python -m pytest -q -rs tests/test_mcp_cli_hardening.py tests/test_server.py tests/test_units.py",
+    "failure": "With each fault: setup printed no shadow warning; a PermissionError from clone escaped; --log-level LOUD raised ValueError from logging; selftest left the engine running after a PobError and passed with a missing Cast Rate; doctor JSON had no activePobRef key.",
+    "success": "All CLI tests pass: the shadow warning names the active root, POB_PATH and --dest; git and filesystem failures exit 1 without a traceback; LOUD exits 2 with 'invalid choice'; selftest exits 1 on bad numbers and always calls shutdown; doctor reports the tested tag and patch 3.30.",
+    "mutation": "Six one-line faults each made the named test fail and passed again after reverting: 'elif active != root' -> 'elif False'; 'except OSError' -> 'except ValueError'; 'type=_log_level' -> 'type=str'; finally 'engine.shutdown()' -> 'pass'; Speed check -> 'if False'; dropping info['activePobRef'].",
+    "sha256": "55068f7ee49c64a079f0842e20b7cf6a8e38fa26bf680934eb137688a7273be2"
+  }
+}

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import base64
+import re
 import zlib
 
 import pytest
 
 from pob_mcp import codes, knowledge, net
+from pob_mcp.paths import KNOWLEDGE_DIR
 from pob_mcp.poedb import html_to_text
 
 XML = '<?xml version="1.0"?><PathOfBuilding><Build level="90"/></PathOfBuilding>'
@@ -91,6 +93,19 @@ def test_html_to_text_strips_chrome_and_flattens_tables():
 def test_guides_exist_and_reject_traversal():
     topics = {t["topic"] for t in knowledge.topics()}
     assert {"workflow", "damage", "defences", "ailments", "buffs", "items", "skills", "config", "modifiers", "tree"} <= topics
+    assert {"archetypes", "progression", "economy", "endgame", "improve"} <= topics
     assert knowledge.read("damage").startswith("# ")
     for bad in ("../pyproject", "..\\x", "DAMAGE/../../x", "a b"):
         assert knowledge.read(bad) is None
+
+
+def test_guide_cross_references_name_existing_topics():
+    topics = {t["topic"] for t in knowledge.topics()}
+    texts = [p.read_text(encoding="utf-8") for p in sorted(KNOWLEDGE_DIR.glob("*.md"))]
+    texts.append((KNOWLEDGE_DIR.parent / "server.py").read_text(encoding="utf-8"))
+    refs = set()
+    for text in texts:
+        refs.update(re.findall(r"guide\('([a-z-]+)'\)", text))
+        refs.update(re.findall(r"guides? `([a-z-]+)`", text))
+    assert {"improve", "economy", "endgame", "progression", "archetypes"} <= refs
+    assert refs - topics == set()
