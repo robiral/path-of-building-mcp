@@ -14,6 +14,7 @@ from pydantic import Field
 from . import knowledge
 from .app import run_text, server, to_text, user_error
 from .poedb import PoeDB
+from .toolset_items_extra import _party_source
 
 Actor = Annotated[str, Field(description="'player' or 'minion'")]
 
@@ -37,6 +38,12 @@ WHAT_IF_TOOLS = {
     "custom_mods": "config_custom_mods",
     "set_character": "build_set_character",
     "loadouts": "build_set_loadout",
+    "set_tattoo": "tree_set_tattoo",
+    "minion_item_set": "items_minion_set",
+    "equip_viscera": "viscera_equip",
+    "modify_item": "items_modify",
+    "weapon_swap": "items_weapon_swap",
+    "party_buffs": "party_buffs",
 }
 ARG_OVERRIDES = {
     "include_in_full_dps": "includeInFullDPS",
@@ -182,6 +189,10 @@ async def what_if(
 ) -> str:
     """Apply several changes, report the combined stat changes and resulting sidebar, then revert (unless keep=true)."""
     converted = [_what_if_operation(i, op) for i, op in enumerate(operations, 1)]
+    for op in converted:
+        if op["method"] == "party_buffs" and "source" in op["args"]:
+            source = str(op["args"].pop("source"))
+            op["args"].update(await _party_source(source) if source.strip() else {})
     return await run_text("calc_what_if", operations=converted, keep=keep or None, limit=limit)
 
 
@@ -304,7 +315,7 @@ async def unsupported_mechanics(
 
 @server.tool()
 async def poedb_search(
-    query: Annotated[str, Field(description="Name of a gem, item, passive, mod, mechanic, monster, boss...")],
+    query: Annotated[str, Field(description="Name of a gem, item, passive, mod, mechanic, monster, boss...; '' with category lists that category")] = "",
     category: Annotated[str | None, Field(description="Filter by poedb category label, e.g. 'Passive', 'Gem', 'Unique', 'Wiki'")] = None,
     limit: Annotated[int, Field(ge=1, le=50)] = 15,
 ) -> str:
@@ -335,7 +346,9 @@ async def poedb_page(
 async def guide(
     topic: Annotated[str | None, Field(description="Guide topic; omit to list topics")] = None,
 ) -> str:
-    """Path of Exile / Path of Building guides: mechanics from PoB's calculation code (workflow, damage, defences, ailments, buffs, items, skills, tree, config, modifiers) and game context for planning (archetypes, progression, economy, endgame, improve, layering, triggers, minions, scaling, covens, gear)."""
+    """Path of Exile / Path of Building guides: mechanics from PoB's calculation code (workflow, damage, defences,
+    ailments, buffs, items, skills, tree, config, modifiers) and game context for planning (archetypes, progression,
+    economy, endgame, improve, layering, triggers, minions, scaling, covens, gear, crafting, bossing, stacking)."""
     if not topic:
         return to_text({"topics": knowledge.topics()})
     text = knowledge.read(topic)

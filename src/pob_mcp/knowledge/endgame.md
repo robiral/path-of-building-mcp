@@ -90,7 +90,8 @@ Full detail, tables and MCP workflows: `guide('covens')`.
 - **Wickerman and Viscera** (3.30 Covens of Umbra league): Viscera go into four Wickerman slots (`Head`, `Body`,
   `Arm`, `Leg`) with real build power (e.g. "more maximum Life" or "more maximum Lightning Damage"). Equip them
   with `equip_item` text (name, base, `Implicits: 1`, the line); they need the 3.30 tree or PoB silently ignores
-  them, and no tool searches Viscera. Treat them as late, league-only upgrades.
+  them. `search_viscera` lists them and `equip_viscera` equips one at a chosen roll. Treat them as late,
+  league-only upgrades.
 - **3.30** also: scarabs replaced by Threads, Atlas tree rebuilt (150 points), Item Tier rares from Act 6, Arcane Link and
   Fireball of Radiation gems. PoB 2.68 added Baleful Dominion, a Kurgal Hypnotic Eye timeless jewel from Zorath,
   Vile Assembled that grants the Reconstructed Essence keystone, and Blood Shrine buffs, whose config options only

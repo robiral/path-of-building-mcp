@@ -9,9 +9,12 @@ these lines finish a defensive layer.
 ## How to put them on an item
 - `search_mods` searches four sources: natural, crafted (bench), essence and veiled. Use `source` to filter, and
   `base`, `affix_type` and `influences` to see what a base can roll.
-- Corrupted implicits, synthesised implicits, Delve and Incursion lines are not in `search_mods`: write them
-  into the item text you pass to `equip_item` (one line per mod; implicits go above the separator, see
-  `guide('items')`).
+- `craft_rare` takes the bench (`crafted:`), `essence:`, `veiled:` and `beastcraft:` sources in `mods`, plus
+  `sockets`, `eldritch` and `corrupted_implicits`; `modify_item` adds the same to an equipped item (and
+  `crafted_mod`, `anoint`, `quality`, `remove_lines`), and `equip_unique` takes `seed`, `foulborn`, `vestigial` and
+  `anoint` for uniques.
+- Synthesised implicits, Delve and Incursion lines are not in `search_mods`: write them into the item text you
+  pass to `equip_item` (one line per mod; implicits go above the separator, see `guide('items')`).
 - Check every pasted line afterwards with `unsupported_mechanics`; a line PoB cannot parse is silently ignored.
 
 ## Corrupted implicits (Vaal Orb)

@@ -47,9 +47,11 @@ and `add_spectre` lookup logic. Always inspect minion stats with `get_stats(acto
 - In PoB 2.69, `Animate Guardian` applies its item mods, `ExtraAura` (to you and minions), enemy debuffs and
   Scorch even when it is **not** the main skill.
 - PoB reads the guardian's gear from its assigned item set, which defaults to item set 1 (usually your own gear).
-  Character imports build an `"Animate Guardian"` item set automatically, but `set_main_skill` does not yet expose
-  a picker for the guardian's item set in MCP — so either import a build with that item set already linked, or
-  model AG party auras explicitly with `custom_mods` (check with `what_if`).
+  Character imports build an `"Animate Guardian"` item set automatically. Otherwise give the guardian its own set
+  with `minion_item_set(action="create", name="Guardian", unique="Kaom's Heart", group=N)`, add gear with
+  `minion_item_set(action="equip", ...)`, and point a group at a set with `set_main_skill(minion_item_set=...)`;
+  `build_audit` flags a guardian still wearing your own set and `price_build(item_set="Guardian")` adds its gear to
+  the build's cost.
 
 | Item | PoB effect | Verdict |
 |---|---|---|

@@ -92,13 +92,17 @@ async def _engine_read(notes: list[str], what: str, method: str, **args: Any) ->
         return None
 
 
-async def _item_set_entries(item_set: str, notes: list[str]) -> list[dict]:
+async def _item_set_entries(item_set: str, notes: list[str], equipped: list) -> list[dict]:
+    """The item set's entries labelled by its title, minus items already priced (tree jewels, a shared item)."""
     data = await _engine_read(notes, f"Item set '{item_set}' was not priced", "build_item_set_read", name=item_set)
     data = data if isinstance(data, dict) else {}
-    label = str(data.get("name") or item_set)
+    title = data.get("itemSet").get("title") if isinstance(data.get("itemSet"), dict) else None
+    label = str(data.get("name") or title or item_set)
+    priced = {entry["item"].get("id") for entry in equipped if isinstance(entry, dict) and isinstance(entry.get("item"), dict)}
+    priced.discard(None)
     entries = []
     for entry in seq(_as_items(data.get("items", data)).get("equipped")):
-        if isinstance(entry, dict) and isinstance(entry.get("item"), dict):
+        if isinstance(entry, dict) and isinstance(entry.get("item"), dict) and entry["item"].get("id") not in priced:
             entries.append({**entry, "slot": f"{label}: {entry.get('slot') or entry['item'].get('slot')}"})
     return entries
 
@@ -282,7 +286,8 @@ async def price_build(
     items, skills, name = await _read_build(loadout)
     notes: list[str] = []
     if item_set:
-        items = {**items, "equipped": seq(items.get("equipped")) + await _item_set_entries(item_set, notes)}
+        equipped = seq(items.get("equipped"))
+        items = {**items, "equipped": equipped + await _item_set_entries(item_set, notes, equipped)}
     recipes = await _anoint_recipes(items, notes)
     overrides = [] if loadout else override_names(await _engine_read(notes, "Tattoos were not priced", "tree_allocated"))
     result = await _threaded(_price_build, items, skills, league, include_rares, rare_limit, recipes, overrides, notes)

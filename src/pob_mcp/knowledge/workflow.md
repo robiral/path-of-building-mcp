@@ -37,6 +37,20 @@ improve an existing build, follow guide `improve`.
     Prices: `price_check` (uniques, gems, currency), `trade_search` (rares), `price_build` (whole build).
 11. `export_build` → share code (with every loadout); `save_build` → file for the desktop app.
 
+## Rankers and 3.30 tools
+- Every ranker scores options with PoB's own calculator against the current build (`stat`, default the main
+  DPS): `rank_supports`, `rank_passives`, `rank_item_mods`, `rank_masteries` (mastery effects of allocated
+  masteries), `rank_anoints` (amulet anoints), `rank_gems` (unused auras, heralds, curses, guards or warcries by
+  `kind`), `rank_cluster_notables`, `rank_uniques` (`slot`), `rank_pantheons` and `rank_tattoos` (`node`).
+- 3.30 systems: `search_viscera` / `equip_viscera` (Wickerman slots), `search_tattoos` / `set_tattoo` (Tattoos and
+  Runegrafts; `allocated_passives` lists them under `overrides`), `minion_item_set` (Animate Guardian gear),
+  `weapon_swap`, `modify_item` (anoint, quality, sockets, eldritch, bench craft, Foulborn, seed),
+  `jewel_sockets` (cheapest sockets first) and `party_buffs` (a party member's auras, curses and links).
+  `what_if` runs `set_tattoo`, `minion_item_set`, `equip_viscera`, `modify_item`, `weapon_swap` and `party_buffs`
+  like the other mutating tools.
+- `price_build` leaves rares out unless `include_rares=true`; `item_set` adds an Animate Guardian set and
+  `loadout` prices a stage without switching to it.
+
 ## Checklist for a viable endgame build (league-start to mapping)
 - Elemental resistances 75% (`FireResist`, `ColdResist`, `LightningResist` after the Act 10 −60% penalty);
   chaos resistance ideally ≥ 0%. Check `MissingFireResist` etc. via `get_stats(query="Missing")`.

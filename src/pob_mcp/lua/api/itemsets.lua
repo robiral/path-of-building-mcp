@@ -46,10 +46,10 @@ end
 
 local function sourceItem(args)
 	local tab = itemsTab()
-	if args.itemId then
-		local item = tab.items[tonumber(args.itemId)]
+	if args.id then
+		local item = tab.items[tonumber(args.id)]
 		if not item then
-			U.fail("No item with id %s", tostring(args.itemId))
+			U.fail("No item with id %s", tostring(args.id))
 		end
 		return item
 	elseif args.unique then

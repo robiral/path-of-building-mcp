@@ -91,6 +91,12 @@ local function families(item, wanted)
 			addFamily(out, wanted, mod, "crafted", true)
 		end
 	end
+	-- WHY: Bestiary crafts carry zero spawn weight on purpose; the bench applies them whatever the base's tags, as rare.lua does.
+	for _, mod in pairs(data.beastCraft) do
+		if mod.group then
+			addFamily(out, wanted, mod, "beastcraft", true)
+		end
+	end
 	return out
 end
 

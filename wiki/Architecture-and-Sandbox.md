@@ -8,14 +8,14 @@
 
 ## Sandbox Guarantees
 
-- **No arbitrary code or shell execution:** No tool executes arbitrary Lua or OS shell commands; `what_if` strictly accepts an allow-list of mutating tools and automatically reverts after measuring.
+- **No arbitrary code or shell execution:** No tool executes arbitrary Lua or OS shell commands; `what_if` strictly accepts an allow-list of mutating tools (the Python `WHAT_IF_TOOLS` map must equal the Lua `calc_what_if` allow-list, which a test checks) and automatically reverts after measuring.
 - **Restricted Lua runtime:** The embedded Lua state excludes `ffi`, C module loaders, `io.popen`, and `os.execute`, blocks Python attribute access (`_deny_attributes`), and forbids writes, deletes, or renames outside `POB_MCP_HOME`.
 - **Safe file boundaries:** `save_build` writes only inside `POB_BUILDS_DIR` and refuses to overwrite unless `overwrite=true`. Decompressed share codes are capped at `32 MB` (`MAX_INFLATE` guard).
 - **Number-checked math explanations:** `explain_stat` and `calc_sections` cross-check PoB's breakdown components against displayed totals rather than approximating formulas in Python.
 
 ## Network Allow-List
 
-Every request goes through `net.request` / `net.fetch`: HTTPS only, default port only, no credentials in URLs, a per-service host allow-list and path prefix re-checked on every redirect hop, timeouts, and a response-size cap. Where a path prefix applies, `.` and `..` segments are refused so the prefix cannot be escaped.
+Every request goes through `net.request` / `net.fetch`: HTTPS only, default port only, no credentials in URLs, a per-service host allow-list and path prefix re-checked on every redirect hop, timeouts, and a response-size cap. A gzip body is decompressed chunk by chunk with the same cap enforced on the decompressed output (a truncated or corrupt stream is an error), and a `GET` that gets HTTP 502, 503 or 504 is retried once; a `POST` is never retried. Where a path prefix applies, `.` and `..` segments are refused so the prefix cannot be escaped.
 
 | Service | Hosts | Methods and paths |
 |---|---|---|

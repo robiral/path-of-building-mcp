@@ -59,8 +59,9 @@ Bloodline lines PoB does not parse (cached as unparsed in `ModCache.lua`):
 | Strikes | Greater Ancestor's Club (non-Vaal strikes target 1 more enemy) |
 | Life cost, gems, mana | Greater Corrupted Carapace (life-cost skills double damage chance); Greater Eater of Worlds' Head (+5-10% quality to all skill gems); Greater Bandit Witch's Head (15-20% recouped as Mana) |
 
-- Equip with `equip_item(slot="Arm", text=...)` using name, base, `Implicits: 1` and the modifier line. There is
-  no Viscera search: `search_uniques` does not cover them and `search_bases` returns bases without modifiers.
+- Find them with `search_viscera(query=..., slot=..., tier=...)` and equip one with
+  `equip_viscera(name="Greater Primate Foot", roll=...)` (or `equip_item(slot="Arm", text=...)` using name, base,
+  `Implicits: 1` and the modifier line); `search_uniques` does not cover them.
 - Price with `price_check(items=["Greater Warden's Arm"], item_type="Viscera")`; `price_build` includes them.
 
 ## Exceptional gems, Imbued supports, Pearl of Tsoatha, socket colours
@@ -72,7 +73,10 @@ Bloodline lines PoB does not parse (cached as unparsed in `ModCache.lua`):
   group needs a "Socketed in" slot. Exceptional, legacy Awakened and supports with a secondary active effect
   cannot be imbued. 12 imbued-only outcomes are bricks (Constriction, Destitution, Diminishment, Disempower,
   Encumbrance, Impotence, Lethargy, Mediocrity, Nullification, Penance, Poverty, Taxation).
-  `add_skill_group` and `update_skill_group` cannot set an imbued support yet; approximate with `custom_mods`.
+  Set one with `add_skill_group(gems=[...], slot="Body Armour", imbued_support="Constriction")` (or
+  `update_skill_group(imbued_support=...)`, '' clears it); `search_gems(kind='imbuable')` lists the candidates and
+  `search_gems(kind='exceptional')` the Exceptional gems. `unsupported_mechanics(scope="build")` scans the imbued
+  support's lines too.
 - **Pearl of Tsoatha** (Prismatic Ring, level 30): skills socketed in the Helmet, Gloves or Boots, or granted by
   the passive tree, are supported by a level 20 support (164 options in `PearlSupports.lua`).
 - **Matching-socket quality**: since 3.29 any gem fits any socket, and a gem whose colour (R, G or B) matches its
@@ -92,7 +96,9 @@ Bloodline lines PoB does not parse (cached as unparsed in `ModCache.lua`):
 - **Pantheon Aspects** (Lunaris, Solaris, the Brine King, Arakaali): add "Grants Level 20 Aspect of ..." to the
   item text in `equip_item`; their stack configs then appear in `search_config`.
 - **Runegrafts**: 32 mastery replacements, e.g. Gemcraft (+1 to non-Exceptional supports), the Bound (20%
-  increased Gloves, 20% reduced Boots bonuses), Stability, Time, Treachery. No MCP tool places them yet.
+  increased Gloves, 20% reduced Boots bonuses), Stability, Time, Treachery. `search_tattoos(kind=..., node=...)`
+  lists Tattoos and Runegrafts that fit a node, `set_tattoo(node=..., tattoo=...)` places one ('' removes it),
+  `allocated_passives` reports them under `overrides` and `rank_tattoos` ranks them by PoB's numbers.
 - **Abyss timeless jewels** (Zorath, Vile Assembled): Baleful Dominion (Hypnotic, Kurgal) grants
   Reconstructed Essence (Life Recoup also recovers Mana, 50% less recovery from Recoup); Festering Vengeance
   (Murderous) grants Overwhelming Hate; Extinguishing Grasp (Searching) grants Weighted Exchange; Destructive

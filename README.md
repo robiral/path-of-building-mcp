@@ -42,25 +42,29 @@ Or point `command` at the environment's interpreter with `"args": ["-m", "pob_mc
 
 ## What the model can do
 
+85 MCP tools across 7 toolsets, 4 prompts and 24 bundled guides.
+
 | Area | Tools |
 |---|---|
-| Build lifecycle | `new_build`, `load_build` (code, XML, pobb.in / pob.codes / poe.ninja / maxroll / pastebin / rentry / poedb URL or `pob://` link, saved build), `export_build`, `save_build`, `list_saved_builds`, `set_character`, `loadouts`, `manage_loadouts` (PoB Loadouts: create by copying or blank, switch, rename, delete; one per leveling stage, saved in the build code), `notes`, `import_character_json`, `build_info`, `build_audit` (what is still missing: resistances, points, gear, warnings), `list_classes` |
+| Build lifecycle | `new_build`, `load_build` (code, XML, pobb.in / pob.codes / poe.ninja / maxroll / pastebin / rentry / poedb URL or `pob://` link, saved build), `export_build`, `save_build`, `list_saved_builds`, `set_character`, `loadouts`, `manage_loadouts` (PoB Loadouts: create by copying or blank, switch, rename, delete; one per leveling stage, saved in the build code), `notes`, `import_character_json`, `build_info`, `build_audit` (what is still missing: resistances, points, gear, warnings, Animate Guardian on your own item set, accuracy, trigger rates, ailment and red-map floors), `list_classes` |
 | History | `undo`, `history`, `snapshot`, `restore_snapshot`, `compare_snapshot` |
-| Passive tree | `search_passives`, `passive_info`, `allocate_passives` (shortest path), `deallocate_passives`, `set_mastery`, `allocated_passives`, `reset_tree`, `export_tree_url`, `import_tree_url` |
-| Items | `equip_item` (PoB or in-game text, jewels into tree sockets, cluster jewels; rares and magic items get a `craftCheck` of whether their mods could exist), `craft_rare` (rares, magic items and flasks from mod requests with real tiers), `rank_item_mods` (which mods raise a stat most in a slot), `equip_unique`, `list_items`, `get_item`, `remove_item`, `set_flask_active` |
-| Skills | `list_skills`, `search_gems`, `gem_info`, `add_skill_group`, `rank_supports`, `update_skill_group`, `remove_skill_group`, `set_main_skill` (parts, stages, minions), `add_spectre`, `full_dps` |
+| Passive tree | `search_passives`, `passive_info`, `allocate_passives` (shortest path), `deallocate_passives`, `set_mastery`, `allocated_passives`, `reset_tree`, `export_tree_url`, `import_tree_url`, `search_tattoos`, `set_tattoo` (Tattoos and Runegrafts) |
+| Items | `equip_item` (PoB or in-game text, jewels into tree sockets, cluster jewels; rares and magic items get a `craftCheck` of whether their mods could exist), `craft_rare` (rares, magic items and flasks from mod requests with real tiers, beastcrafts, sockets, eldritch and corrupted implicits), `rank_item_mods` (which mods raise a stat most in a slot), `equip_unique` (timeless seed, Foulborn, vestigial, anoint), `modify_item` (edit an equipped item in place), `jewel_sockets`, `list_items`, `get_item`, `remove_item`, `set_flask_active`, `weapon_swap` |
+| 3.30 and minions | `search_viscera`, `equip_viscera` (Wickerman Viscera), `minion_item_set` (Animate Guardian item sets), `party_buffs` (a party member's auras, curses and links) |
+| Skills | `list_skills`, `search_gems`, `gem_info`, `add_skill_group` (with `imbued_support`), `rank_supports`, `update_skill_group`, `remove_skill_group`, `set_main_skill` (parts, stages, minions), `add_spectre`, `full_dps` |
 | Configuration | `search_config` (with relevance to the current build), `set_config`, `custom_mods` |
-| Math | `get_stats`, `explain_stat` (PoB's hover breakdown, plus composed breakdowns for summed stats, with a `check` that the shown math reproduces the value), `calc_sections` (every Calcs-tab row, value and cell breakdown, also checked), `mod_sources`, `parse_mod`, `what_if` (apply + measure + revert), `rank_passives` (per-point node value), `compare_items` |
+| Math | `get_stats`, `explain_stat` (PoB's hover breakdown, plus composed breakdowns for summed stats, with a `check` that the shown math reproduces the value), `calc_sections` (every Calcs-tab row, value and cell breakdown, also checked), `mod_sources`, `parse_mod`, `what_if` (apply + measure + revert), `rank_passives` (per-point node value), `compare_items` (several stats at once) |
+| Rankers | `rank_masteries`, `rank_anoints`, `rank_gems` (auras, heralds, curses, guards, warcries), `rank_cluster_notables`, `rank_uniques`, `rank_pantheons`, `rank_tattoos`, all scored by PoB's own calculator |
 | Coverage | `unsupported_mechanics` (every passive, ascendancy, mastery, unique and gem line PoB ignores, or just the current build's, each with a suggested model: matching config options and a parseable condition-free custom mod, or why the line is outside PoB's calculations) |
 | Game data | `search_uniques`, `search_bases`, `search_mods` (tiers, ilvl, spawn weights, crafted, essence, veiled, influenced), `search_enchantments`, `search_anoints` |
-| Knowledge | `guide`: mechanics (workflow, damage, defences, ailments, buffs, items, tree, skills, config, modifiers) and game context for planning (archetypes, progression, economy, endgame, improve, layering, triggers, minions, scaling, covens, gear); `poedb_search`, `poedb_page` |
-| Prices | `league_info` (the league prices use, every trade league, the patch PoB models and a warning when they differ), `price_check` (poe.ninja listing-based estimates for uniques, gems by level/quality/corruption, Viscera and currency, plus the Divine rate), `trade_search` (cheapest official trade listings from mod lines, pseudo totals or item text, each with `itemText` for `what_if`/`compare_items`), `price_build` (the build's or a loadout's cost with an unpriced list) |
+| Knowledge | `guide`: mechanics (workflow, damage, defences, ailments, buffs, items, tree, skills, config, modifiers) and game context for planning (archetypes, progression, economy, endgame, improve, layering, triggers, minions, scaling, covens, gear, crafting, bossing, stacking); `poedb_search`, `poedb_page` |
+| Prices | `league_info` (the league prices use, every trade league, the patch PoB models and a warning when they differ), `price_check` (poe.ninja listing-based estimates for uniques, gems by level/quality/corruption, Viscera and currency, plus the Divine rate), `trade_search` (cheapest official trade listings from mod lines, pseudo totals or item text, each with `itemText` for `what_if`/`compare_items`; `rank_stat` ranks them by PoB stat gain per divine), `price_build` (the build's or a loadout's cost, an optional Animate Guardian `item_set`, anoint oils and tattoos, with an unpriced list; rares only with `include_rares=true`) |
 
 Every mutating tool returns `statChanges` (before -> after) and, when the main skill is disabled,
 `mainSkillProblem` naming the gem whose weapon restriction excludes the equipped weapon. Resources: `pob://guides`, `pob://guides/{topic}`,
 `pob://build/summary`. Prompts: `create_build` (skill choice, budget and a plan per progression stage),
 `minmax_build` (ascendancy + skill minmaxed from PoB's numbers: staged leveling loadouts, then the best gear for a
-live-priced budget), `improve_build` (asks what to improve when no focus is given), `review_build`.
+live-priced budget; an SSF goal skips live pricing), `improve_build` (asks what to improve when no focus is given), `review_build` (optional budget and content target).
 
 ## Security model
 
@@ -69,7 +73,8 @@ live-priced budget), `improve_build` (asks what to improve when no focus is give
   or rename files outside `POB_MCP_HOME`; Python attribute access from Lua is blocked.
 - Network access is limited to HTTPS GETs to known build-sharing hosts, poedb.tw, poe.ninja's economy API
   (`/poe1/api/economy/`) and the official trade API (`www.pathofexile.com/api/trade/`), with redirect checks,
-  timeouts and a size cap. The only POST allowed is a trade search (`/api/trade/search/`); no cookies or
+  timeouts and a size cap (gzip bodies are capped after decompression; a GET that gets 502, 503 or 504 is
+  retried once). The only POST allowed is a trade search (`/api/trade/search/`); no cookies or
   credentials are ever sent, and listings omit account and character names. Decompressed build codes are capped
   at 32 MB.
 - `save_build` only writes inside the builds folder and refuses to overwrite unless `overwrite=true`.

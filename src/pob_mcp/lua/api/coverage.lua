@@ -132,15 +132,25 @@ local function scanGems(state)
 	end
 end
 
+local function scanBuildGem(state, seen, gemData, level, quality)
+	if gemData and not seen[gemData.name] and not gemData.grantedEffect.unsupported then
+		seen[gemData.name] = true
+		scanGem(state, gemData, level, quality)
+	end
+end
+
 local function scanBuildGems(state)
 	local seen = {}
-	for _, group in ipairs(U.build().skillsTab.socketGroupList) do
-		for _, gem in ipairs(group.gemList or {}) do
-			local gemData = gem.gemData
-			if gemData and group.enabled ~= false and gem.enabled ~= false and not seen[gemData.name]
-				and not gemData.grantedEffect.unsupported then
-				seen[gemData.name] = true
-				scanGem(state, gemData, gem.level, gem.quality)
+	local skillsTab = U.build().skillsTab
+	for _, group in ipairs(skillsTab.socketGroupList) do
+		if group.enabled ~= false then
+			for _, gem in ipairs(group.gemList or {}) do
+				if gem.enabled ~= false then
+					scanBuildGem(state, seen, gem.gemData, gem.level, gem.quality)
+				end
+			end
+			if group.imbuedSupport then
+				scanBuildGem(state, seen, skillsTab:FindImbuedSupport(group.imbuedSupport), 1, 0)
 			end
 		end
 	end

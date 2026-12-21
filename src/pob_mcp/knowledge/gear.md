@@ -6,8 +6,13 @@ radius rules in guide('tree'), prices in guide('economy').
 ## How craft_rare matches requests
 - Parameters: `base`, `mods`, `item_level` (default 84), `influences`, `roll` (0-1), `tier` (1 = best tier at the
   item level), `rarity` (`"rare"` or `"magic"`), `quality`, `name`, `enchants` (a list), `cluster`, `passives`,
-  `equip`, `slot`. There is no implicits parameter: eldritch, corruption and synthesis implicits go into
+  `equip`, `slot`, `sockets` (e.g. `"B-B-B-B-B-B"`), `eldritch` (`"exarch: words"`, `"eater 5: words"`) and
+  `corrupted_implicits`. There is no implicits parameter for other lines: synthesis implicits go into
   `equip_item` text (see the last section).
+- `modify_item(slot=...)` edits an equipped item in place: `anoint`, `quality`, `sockets`, `eldritch`,
+  `crafted_mod`, `corrupted_implicits`, `foulborn`, `seed` or `remove_lines`; corrupted items accept only
+  `remove_lines`. `equip_unique` takes `seed`, `foulborn`, `vestigial`, `anoint`, `sockets` and
+  `corrupted_implicits` on the way in.
 - Each word of a request must appear in the mod text (numbers read as `#`) or its group; when several mods match,
   the shortest wording wins. Affix names never match: `Alchemist's`, `Flagellant's` or `of the Owl` find nothing.
   Ask with mod text such as `"reduced Duration"`, `"Charges when you are Hit"`, `"reduced Effect of Curses"`.
@@ -15,7 +20,8 @@ radius rules in guide('tree'), prices in guide('economy').
   Effect`; ask for `"reduced Duration"` to get the prefix `(23-27)% reduced Duration / 25% increased effect`.
   Always read `picks` and `skipped`.
 - A number in the request (`"+40% to Fire Resistance"`) pins the best tier whose range reaches it and the roll.
-  `crafted:`, `essence:` and `veiled:` choose the mod source.
+  `crafted:`, `essence:`, `veiled:` and `beastcraft:` choose the mod source (`beastcraft: Aspect of the Cat` or a
+  Pantheon Aspect such as `beastcraft: Aspect of Arakaali`; `craftCheck` accepts both).
 - Mods with spawn weight 0 are refused ("no natural mod ... matches"); `search_mods(base=..., source="natural")`
   shows `weight`. `craftCheck` validates explicit mods on non-cluster rare and magic items (implicits and
   enchants never make an item illegal; cluster jewels are not checked by `craftCheck`).
@@ -139,8 +145,9 @@ craft_rare(base="Small Cluster Jewel", cluster="Life", passives=2, mods=["Fettle
 ```
 
 ## Timeless and unique jewels
-`equip_unique` rolls a timeless seed at the middle of its range; for an exact seed write the jewel with
-`equip_item` (e.g. `Commanded leadership over 12345 warriors under Kaom`).
+`equip_unique` rolls a timeless seed at the middle of its range; pass `equip_unique(name=..., seed=12345,
+conqueror=...)` or `modify_item(seed=...)` for an exact seed, or write the jewel with `equip_item` (e.g.
+`Commanded leadership over 12345 warriors under Kaom`).
 
 | Jewel | Seeds | Conquerors (keystone) |
 |---|---|---|
@@ -205,8 +212,8 @@ the best tier at item level 86. Resistances top at +(46-48)% (item level 84); ch
 craft_rare(base="Leather Belt", mods=["maximum Life", "+40% to Fire Resistance", "Cold Resistance", "crafted: Lightning Resistance"], item_level=75, tier=3, roll=0.3)
 ```
 
-Eldritch implicits are item text: write `{exarch}` / `{eater}` lines under `Implicits:` and pass the text to
-`equip_item` (or `compare_items`):
+Eldritch implicits come from `craft_rare(eldritch=[...])` or `modify_item(eldritch=[...])`, or as item text:
+write `{exarch}` / `{eater}` lines under `Implicits:` and pass the text to `equip_item` (or `compare_items`):
 ```
 Implicits: 2
 {exarch}+1% to all maximum Resistances

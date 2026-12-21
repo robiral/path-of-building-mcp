@@ -31,7 +31,7 @@ async def minion_item_set(
     player's gear; 'assign' points a group's minion gems at an existing set. Loadouts are kept: a lone player set
     is renamed to its tree's title, and several trees need split_loadouts."""
     return await run_text(
-        "items_minion_set", action=action, name=name, group=group, itemText=item_text, unique=unique, itemId=item_id,
+        "items_minion_set", action=action, name=name, group=group, itemText=item_text, unique=unique, id=item_id,
         slot=slot, splitLoadouts=split_loadouts or None,
     )
 

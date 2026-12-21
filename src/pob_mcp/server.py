@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 
 from . import (
@@ -59,47 +61,81 @@ def _choice_step(ascendancy: str, skill: str, minmax: bool) -> str:
     return (
         "2. Shortlist 3-5 ascendancy + skill pairs that fit what is fixed (guide('archetypes')) and shoot them out "
         "with PoB numbers: give each candidate the same quick endgame core (new_build, main skill with rank_supports, "
-        "key passives from rank_passives, budget-neutral gear) and compare full_dps, EHP, max hits and league-start "
-        "cost in one table; pick the winner and say why.\n"
+        "key passives from rank_passives, budget-neutral gear), save_build(name=...) each candidate before creating "
+        "the next, and compare full_dps, EHP, max hits and league-start cost in one table; load_build the winner "
+        "and say why.\n"
+    )
+
+
+def _is_ssf(*texts: str) -> bool:
+    return any(re.search(r"\bssf\b|solo self[- ]found", text, re.I) for text in texts)
+
+
+def _price_steps(ssf: bool) -> str:
+    if ssf:
+        return (
+            "6. SSF: skip live trade pricing (no price_check, trade_search or price_build). Cost each stage in "
+            "what a player finds and crafts instead: guide('economy') for drop and crafting costs and "
+            "guide('crafting') for the bench, essence, veiled and beastcraft mods a self-found rare can get; "
+            "write gear with craft_rare and check craftCheck.\n"
+            "7. Spend effort by (DPS % + EHP %) gain per crafting step, best first, while keeping the defensive "
+            "floors from guide('endgame'); test batches of options with compare_items(stats=...) rather than one "
+            "what_if call per option.\n"
+        )
+    return (
+        "6. Price live: price_check for uniques, gems, currency and Viscera; trade_search for rares (mods, pseudo "
+        "totals or item text); price_build(loadout=..., include_rares=true) for each stage's total (rares are left "
+        "out without include_rares). Rank trade listings by stat gain per divine with trade_search(rank_stat=..., "
+        "slot=...), which compares every listing's itemText against the equipped item in one call, or pass several "
+        "itemText candidates to compare_items(stats=...) at once instead of one what_if call per listing. If the "
+        "user plays SSF, skip this step and cost gear with guide('economy') and guide('crafting'); use the price "
+        "bands in guide('economy') only when live prices are unavailable.\n"
+        "7. Spend the budget by (DPS % + EHP %) gain per chaos, best ratio first, while keeping the defensive floors "
+        "from guide('endgame'); re-price after each purchase and stop when the next upgrade exceeds what is left.\n"
     )
 
 
 def _build_prompt(goal: str, budget: str, league: str, minmax: bool, ascendancy: str = "", skill: str = "") -> str:
     verb = "Minmax" if minmax else "Create"
+    ssf = _is_ssf(goal, budget, league)
     return (
         f"{verb} a Path of Exile build for this goal: {goal}. Budget: {budget}. League/patch: {league}.\n"
         "Read guide('archetypes'), guide('progression'), guide('economy') and guide('endgame') first, and "
-        "guide('workflow') for tool use. Derive every choice from PoB's own numbers (rank_supports, rank_passives, "
-        "what_if, compare_items), not from an imported creator build; comparing with one afterwards is fine.\n"
+        "guide('workflow') for tool use. Load the specialist guides when a step needs them: guide('crafting') for "
+        "rares, guide('bossing') for boss targets, guide('stacking') for stacker uniques, guide('covens'), "
+        "guide('triggers'), guide('minions') and guide('scaling'). Derive every choice from PoB's own numbers "
+        "(rank_supports, rank_passives, what_if, compare_items), not from an imported creator build; comparing "
+        "with one afterwards is fine.\n"
         "0. Call league_info: use its currentLeague for every price (or the league the user names), and pass a "
         "warning about PoB modelling an older patch on to the user.\n"
-        "1. Interpret the goal: ascendancy, damage archetype, budget tier, content target, trade or SSF. State the "
-        "assumptions you make for anything the goal leaves out. For trigger, minion/spectre/Animate Guardian, or "
-        "conversion/crit builds also read guide('triggers'), guide('minions') or guide('scaling'), and read "
-        "guide('covens') for 3.30 Bloodlines, Viscera and Exceptional supports.\n"
+        "1. Interpret the goal: ascendancy, damage archetype, budget tier, content target, trade or SSF"
+        + (" (SSF here)" if ssf else "")
+        + ". State the assumptions you make for anything the goal leaves out. For trigger, minion/spectre/Animate "
+        "Guardian, or conversion/crit builds also read guide('triggers'), guide('minions') or guide('scaling'), "
+        "guide('stacking') for attribute or defence stacking, and guide('covens') for 3.30 Bloodlines, Viscera, "
+        "Tattoos and Exceptional supports.\n"
         + _choice_step(ascendancy, skill, minmax)
-        + "3. Endgame version at level 90: new_build; main skill with rank_supports; auras, curse, guard and movement "
-        "groups within reservation; passives with rank_passives and search_passives; ascendancy nodes; gear inside "
-        "the budget (equip_unique, craft_rare with realistic tiers — see guide('gear') for flasks, clusters, jewels, "
-        "anoints and rare tiers); realistic set_config.\n"
-        "4. Compare with guide('endgame') targets for the content the budget reaches and check guide('layering') "
-        "for physical-taken-as, ailments, reservation, cost sustain and utility sockets: fix defensive floors "
-        "(resistances, life/ES, max hits, ailments) before adding damage; iterate with what_if and compare_items.\n"
+        + "3. Endgame version at level 90: new_build; main skill with rank_supports (rank_gems for auras, curses, "
+        "guards and warcries); auras, curse, guard and movement groups within reservation; passives with "
+        "rank_passives, search_passives and rank_masteries; ascendancy nodes; tattoos with rank_tattoos; gear inside "
+        "the budget (equip_unique, craft_rare with realistic tiers, modify_item for anoints, sockets and eldritch "
+        "implicits, rank_anoints for the amulet — see guide('gear') for flasks, clusters, jewels and rare tiers and "
+        "guide('crafting') for mod sources); realistic set_config.\n"
+        "4. Compare with guide('endgame') and guide('bossing') targets for the content the budget reaches and check "
+        "guide('layering') for physical-taken-as, ailments, reservation, cost sustain and utility sockets: fix "
+        "defensive floors (resistances, life/ES, max hits, ailments) before adding damage; iterate with what_if and "
+        "compare_items.\n"
         "5. Stage the build as PoB loadouts in one build (guide('progression')): from the endgame loadout run "
         'manage_loadouts(action="create", name=..., copy_from=...) for "Act 1-3 (1-33)", "Act 4-10 (33-68)", '
         '"Early maps (68-80)" and "Endgame (budget)"; switch to each and give it a tree within the points of that '
         "level, gems its level requirement allows, gear a player has by then and config for that content. Level is "
         "shared by all loadouts: set_character(level=N) before judging a stage and restore the final level before "
         "export.\n"
-        "6. Price live: price_check for uniques, gems, currency and Viscera; trade_search for rares (mods, pseudo "
-        "totals or item text); price_build(loadout=...) for each stage's total. Rank trade listings by stat gain per "
-        "chaos: pass each listing's itemText to what_if([{tool:\"equip_item\", args:{text: itemText, slot}}]) or "
-        "compare_items. Use the price bands in guide('economy') only when live prices are unavailable.\n"
-        "7. Spend the budget by (DPS % + EHP %) gain per chaos, best ratio first, while keeping the defensive floors "
-        "from guide('endgame'); re-price after each purchase and stop when the next upgrade exceeds what is left.\n"
-        "8. Run build_audit until nothing is under fix. Present: the share code (all loadouts in one build), the "
-        "cost per stage with the league and pricedAt date, how it plays (clear, single target, buttons), what PoB "
-        "does not model, and the next upgrades past the budget."
+        + _price_steps(ssf)
+        + "8. Run build_audit until nothing is under fix and unsupported_mechanics(scope=\"build\") for lines PoB "
+        "ignores. Present: the share code (all loadouts in one build), the cost per stage with the league and "
+        "pricedAt date (or the crafting plan in SSF), how it plays (clear, single target, buttons), what PoB does not "
+        "model, and the next upgrades past the budget."
     )
 
 
@@ -139,30 +175,37 @@ def improve_build(focus: str = "", budget: str = "", content: str = "") -> str:
     return (
         "Improve the Path of Exile build currently loaded in Path of Building.\n"
         + given
-        + "If no build is loaded (no skills and no items), ask for a share code, URL or saved build and load_build it.\n"
+        + "If no build is loaded (no skills and no items), ask for a share code, URL or saved build and load_build "
+        "it, or for the character's items and passives JSON from the official site for import_character_json.\n"
         + start
         + "Read guide('improve') and follow it: snapshot first, fix unrealistic config, prove every change with "
         "what_if, report the DPS and the EHP/defence change of each proposal and keep resistances capped.\n"
         + LIVE_PRICING
+        + " Track the budget with price_build(include_rares=true) before the first change and after the last; in "
+        "SSF skip live prices and use guide('economy') and guide('crafting')."
         + "\nFinish with a table of changes (with prices), compare_snapshot, build_audit and export_build."
     )
 
 
 @server.prompt()
-def review_build(focus: str = "overall") -> str:
+def review_build(focus: str = "overall", budget: str = "", content: str = "") -> str:
     """Audit the currently loaded build for weaknesses and improvements."""
     return (
-        f"Review the current build with focus on: {focus}.\n"
-        "Use build_info, list_skills, list_items(detail=true), allocated_passives and search_config(only_set=true).\n"
+        f"Review the current build with focus on: {focus}. Budget: {budget or 'not given'}. "
+        f"Content target: {content or 'not given'}.\n"
+        "Call league_info first. Use build_info, build_audit, full_dps, list_skills, list_items(detail=true), "
+        "allocated_passives, search_config(only_set=true) and unsupported_mechanics(scope=\"build\") for lines PoB "
+        "ignores.\n"
         "Check: resistances and chaos res, life/ES pool and EHP, max hits, spell suppression/block, ailment immunity, "
         "reservation, attribute requirements, accuracy (attacks), unsupported mods flagged by PoB, and warnings "
+        "against the thresholds in guide('endgame') and guide('bossing') for the content target "
         "(guide('layering') covers defensive and ailment gaps, guide('gear') covers flasks/clusters/jewels/anoints, "
         "and guide('covens') covers 3.30 Bloodlines and Viscera). For minion builds check get_stats(actor=\"minion\"); "
         "for triggered spells compare SkillTriggerRate with TriggerRateCap.\n"
         "Use explain_stat to justify each finding, rank_passives (mode remove) for wasted points and "
         "rank_passives (mode add) for upgrades. Prove each recommendation with what_if before suggesting it.\n"
         + LIVE_PRICING
-        + " Give each gear recommendation its price and stat gain per chaos."
+        + " Give each gear recommendation its price and stat gain per chaos, within the budget when one is given."
     )
 
 

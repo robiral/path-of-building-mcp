@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- Patch 3.30 / PoB 2.69.1 tools: `minion_item_set` (Animate Guardian item sets that keep loadouts), `weapon_swap`, `search_viscera` / `equip_viscera`, `search_tattoos` / `set_tattoo` (Tattoos and Runegrafts, reported under `allocated_passives` `overrides`), `modify_item`, `jewel_sockets` (with `slot="auto-socket"`) and `party_buffs`; `add_skill_group` / `update_skill_group` take `imbued_support`, `search_gems` takes `kind`, `craft_rare` takes `beastcraft:` requests, `sockets`, `eldritch` and `corrupted_implicits`, and `equip_unique` takes `seed`, `foulborn`, `vestigial` and `anoint`.
+- PoB-backed rankers (`toolset_rank`): `rank_masteries`, `rank_anoints`, `rank_gems`, `rank_cluster_notables`, `rank_uniques`, `rank_pantheons`, `rank_tattoos`; `compare_items` compares several stats in one call, and `build_audit` adds structural `fix` checks and `consider` checks (accuracy, trigger rates, ailments, red-map floors, Animate Guardian on the player's item set).
+- Pricing: `trade_search(rank_stat=..., slot=...)` ranks listings by PoB stat gain per divine; `price_build` prices anoint oils, tattoos, runegrafts and an optional `item_set`, routes roll-sensitive and Foulborn uniques to trade with `include_rares`, and lists weapon-swap and hidden Graft slots in `excludedSlots`.
+- Guides `crafting`, `bossing` and `stacking`, for 24 bundled guides (10 mechanics, 14 game context).
+- `what_if` runs `set_tattoo`, `minion_item_set`, `equip_viscera`, `modify_item`, `weapon_swap` and `party_buffs` (a party `source` is resolved like the tool's), with a test that the Python allow-list equals the Lua one.
 - Live pricing toolset (`toolset_prices`): `league_info` (league in use, every trade league, the patch PoB models and a warning when they differ), `price_check` (poe.ninja listing-based estimates for uniques, gems by level/quality/corruption, Viscera and currency, plus the Divine rate), `trade_search` (cheapest official trade listings from mod lines, pseudo totals or item text, with `itemText` for `what_if`/`compare_items`), and `price_build` (cost of the build or one loadout, with an unpriced list).
 - `POB_MCP_LEAGUE` environment variable to price against a specific trade league instead of the current challenge league, with strict league-name resolution.
 - PoB Loadouts through `manage_loadouts` (list, create by copying or blank, switch, rename, delete), saved in the build code, for one loadout per leveling stage.
@@ -17,11 +22,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Estimates for traps triggering and mines detonating an additional time (hit DPS times 1 + chance), an explanation for the legacy Hazardous Research wording PoB ignores, and `not simulated` / `non-combat` / `applied elsewhere` reasons for config-only lines PoB never models.
 
 ### Changed
-- 69 MCP tools across 5 toolsets and 4 prompts (`create_build`, `minmax_build`, `improve_build`, `review_build`).
+- 85 MCP tools across 7 toolsets and 4 prompts (`create_build`, `minmax_build`, `improve_build`, `review_build`).
+- Server instructions start with `league_info`, name all 24 guides and the 3.30 and ranker tools; `create_build` / `minmax_build` gain an SSF branch, `price_build(loadout=..., include_rares=true)`, batched `trade_search(rank_stat=...)` / `compare_items(stats=...)` ranking, saved minmax candidates and `unsupported_mechanics(scope="build")`; `improve_build` mentions `import_character_json` and tracks the budget with `price_build`; `review_build` takes `budget` and `content` and checks `guide('endgame')` and `guide('bossing')` thresholds.
+- `poedb_search` `query` defaults to `""`, so a `category` alone lists that category.
+- Guides `covens`, `minions`, `endgame`, `crafting`, `gear` and `workflow` name the tools that replaced their "no MCP tool yet" notes.
 - Packaging: single-sourced version from `pob_mcp.__version__`, PEP 639 license metadata (`hatchling>=1.27`), project URLs and classifiers, and an sdist limited to `src`, `tests` and top-level docs.
 - CI: read-only `contents` permission and a Python 3.10 unit job that builds the wheel and sdist and checks the bundled Lua and guide files are packaged.
 
 ### Fixed
+- `unsupported_mechanics(scope="build")` scans a group's imbued support, so Constriction's "cannot be Supported by other Supports" line is reported.
+- `craftCheck` accepts beastcraft suffixes (Aspect of the Cat and the Pantheon Aspects), so a `craft_rare` with `beastcraft:` is legal.
+- `price_build(item_set=...)` labels entries with the set's title and no longer prices tree jewels or a shared item twice.
+- `minion_item_set`'s `item_id` reaches the engine as `id`, like `remove_item` and `modify_item`, so it works through `what_if` too.
+- Network: gzip responses are decompressed with the size cap enforced on the output, and a `GET` that gets 502, 503 or 504 is retried once.
 - Guide inaccuracies verified against PoB v2.69.1 (patch 3.30): Endurance charges grant elemental damage reduction (not resist) in `defences.md`; `Purity of Ice` no longer grants freeze immunity and Pantheon effects (Ralakesh, Abberath, Garukhan, Brine King) are exact in `endgame.md`; crit formula adds flat crit before multipliers and tick cap accounts for repeats/channelling in `damage.md`; reservation uses PoB's staged truncation formula in `skills.md`; `enemyLevel` documents pinnacle/uber defaults in `config.md`; `remove_item` loadout-preservation behavior is updated in `progression.md`; Bloodlines share the 8 ascendancy points in `tree.md`; `Baleful Dominion` -> `Reconstructed Essence`, `Waxen Soul`-gated Blood Shrines, 3.29 keystones/`Unhallowed Rite` and `Immutable Force` repaired across `endgame.md` and `layering.md`; Reliquarian 4 Displays, Assassin rework and unparsed-node caveats in `archetypes.md`; 3-notable cluster recipe, melee-only tinctures and `{exarch}`/`{eater}` implicits in `items.md`; `Progenesis` moved to uber-boss drops and matching-socket `+10%` quality rules clarified in `economy.md` and `progression.md` (plus `Boneshatter` level 28).
 - `price_check` gem filters (`gem_level`, `gem_quality`, `corrupted`) only narrow gem rows instead of hiding other item types.
 - `price_build(loadout=...)` prices the loadout's items and gems (it returned 0c) without switching loadouts or adding undo history, and uniques with more than 50 poe.ninja variants (Watcher's Eye, Forbidden Flame/Flesh, Impossible Escape) are matched against every variant.
