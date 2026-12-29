@@ -254,8 +254,11 @@ function M.items_list(args)
 	local equipped, used = {}, {}
 	for _, slot in ipairs(tab.orderedSlots) do
 		local item = slot.selItemId ~= 0 and tab.items[slot.selItemId] or nil
-		if U.slotShown(slot) and (item or args.includeEmpty) then
+		local shown = U.slotShown(slot)
+		local side = args.includeSide and (slot.weaponSet or slot.slotName:match("^Graft")) and not slot.inactive
+		if (shown or side) and (item or args.includeEmpty) then
 			local entry = { slot = slot.slotName, item = item and U.itemSummary(item, args.detail) or nil }
+			if not shown then entry.shown = false end
 			if item and (item.type == "Flask" or item.type == "Tincture") then
 				entry.active = tab.activeItemSet[slot.slotName] and tab.activeItemSet[slot.slotName].active or false
 			end
@@ -350,21 +353,20 @@ function M.items_slots()
 	return { slots = out }
 end
 
---- The items a loadout equips, each as items_get reports it: the gear in an item set and the jewels a passive tree
---- sockets on allocated nodes.
-function U.setItems(itemSet, spec)
-	local tab, out = itemsTab(), {}
-	for _, slot in ipairs(tab.orderedSlots) do
-		local state = not slot.nodeId and U.slotShown(slot) and itemSet[slot.slotName]
-		local id = slot.nodeId and spec.allocNodes[slot.nodeId] and spec.jewels[slot.nodeId] or state and state.selItemId
-		local item = id and tab.items[id]
-		if item then
-			local entry = U.itemSummary(item, true)
-			entry.slot = slot.slotName
-			table.insert(out, entry)
-		end
+function U.setSlotShown(slot, itemSet, spec)
+	if slot.parentSlot then
+		local parent = itemSet[slot.parentSlot.slotName]
+		local item = parent and itemsTab().items[parent.selItemId]
+		if not item or (item.abyssalSocketCount or 0) < (tonumber(slot.slotName:match("(%d+)$")) or math.huge) then return false end
 	end
-	return out
+	if slot.weaponSet then return slot.weaponSet == (itemSet.useSecondWeaponSet and 2 or 1), true end
+	if slot.slotName:match("^Graft") then return (spec.treeVersion or ""):find("3_27") ~= nil, true end
+	if WICKERMAN[slot.slotName] then return (spec.treeVersion or ""):find("3_30") ~= nil end
+	if slot.slotName ~= "Ring 3" then return true end
+	for _, node in pairs(spec.allocNodes) do
+		if node.modList and node.modList:Flag(nil, "AdditionalRingSlot") then return true end
+	end
+	return false
 end
 
 local SOCKET_SIZES = { [0] = "small", [1] = "medium", [2] = "large", basic = true, small = true, medium = true, large = true, charm = true }
@@ -393,6 +395,6 @@ function M.items_jewel_sockets(args)
 	return { count = #out, sockets = out }
 end
 
-U.equipItem, U.makeItem, U.pickSlot, U.slotFor = equip, makeItem, pickSlot, slotFor
+U.equipItem, U.makeItem, U.pickSlot, U.slotFor, U.resolveItem = equip, makeItem, pickSlot, slotFor, resolveItem
 
 return M

@@ -1,0 +1,19 @@
+{
+  "root_cause": "The direct-search assertion rejected disabled survivors but accepted a dropped crafted modifier.",
+  "prevention": "Require the exact crafted Intelligence stat and its direct-search minimum in addition to the disabled rare-pricing filter.",
+  "scope": "Compared the generated ring, direct trade tolerance and rare-pricing tolerance. One direct-search case lacked an identity assertion.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "tests/test_prices_v2.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_prices_v2.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_prices_v2.py::test_item_text_search_keeps_crafted_but_price_rares_disables_and_reports_it",
+    "failure": "Removing the crafted entry still satisfied the previous disabled-key exclusion.",
+    "mutation": "Filtering crafted entries out of the kept request failed the explicit membership assertion.",
+    "success": "Direct search keeps the crafted stat at 18. Rare pricing disables it at 17 and reports the exclusion.",
+    "sha256": "0e246651d34ea407a6cf77ab0d6eb05ad2d057f8cd7525924e82c71953615222"
+  }
+}

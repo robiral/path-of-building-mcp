@@ -1,0 +1,20 @@
+{
+  "root_cause": "The search note stated three prefixes and suffixes for all rare bases including jewels and grafts.",
+  "prevention": "Select the per-side limit using the same item-type cases as crafting and legality checks.",
+  "scope": "Compared search_mods with rare.lua and craft.lua limits. One unconditional search result covered both exceptional base kinds.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/lua/api/data.lua",
+    "tests/test_engine_data.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_data.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_engine_data.py::test_search_mods_matches_rare_affix_limit",
+    "failure": "The Cobalt Jewel note allowed three per side while the ordinary Iron Ring control correctly allowed three.",
+    "mutation": "Forcing a constant three again failed the jewel case while the ring passed.",
+    "success": "The jewel note reports two and the ring note three per side.",
+    "sha256": "42562173466fd4f7fb6121a647347a462eafaab68c229116ab5340f9bf82250b"
+  }
+}

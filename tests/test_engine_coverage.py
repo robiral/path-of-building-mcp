@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import json
+import math
+
 import pytest
+from conftest import lua_exec
 
 pytestmark = pytest.mark.engine
 
@@ -40,6 +44,7 @@ def test_every_sidebar_stat_is_explained(engine, name):
     assert info["mainSkill"] == ARCHETYPES[name][2][0]
     explained = 0
     labels = [line.split(":")[0].strip() for line in info["sidebar"] if ": " in line]
+    assert labels, name
     for label in labels:
         result = engine.call("calc_breakdown", stat=label)
         assert result["sections"] or result.get("note"), label
@@ -115,8 +120,15 @@ def test_tree_coverage_is_exhaustive_and_consistent(engine):
         sample = [f["line"] for f in result["findings"] if f["status"] == status][:40]
         assert len(sample) >= 10
         parsed = engine.call("calc_parse_mod", text=sample)["results"]
+        assert [entry["line"] for entry in parsed] == sample
         assert all(not entry["supported"] for entry in parsed)
-        assert all(entry["mods"] == [] for entry in parsed if status == "unrecognised")
+        if status == "partial":
+            expected = [lua_exec(engine, f"return #(modLib.parseMod({json.dumps(line, ensure_ascii=False)}) or {{}})")
+                        for line in sample]
+            assert any(expected) and [len(entry["mods"]) for entry in parsed] == expected
+            assert all(entry["unsupportedPart"] for entry in parsed)
+        else:
+            assert all(entry["mods"] == [] for entry in parsed)
 
 
 def test_tree_coverage_names_known_gaps_only(engine):
@@ -167,12 +179,18 @@ def test_every_active_gem_calculates_and_every_sidebar_stat_is_explained(engine)
         engine.call("skills_update_group", index=1, gems=[gem])
         info = engine.call("build_info")
         assert info["mainSkill"], gem
-        for label in [line.split(":")[0].strip() for line in info["sidebar"] if ": " in line]:
+        labels = [line.split(":")[0].strip() for line in info["sidebar"] if ": " in line]
+        assert labels, gem
+        checked = 0
+        for label in labels:
             result = engine.call("calc_breakdown", stat=label)
             if not result["sections"]:
                 unexplained.append((gem, label))
-            elif not result.get("check", {"matches": True})["matches"]:
-                unverified.append((gem, label, result["value"]))
+            elif type(result.get("value")) in (int, float) and math.isfinite(result["value"]):
+                checked += 1
+                if not result.get("check", {}).get("matches"):
+                    unverified.append((gem, label, result["value"]))
+        assert checked, gem
     assert unexplained == []
     assert unverified == []
 
@@ -198,7 +216,6 @@ def test_composed_values_show_their_parts(engine):
 
 
 def _unique_catalogue(engine):
-    from conftest import lua_exec
 
     rows = lua_exec(
         engine,

@@ -1,0 +1,20 @@
+{
+  "root_cause": "The share-code decoder checked the output limit but accepted compressed streams missing their trailer.",
+  "prevention": "Require inflater EOF after enforcing the decompression cap and before examining the XML marker.",
+  "scope": "Reviewed share-code imports and the separate low-level Lua inflate adapter. This record concerns the complete share-code contract only.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/codes.py",
+    "tests/test_pob_inputs.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob_inputs.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_pob_inputs.py::test_missing_zlib_trailer_rejected_even_if_xml_survives",
+    "failure": "Removing compressed trailer bytes still returned complete-looking XML.",
+    "mutation": "Bypassing the EOF test let a shortened code through without CodeError.",
+    "success": "Streams shortened by one, four and twelve bytes are rejected while unpadded complete codes still decode.",
+    "sha256": "70bf052a22bf2f89affe682d40711084d450990de335be7ad9f1cdd1c06e809d"
+  }
+}

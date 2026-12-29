@@ -6,6 +6,7 @@ import math
 
 import pytest
 from conftest import lua_exec
+from test_engine_estimates import stats
 
 pytestmark = pytest.mark.engine
 
@@ -13,10 +14,6 @@ pytestmark = pytest.mark.engine
 def estimates(engine, query, scope="build"):
     result = engine.call("data_coverage", scope=scope, query=query, limit=20)["findings"]
     return {f["line"]: f["model"]["estimate"] for f in result if (f.get("model") or {}).get("estimate")}
-
-
-def stats(engine, *names):
-    return engine.call("calc_stats", stats=list(names))["values"]
 
 
 def test_divine_charges_give_divinity_uptime_from_the_hit_rate(engine):

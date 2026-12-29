@@ -78,10 +78,10 @@ def test_config_rejects_bad_values(witch):
 
 
 def test_config_warns_on_irrelevant_option(witch):
-    result = witch.call("config_set", values={"conditionOnConsecratedGround": True})
+    result = witch.call("config_set", values={"conditionUsingFlask": True})
     entry = result["options"][0]
-    if not entry["relevant"]:
-        assert result["warnings"]
+    assert entry["isSet"] and not entry["relevant"]
+    assert result["warnings"] == [f"'{entry['label']}' has no effect on the current build (its condition or skill is not present)"]
 
 
 def test_custom_mods_apply_and_report_unsupported(witch):

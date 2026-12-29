@@ -1,0 +1,20 @@
+{
+  "root_cause": "The lookup loop appended partial rows once per repeated input into the same dictionary bucket.",
+  "prevention": "Deduplicate identical search terms in input order before scanning types and applying the result cap.",
+  "scope": "Inspected public Ninja lookup, exact and partial paths, per-name limits and build quantity accounting. Only search-term accumulation repeated work.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/prices_ninja.py",
+    "tests/test_pob_pricing.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob_pricing.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_pob_pricing.py::test_repeated_partial_names_preserve_distinct_variants",
+    "failure": "Searching twice for a with limit three displaced Kaom's Heart with a repeated Voltaxic Rift.",
+    "mutation": "Restoring list(names) produced a different third row for the repeated query.",
+    "success": "Single and repeated partial requests return the same three rows while preserving legitimate variants.",
+    "sha256": "0090a699e7d262aa25a5cb7101318a4ea88946fcc2961eb7153f166c4f445ff8"
+  }
+}

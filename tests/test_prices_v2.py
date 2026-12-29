@@ -129,6 +129,7 @@ def test_item_text_search_keeps_crafted_but_price_rares_disables_and_reports_it(
     ledger = Ledger(200.0)
     prices_build.price_rares(ledger, trade, "Covens", [("Ring 1", RING)], True, 6)
     kept, dropped = (_filters(body) for body in _posts(http))
+    assert {"id": "crafted.stat_328541901", "value": {"min": 18}} in kept
     assert all("disabled" not in entry for entry in kept)
     assert {"id": "crafted.stat_328541901", "value": {"min": 17}, "disabled": True} in dropped
     assert ledger.priced[0]["excluded"] == ["{crafted}+20 to Intelligence"] and "relaxed" not in ledger.priced[0]

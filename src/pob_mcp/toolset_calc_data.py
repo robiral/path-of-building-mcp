@@ -2,19 +2,19 @@
 
 from __future__ import annotations
 
-import asyncio
 import inspect
 import re
 from functools import cache
 from typing import Annotated, Any
 
 from mcp.server.mcpserver.exceptions import ToolError
-from pydantic import Field
+from pydantic import Field, ValidationError
 
 from . import knowledge
-from .app import run_text, server, to_text, user_error
+from .app import run_text, server, to_text
 from .poedb import PoeDB
 from .toolset_items_extra import _party_source
+from .toolset_prices import _threaded
 
 Actor = Annotated[str, Field(description="'player' or 'minion'")]
 
@@ -98,7 +98,7 @@ def _what_if_operation(index: int, op: Any) -> dict[str, Any]:
     method = WHAT_IF_TOOLS.get(str(tool))
     if not method:
         raise ToolError(f"Operation {index}: '{tool}' is not allowed. Allowed: {', '.join(sorted(WHAT_IF_TOOLS))}")
-    given = op.get("args") or {}
+    given = op.get("args", {})
     if not isinstance(given, dict):
         raise ToolError(f"Operation {index}: 'args' must be an object of {tool} arguments")
     keys = what_if_keys(str(tool))
@@ -106,7 +106,16 @@ def _what_if_operation(index: int, op: Any) -> dict[str, Any]:
     if unknown:
         allowed = ", ".join(what_if_params(str(tool)))
         raise ToolError(f"Operation {index}: {tool} has no argument {', '.join(map(repr, unknown))}. Allowed: {allowed}")
-    return {"method": method, "args": {keys[k]: v for k, v in given.items() if v is not None}}
+    params = {_camel(name): name for name in what_if_params(tool)}
+    arguments = {params[keys[k]]: v for k, v in given.items()}
+    registered = server._tool_manager.get_tool(tool)
+    try:
+        validated = registered.fn_metadata.validate_arguments(arguments)
+    except ValidationError as exc:
+        raise ToolError(f"Operation {index}: invalid arguments for {tool}: {exc}") from exc
+    if tool == "weapon_swap":
+        arguments = validated
+    return {"method": method, "args": {_camel(k): validated[k] for k in arguments if validated[k] is not None}}
 
 
 @server.tool()
@@ -320,10 +329,7 @@ async def poedb_search(
     limit: Annotated[int, Field(ge=1, le=50)] = 15,
 ) -> str:
     """Find pages on poedb.tw (current game data). Follow up with poedb_page."""
-    try:
-        results = await asyncio.to_thread(_poedb.search, query, category, limit)
-    except Exception as exc:  # noqa: BLE001 - reported to the model
-        raise user_error(exc) from exc
+    results = await _threaded(_poedb.search, query, category, limit, pass_tool_errors=False)
     return to_text({"results": results})
 
 
@@ -335,10 +341,7 @@ async def poedb_page(
     max_chars: Annotated[int, Field(ge=500, le=40000)] = 12000,
 ) -> str:
     """Read a poedb.tw page as plain text (tables flattened with '|'). Page through long pages with offset/nextOffset."""
-    try:
-        result = await asyncio.to_thread(_poedb.page, page, offset, max_chars, find)
-    except Exception as exc:  # noqa: BLE001 - reported to the model
-        raise user_error(exc) from exc
+    result = await _threaded(_poedb.page, page, offset, max_chars, find, pass_tool_errors=False)
     return to_text(result)
 
 

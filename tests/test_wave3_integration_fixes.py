@@ -221,4 +221,7 @@ def test_every_what_if_parameter_has_a_natural_camel_alias():
         for param in toolset_calc_data.what_if_params(tool):
             natural = toolset_calc_data._natural_camel(param)
             assert keys[param] == toolset_calc_data._camel(param)
-            assert keys.get(natural, keys[param]) == keys[param], (tool, natural)
+            if natural in toolset_calc_data.REJECTED_ALIASES:
+                assert natural not in keys
+            else:
+                assert natural in keys and keys[natural] == keys[param], (tool, natural)

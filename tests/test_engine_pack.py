@@ -6,13 +6,9 @@ import re
 
 import pytest
 from conftest import lua_exec
+from test_engine_counts import findings
 
 pytestmark = pytest.mark.engine
-
-
-def findings(engine, query):
-    result = engine.call("data_coverage", scope="build", query=query, limit=20)["findings"]
-    return {f["line"]: f["model"].get("estimate") for f in result if "line" in f and f.get("model")}
 
 
 def stat(engine, name):

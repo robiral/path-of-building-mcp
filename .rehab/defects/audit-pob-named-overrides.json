@@ -1,0 +1,23 @@
+{
+  "root_cause": "Named price estimates dropped tree overrides between loadout serialization and ledger preparation.",
+  "prevention": "Serialize overrides for the requested spec, accept the existing map and list encodings and report older missing snapshots as incomplete.",
+  "scope": "Traced build_loadout_read and tree_allocated through override_names and the tattoo and Runegraft price paths. Only the named flow discarded overrides.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/toolset_prices.py",
+    "src/pob_mcp/lua/api/loadouts.lua",
+    "src/pob_mcp/lua/api/tattoo.lua",
+    "tests/test_pob_loadouts.py",
+    "tests/test_pob_pricing.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob_loadouts.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_pob_loadouts.py::test_named_passives_use_the_selected_tree tests/test_pob_pricing.py::test_named_loadouts_price_their_own_overrides_and_preserve_sides",
+    "failure": "The engine omitted overrides and the fake market returned 80 chaos instead of 85 for the tattooed set.",
+    "mutation": "Substituting the active spec lost the inactive tattoo. Ignoring the returned tree also failed the named pricing check.",
+    "success": "The pinned engine returns the right active and inactive overrides. Synthetic tattoo and Runegraft estimates are 85 and 100 chaos.",
+    "sha256": "63d7ad9313d93e6a6fe2f394ad09594de1f355327557fa230594175922d941e2"
+  }
+}

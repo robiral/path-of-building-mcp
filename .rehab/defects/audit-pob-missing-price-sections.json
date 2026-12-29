@@ -1,0 +1,21 @@
+{
+  "root_cause": "Failed item-set and tree reads emitted warnings outside the price ledger so a partial estimate could be marked complete.",
+  "prevention": "Pass failed requested sections to Ledger.fail and retain side-slot and advisory warnings separately.",
+  "scope": "Reviewed engine reads, anoint handling, excluded slots, ledger failures and the final price summary. Two reads bypassed omission tracking.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob_mcp/toolset_prices.py",
+    "src/pob_mcp/prices_build.py",
+    "tests/test_pob_pricing.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob_pricing.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_pob_pricing.py::test_requested_section_failure_prevents_complete",
+    "failure": "Both synthetic read failures returned complete true while warning about unavailable data.",
+    "mutation": "Skipping section failures in ledger preparation restored complete true for each lost section.",
+    "success": "The priced gear stays at 80 chaos, each failure keeps its warning and the corresponding excluded kind prevents complete status.",
+    "sha256": "0090a699e7d262aa25a5cb7101318a4ea88946fcc2961eb7153f166c4f445ff8"
+  }
+}

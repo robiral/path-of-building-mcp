@@ -4,28 +4,18 @@ from __future__ import annotations
 
 import json
 
-import anyio
 import pytest
-from mcp import Client
+from test_engine_audit_upgrade import cyclone
+from test_engine_pack import stat
+from test_server import session
 
 from conftest import lua_exec, requires_pob
 from pob_mcp.engine import PobError
-from pob_mcp.server import server
 from pob_mcp.toolset_calc_data import WHAT_IF_TOOLS
 
 pytestmark = [pytest.mark.engine, requires_pob]
 
 RANKERS = {"rank_masteries", "rank_anoints", "rank_gems", "rank_cluster_notables", "rank_uniques", "rank_pantheons", "rank_tattoos"}
-
-
-def stat(engine, name):
-    return engine.call("calc_stats", stats=[name])["values"][name]
-
-
-def cyclone(engine):
-    engine.call("build_new", className="Marauder", level=90)
-    engine.call("items_equip", text="Rarity: Normal\nVaal Axe", slot="Weapon 1")
-    engine.call("skills_add_group", gems=["Cyclone", "Melee Physical Damage"], setMain=True, slot="Weapon 1")
 
 
 def arc(engine):
@@ -111,6 +101,8 @@ def test_rank_gems_adds_a_temporary_group(engine):
     arc(engine)
     before = stat(engine, "CombinedDPS")
     ranked = engine.call("calc_rank_gems", kind="aura", limit=5)
+    custom = engine.call("calc_rank_gems", kind="aura", level=1, quality=0, limit=1)
+    assert "level 1, 0 quality" in custom["note"] and "max level, 20 quality" in ranked["note"]
     top = ranked["results"][0]
     assert len(engine.call("skills_list")["groups"]) == 1 and stat(engine, "CombinedDPS") == before
     assert top["fits"] is True and top["gain"] > 0
@@ -141,7 +133,9 @@ def test_rank_uniques_matches_equipping_the_unique(engine):
     assert stat(engine, "CombinedDPS") - before == pytest.approx(top["gain"], abs=0.01)
     engine.call("build_set_character", level=20)
     assert all(r["requiredLevel"] <= 20 for r in engine.call("calc_rank_uniques", slot="Ring 2", limit=100)["results"])
-    socket = engine.call("tree_search", query="Jewel Socket", node_type="Socket", limit=1)["nodes"][0]["id"]
+    node = engine.call("tree_search", query="", type="Socket", limit=1)["nodes"][0]
+    assert node["type"] == "Socket" and "Jewel Socket" in node["name"]
+    socket = node["id"]
     with pytest.raises(PobError, match="is not allocated"):
         engine.call("calc_rank_uniques", slot=f"Jewel {socket}")
 
@@ -185,10 +179,6 @@ def test_rankers_are_mcp_tools():
         result = await client.call_tool("rank_pantheons", {})
         return names, json.loads(result.content[0].text)
 
-    async def main():
-        async with Client(server) as client:
-            return await scenario(client)
-
-    names, pantheons = anyio.run(main)
+    names, pantheons = session(scenario)
     assert RANKERS <= names and pantheons["stat"] == "TotalEHP"
     assert WHAT_IF_TOOLS["add_spectre"] == "skills_add_spectre" and "add_spectre" in names

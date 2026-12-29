@@ -3,9 +3,7 @@
 local U = POBMCP.util
 local M = {}
 
-local function round(value)
-	return value and U.round(value, 2)
-end
+local round = U.round
 
 local HOW = "PoB calculates one instance; Full DPS (full_dps) multiplies a skill by its gem count, so give this gem "
 	.. "count %d (update_skill_group gems=[{name, count}]) to add them up"

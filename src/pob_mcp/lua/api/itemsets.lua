@@ -45,13 +45,8 @@ local function keepLoadouts(splitLoadouts)
 end
 
 local function sourceItem(args)
-	local tab = itemsTab()
 	if args.id then
-		local item = tab.items[tonumber(args.id)]
-		if not item then
-			U.fail("No item with id %s", tostring(args.id))
-		end
-		return item
+		return U.resolveItem(args)
 	elseif args.unique then
 		return U.makeItem(U.findUnique(args.unique).raw)
 	elseif args.itemText then

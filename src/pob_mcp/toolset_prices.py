@@ -58,12 +58,12 @@ class ModRequest(BaseModel):
         return self
 
 
-async def _threaded(func: Callable[..., Any], *args: Any) -> Any:
+async def _threaded(func: Callable[..., Any], *args: Any, pass_tool_errors: bool = True) -> Any:
     try:
         return await asyncio.to_thread(func, *args)
-    except ToolError:
-        raise
     except Exception as exc:  # noqa: BLE001 - reported to the model
+        if pass_tool_errors and isinstance(exc, ToolError):
+            raise
         raise user_error(exc) from exc
 
 
@@ -73,15 +73,26 @@ def _as_items(items: Any) -> dict:
     return items if isinstance(items, dict) else {}
 
 
+def _set_items(data: dict) -> dict:
+    items = _as_items(data.get("items", data))
+    side = _as_items(data.get("sideItems"))
+    if side:
+        hidden = [{**entry, "shown": False} for entry in seq(side.get("equipped"))]
+        items = {**items, "equipped": seq(items.get("equipped")) + hidden}
+    if "overrides" in data:
+        items = {**items, "overrides": data["overrides"]}
+    return items
+
+
 async def _read_build(loadout: str | None) -> tuple[dict, dict, str | None]:
     if not loadout:
-        return await run("items_list", detail=True), await run("skills_list"), None
+        return await run("items_list", detail=True, includeSide=True), await run("skills_list"), None
     data = await run("build_loadout_read", name=loadout)
     data = data if isinstance(data, dict) else {}
     skills = data.get("skills")
     if isinstance(skills, list):
         skills = {"groups": [group for group in skills if isinstance(group, dict)]}
-    return _as_items(data.get("items")), (skills if isinstance(skills, dict) else {}), data.get("loadout")
+    return _set_items(data), (skills if isinstance(skills, dict) else {}), data.get("loadout")
 
 
 async def _engine_read(notes: list[str], what: str, method: str, **args: Any) -> Any:
@@ -101,7 +112,7 @@ async def _item_set_entries(item_set: str, notes: list[str], equipped: list) -> 
     priced = {entry["item"].get("id") for entry in equipped if isinstance(entry, dict) and isinstance(entry.get("item"), dict)}
     priced.discard(None)
     entries = []
-    for entry in seq(_as_items(data.get("items", data)).get("equipped")):
+    for entry in seq(_set_items(data).get("equipped")):
         if isinstance(entry, dict) and isinstance(entry.get("item"), dict) and entry["item"].get("id") not in priced:
             entries.append({**entry, "slot": f"{label}: {entry.get('slot') or entry['item'].get('slot')}"})
     return entries
@@ -213,9 +224,9 @@ async def _rank(result: dict, rank_stat: str, slot: str | None) -> dict:
 
 def _price_build(items: dict, skills: dict, league: str | None, include_rares: bool, rare_limit: int,
                  recipes: dict[str, list[str]] | None = None, overrides: list[str] | None = None,
-                 notes: list[str] | None = None) -> dict:
+                 notes: list[str] | None = None, failures: dict[str, list[str]] | None = None) -> dict:
     return _estimate(_ninja, _trade, items, skills, league, include_rares, rare_limit, anoint_recipes=recipes,
-                     overrides=overrides, notes=notes)
+                     overrides=overrides, notes=notes, failures=failures)
 
 
 @server.tool()
@@ -285,12 +296,20 @@ async def price_build(
     the total; uniques with an ambiguous poe.ninja variant are in unpriced with a price range (uncertainRange)."""
     items, skills, name = await _read_build(loadout)
     notes: list[str] = []
+    failures: dict[str, list[str]] = {"item_set": [], "tattoo": []}
     if item_set:
         equipped = seq(items.get("equipped"))
-        items = {**items, "equipped": equipped + await _item_set_entries(item_set, notes, equipped)}
+        extra = await _item_set_entries(item_set, failures["item_set"], equipped)
+        items = {**items, "equipped": equipped + extra}
     recipes = await _anoint_recipes(items, notes)
-    overrides = [] if loadout else override_names(await _engine_read(notes, "Tattoos were not priced", "tree_allocated"))
-    result = await _threaded(_price_build, items, skills, league, include_rares, rare_limit, recipes, overrides, notes)
+    if loadout:
+        tree = items
+        if "overrides" not in tree:
+            failures["tattoo"].append("Tattoos were not priced (loadout did not report tree overrides).")
+    else:
+        tree = await _engine_read(failures["tattoo"], "Tattoos were not priced", "tree_allocated")
+    result = await _threaded(_price_build, items, skills, league, include_rares, rare_limit, recipes,
+                             override_names(tree), notes, failures)
     return to_text({"loadout": name, **result} if name else result)
 
 

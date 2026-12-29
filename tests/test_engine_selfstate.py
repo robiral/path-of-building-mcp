@@ -6,21 +6,14 @@ import math
 
 import pytest
 from conftest import lua_exec
+from test_engine_estimates import stats
+from test_engine_events import estimates
 
 pytestmark = pytest.mark.engine
 
 SHACKLES = ("Rarity: Unique\nShackles of the Wretched\nChain Gloves\nSockets: B-B-B-B\n"
             "Hexes applied by Socketed Curse Skills are Reflected back to you\n50% increased Stun and Block Recovery")
 HEX_LINE = "Hexes applied by Socketed Curse Skills are Reflected back to you"
-
-
-def estimates(engine, query):
-    result = engine.call("data_coverage", scope="build", query=query, limit=20)["findings"]
-    return {f["line"]: f["model"]["estimate"] for f in result if (f.get("model") or {}).get("estimate")}
-
-
-def stats(engine, *names):
-    return engine.call("calc_stats", stats=list(names))["values"]
 
 
 def ring(engine, *lines):

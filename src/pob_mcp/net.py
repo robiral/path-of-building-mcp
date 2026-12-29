@@ -156,7 +156,6 @@ def request(
                 time.sleep(RETRY_DELAY)
                 continue
             _raise_http(exc, host)
-    raise NetError(f"No response from {host}")
 
 
 def _open(opener: urllib.request.OpenerDirector, req: urllib.request.Request, timeout: float, max_bytes: int,

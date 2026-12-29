@@ -5,20 +5,13 @@ from __future__ import annotations
 import math
 
 import pytest
+from test_engine_estimates import stats
+from test_engine_events import estimates
 
 pytestmark = pytest.mark.engine
 
 BLEED_LINE = "Bleeding you inflict is Reflected to you"
 POISON_LINE = "Poison you inflict is Reflected to you if you have fewer than 100 Poisons on you"
-
-
-def estimates(engine, query):
-    result = engine.call("data_coverage", scope="build", query=query, limit=20)["findings"]
-    return {f["line"]: f["model"]["estimate"] for f in result if (f.get("model") or {}).get("estimate")}
-
-
-def stats(engine, *names):
-    return engine.call("calc_stats", stats=list(names))["values"]
 
 
 def test_golden_rule_reflects_the_bleeds_and_poisons_the_main_skill_inflicts(engine):
@@ -136,6 +129,12 @@ def test_life_leeched_from_damage_reflected_to_melee_attackers(engine):
     values = estimates(engine, "leeched as Life")[leech]["values"]
     assert values["reflectedPerMeleeHitTaken"] == 140 and values["lifePerMeleeHitTaken"] == 140
     assert values["maxLifeLeechRate"] == pytest.approx(stats(engine, "MaxLifeLeechRate")["MaxLifeLeechRate"], abs=0.01)
+    engine.call("items_equip", text="Rarity: Rare\nSwap\nRusted Sword\nReflects 50 Physical Damage to Melee Attackers",
+                slot="Weapon 1 Swap")
+    assert estimates(engine, "leeched as Life")[leech]["values"] == values
+    engine.call("items_weapon_swap", set=2)
+    assert estimates(engine, "leeched as Life")[leech]["values"]["lifePerMeleeHitTaken"] == 190
+    engine.call("items_weapon_swap", set=1)
     engine.call("items_equip_unique", name="Crown of the Pale King", variant="Pre 3.19.0")
     values = estimates(engine, "leeched as Life")["30% of Damage you Reflect to Enemies when Hit is leeched as Life"]["values"]
     assert values["lifePerMeleeHitTaken"] == pytest.approx(140 * 0.3, abs=0.01)

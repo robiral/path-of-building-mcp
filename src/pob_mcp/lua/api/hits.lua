@@ -5,9 +5,7 @@
 local U = POBMCP.util
 local M = {}
 
-local function round(value)
-	return value and U.round(value, 2)
-end
+local round = U.round
 
 local function extraAreas(count)
 	return function(out)

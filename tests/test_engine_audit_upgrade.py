@@ -49,7 +49,9 @@ def test_items_in_slots_pob_ignores(engine):
 
 def test_jewel_in_an_unallocated_socket(engine):
     cyclone(engine)
-    socket = engine.call("tree_search", query="Jewel Socket", node_type="Socket", limit=1)["nodes"][0]["id"]
+    node = engine.call("tree_search", query="", type="Socket", limit=1)["nodes"][0]
+    assert node["type"] == "Socket" and "Jewel Socket" in node["name"]
+    socket = node["id"]
     engine.call("tree_allocate", nodes=[socket])
     engine.call("items_equip", text="Rarity: Rare\nX\nCrimson Jewel\n+10 to Strength", slot=f"Jewel {socket}")
     assert not found(audit(engine), "fix", "socket is not allocated")

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from test_engine_events import estimates
 
 pytestmark = pytest.mark.engine
 
@@ -10,11 +11,6 @@ MINION_GEMS = ["Raise Zombie", "Summon Raging Spirit", "Herald of Purity", "Summ
                "Raise Spectre"]
 WOLF_CLAW = ("Rarity: Rare\nWolf Test\nNailed Fist\n"
              "20% chance to Trigger Level 20 Summon Spectral Wolf on Critical Strike with this Weapon")
-
-
-def estimates(engine, query):
-    result = engine.call("data_coverage", scope="build", query=query, limit=20)["findings"]
-    return {f["line"]: f["model"]["estimate"] for f in result if (f.get("model") or {}).get("estimate")}
 
 
 def minion_build(engine, gems, wolf=True):
@@ -96,6 +92,7 @@ def test_bane_names_the_curses_above_its_level_cap(engine):
     engine.call("skills_add_group", gems=[{"name": "Fireball", "level": 21}, "Controlled Destruction"], setMain=True)
     engine.call("skills_add_group", gems=[{"name": "Despair", "level": 20}, "Bane"])
     assert estimates(engine, line)[line]["values"] == {"followsRule": True, "skillsItCannotSupport": []}
+    engine.call("skills_add_group", gems=["Vulnerability"])
     engine.call("skills_add_group", gems=[{"name": "Vulnerability", "level": 21}, "Bane"])
     assert estimates(engine, line)[line]["values"] == {"followsRule": False,
                                                        "skillsItCannotSupport": ["Vulnerability (requires level 72)"]}
@@ -147,6 +144,7 @@ FISSURE_LINE = "Supported Skills can only be used with Axes, Maces, Sceptres or 
 def test_fissure_names_supported_skills_the_main_hand_cannot_use(engine):
     engine.call("build_new", className="Duelist", level=90)
     engine.call("items_equip", text="Rarity: Normal\nRusted Sword", slot="Weapon 1")
+    engine.call("skills_add_group", gems=["Leap Slam"])
     engine.call("skills_add_group", gems=["Leap Slam", "Ground Slam", "Fissure"], setMain=True)
     engine.call("skills_add_group", gems=["Cleave"])
     values = estimates(engine, "Axes, Maces")[FISSURE_LINE]["values"]

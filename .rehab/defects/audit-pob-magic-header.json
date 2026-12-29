@@ -1,0 +1,20 @@
+{
+  "root_cause": "The item parser accepted only one magic header line, turning the explicit base from named crafts into a modifier.",
+  "prevention": "Recognize a contiguous second header in the generated magic format before item level or influence metadata.",
+  "scope": "Compared rare.lua output, parse_item_text metadata and direct trade input, including single-line in-game names and delimiters.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/prices_items.py",
+    "tests/test_pob_pricing.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob_pricing.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_pob_pricing.py::test_named_magic_header_keeps_the_base_and_real_mods",
+    "failure": "A named Vaal Regalia returned no base or name.",
+    "mutation": "Disabling the second magic header returned the original missing base.",
+    "success": "The explicit base is retained and single-header examples keep their life modifier.",
+    "sha256": "0090a699e7d262aa25a5cb7101318a4ea88946fcc2961eb7153f166c4f445ff8"
+  }
+}

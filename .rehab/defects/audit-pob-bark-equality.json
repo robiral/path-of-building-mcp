@@ -1,0 +1,20 @@
+{
+  "root_cause": "The spell-loss threshold treated equality with regrowth as depletion.",
+  "prevention": "Use a strict greater-than threshold, describe the initially full assumption and test rates below, at and above equilibrium.",
+  "scope": "Checked spell and attack branches, hit blocking and the two-per-second recovery estimate. Only the equality boundary was misclassified.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/lua/api/uptime.lua",
+    "tests/test_engine_uptime.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_uptime.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_engine_uptime.py::test_bark_held_against_spell_hits",
+    "failure": "At 500 milliseconds per spell the estimate set zero Bark and described a faster loss rate.",
+    "mutation": "Restoring greater-than-or-equal forced zero Bark at exactly two unblocked spell hits per second.",
+    "success": "At equality the full-start estimate spans eight to ten Bark and the faster unblocked case still recommends zero.",
+    "sha256": "ad3fefe875ff8e0df24c7592becc3f9fbd72b9c607e67c769a3e9e760adfeac9"
+  }
+}

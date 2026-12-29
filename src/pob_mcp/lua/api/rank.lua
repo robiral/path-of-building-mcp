@@ -53,15 +53,6 @@ local function masteryNode(spec, node, effect)
 	return effectNode
 end
 
-local function usedElsewhere(spec, nodeId, effectId)
-	for other, selected in pairs(spec.masterySelections) do
-		if selected == effectId and other ~= nodeId then
-			return true
-		end
-	end
-	return false
-end
-
 function M.calc_rank_masteries(args)
 	local ctx, spec, rows = U.rankContext(args), U.build().spec, {}
 	for nodeId, node in pairs(spec.allocNodes) do
@@ -69,7 +60,7 @@ function M.calc_rank_masteries(args)
 		local current = spec.masterySelections[nodeId]
 		for _, option in ipairs(not overridden and node.type == "Mastery" and node.masteryEffects or {}) do
 			local effect = spec.tree.masteryEffects[option.effect]
-			if effect and option.effect ~= current and not usedElsewhere(spec, nodeId, option.effect) then
+			if effect and option.effect ~= current and not U.effectAssignedElsewhere(spec, node, option.effect) then
 				local gain = U.rankScore(ctx, { removeNodes = { [node] = true }, addNodes = { [masteryNode(spec, node, effect)] = true } })
 				if gain then
 					rows[#rows + 1] = { mastery = U.clean(node.dn), node = nodeId, effect = option.effect, stats = lines(effect),

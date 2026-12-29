@@ -4,13 +4,9 @@ from __future__ import annotations
 
 import pytest
 from conftest import lua_exec
+from test_engine_events import estimates
 
 pytestmark = pytest.mark.engine
-
-
-def estimates(engine, query):
-    result = engine.call("data_coverage", scope="build", query=query, limit=20)["findings"]
-    return {f["line"]: f["model"]["estimate"] for f in result if (f.get("model") or {}).get("estimate")}
 
 
 def output(engine, path):

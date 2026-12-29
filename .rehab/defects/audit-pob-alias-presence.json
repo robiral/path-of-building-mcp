@@ -1,0 +1,19 @@
+{
+  "root_cause": "A fallback to the expected key made missing natural aliases look valid.",
+  "prevention": "Require membership and canonical mapping on every parameter, and absence for explicitly rejected aliases.",
+  "scope": "Checked all allowlisted parameter names, engine overrides and the deliberate extraMods exception. One parity assertion hid omissions.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "tests/test_wave3_integration_fixes.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_wave3_integration_fixes.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_wave3_integration_fixes.py::test_every_what_if_parameter_has_a_natural_camel_alias",
+    "failure": "Removing a natural spelling outside the examples previously returned the expected value by default.",
+    "mutation": "Excluding minionItemSet from the alias map failed the exhaustive membership check.",
+    "success": "Every accepted natural spelling maps correctly and extraMods remains rejected.",
+    "sha256": "6f4d02f23451af285bbcf8934c7376403a8110fc2efe970a0968b53dcd646647"
+  }
+}

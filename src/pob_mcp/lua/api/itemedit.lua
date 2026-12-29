@@ -8,8 +8,7 @@ local CHANGES = { "anoint", "quality", "sockets", "eldritch", "craftedMod", "cor
 local function target(args)
 	local tab = U.build().itemsTab
 	if args.id then
-		local item = tab.items[tonumber(args.id)]
-		return item or U.fail("No item with id %s", tostring(args.id)), nil
+		return U.resolveItem(args), nil
 	end
 	local slot = U.slotFor(args.slot or "")
 	local item = tab.items[slot.selItemId or 0]

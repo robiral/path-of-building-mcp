@@ -1,0 +1,19 @@
+{
+  "root_cause": "The warning check depended on a visibility flag that was true for the original option.",
+  "prevention": "Use the flask condition on a flask-free build and require the option to be set, irrelevant and explained by the exact warning.",
+  "scope": "Reviewed pinned option visibility and the config_set warning branch. One test could bypass its only warning assertion.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "tests/test_engine_skills_config.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_skills_config.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_engine_skills_config.py::test_config_warns_on_irrelevant_option",
+    "failure": "Omitting warnings previously passed whenever the selected option was relevant.",
+    "mutation": "Returning an empty warnings table failed the unconditional warning comparison.",
+    "success": "The flask option is set, marked irrelevant and produces its specific warning on the pinned Witch build.",
+    "sha256": "fbc80190f6b4f0da1c3004c6aead15890a2dfed1b6675671e4ca40cba6920ac8"
+  }
+}

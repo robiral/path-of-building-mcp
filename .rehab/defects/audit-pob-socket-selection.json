@@ -1,0 +1,20 @@
+{
+  "root_cause": "Two direct engine callers passed the MCP spelling node_type which the Lua reader ignores.",
+  "prevention": "Send type to the engine, rely on that filter for selection and assert the actual returned socket type and name.",
+  "scope": "Searched direct tree_search invocations and compared the MCP translation with the Lua schema. Two fixture setups used the wrong key.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "tests/test_engine_audit_upgrade.py",
+    "tests/test_engine_rankers.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_audit_upgrade.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_engine_audit_upgrade.py::test_jewel_in_an_unallocated_socket tests/test_engine_rankers.py::test_rank_uniques_matches_equipping_the_unique",
+    "failure": "The original exact-name search could select a socket even when its type filter was ignored.",
+    "mutation": "Restoring node_type in each now type-dependent query selected a non-socket and failed its premise.",
+    "success": "Both audit and unique-ranker setups select an actual jewel socket and exercise the intended unallocated socket behavior.",
+    "sha256": "a8e6fcbfabfbce00e4d14abfde253ffaaf0c769a0f11673eba40de17ad152810"
+  }
+}

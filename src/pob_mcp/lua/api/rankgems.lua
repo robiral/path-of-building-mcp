@@ -55,12 +55,13 @@ function M.calc_rank_gems(args)
 	local curses, limit = activeCurses(), U.output().EnemyCurseLimit
 	local group = { label = "pob-mcp rank_gems", enabled = true, slotEnabled = true, includeInFullDPS = false, mainActiveSkill = 1, gemList = {} }
 	local rows = {}
+	local level, quality = tonumber(args.level), tonumber(args.quality) or 20
 	table.insert(list, group)
 	-- SAFETY: the temporary group is removed again even when a calculation fails.
 	local ok, err = pcall(function()
 		for _, gemData in ipairs(candidates(types, args)) do
 			group.gemList[1] = { nameSpec = gemData.name, gemId = gemData.id, skillId = gemData.grantedEffectId, gemData = gemData,
-				level = tonumber(args.level) or gemData.naturalMaxLevel or 20, quality = tonumber(args.quality) or 20, enabled = true,
+				level = level or gemData.naturalMaxLevel or 20, quality = quality, enabled = true,
 				enableGlobal1 = true, enableGlobal2 = false, count = 1 }
 			if ctx.budget.expired() then
 				ctx.truncated = true
@@ -79,7 +80,8 @@ function M.calc_rank_gems(args)
 		error(err, 0)
 	end
 	return U.rankResult(ctx, rows, args.limit, { kind = kind, curses = kind == "curse" and { active = curses, limit = limit } or nil,
-		note = "gain = the stat change from adding the gem in its own group (max level, 20 quality, unsocketed); fits = mana and "
+		note = "gain = the stat change from adding the gem in its own group (" .. (level and "level " .. level or "max level")
+			.. ", " .. quality .. " quality, unsocketed); fits = mana and "
 			.. "life stay unreserved-positive with it. replacesCurse marks curses past the enemy's curse limit. Add with add_skill_group." })
 end
 

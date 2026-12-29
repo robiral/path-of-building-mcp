@@ -6,7 +6,7 @@ local HISTORY_LIMIT = 40
 U.history = {}
 
 function U.checkpoint(label)
-	table.insert(U.history, { label = label, xml = U.saveXML() })
+	table.insert(U.history, { label = label, xml = U.saveXML(), name = U.build().buildName })
 	if #U.history > HISTORY_LIMIT then
 		table.remove(U.history, 1)
 	end

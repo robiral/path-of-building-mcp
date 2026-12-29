@@ -1,0 +1,20 @@
+{
+  "root_cause": "The passive probe iterated only the new numeric keys and missed outputs removed by allocation.",
+  "prevention": "Compare both numeric snapshots, including zero-valued outputs absent after allocation.",
+  "scope": "Reviewed the embedded NODE_ALONE probe, numeric exclusions and its no-change and contextual consumers. One comparison was directional.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "tests/test_engine_verification.py",
+    "tests/test_pob_verification.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob_verification.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_pob_verification.py::test_node_probe_detects_disappearing_numeric_output",
+    "failure": "A removed Speed value escaped the previous changed-key list.",
+    "mutation": "Removing the reverse membership scan lost Speed from the synthetic result.",
+    "success": "A changed Life, added Mana and removed zero Speed all appear exactly once.",
+    "sha256": "183f75adc560ba0a72031b8f16ac70cbb4340d90b0e0121d4308b463508feddc"
+  }
+}

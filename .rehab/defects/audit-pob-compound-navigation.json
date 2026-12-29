@@ -1,0 +1,20 @@
+{
+  "root_cause": "The right-hand expression scanner treated safe access as the end of a compound assignment.",
+  "prevention": "Continue across safe postfix operators before finding the end of the grouped expression.",
+  "scope": "Scanned expression boundaries, compound rewrites and safe-navigation lowering for fields, indices, methods and chains. All use one operand scanner.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/luasyntax.py",
+    "tests/test_pob_inputs.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob_inputs.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_pob_inputs.py::test_compound_assignment_groups_safe_access_and_fallback",
+    "failure": "A nil-safe access with an or fallback attempted arithmetic on nil instead of adding two.",
+    "mutation": "Disabling safe postfix handling broke all four combined syntax cases in stock LuaJIT.",
+    "success": "Fields, indices, methods and chains respect the fallback and multiplication groups the full expression.",
+    "sha256": "70bf052a22bf2f89affe682d40711084d450990de335be7ad9f1cdd1c06e809d"
+  }
+}

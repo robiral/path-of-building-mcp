@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 from conftest import requires_pob
-from pob_mcp import knowledge, paths
-from pob_mcp.paths import KNOWLEDGE_DIR
+from pob_mcp import knowledge
+from test_guide_covens import _guide, _pob_src
 
 NEW_TOPICS = ("layering", "triggers", "minions", "scaling")
 
@@ -61,16 +60,6 @@ KEY_TREE_NODES = (
     "Resolute Technique",
     "Precise Technique",
 )
-
-
-def _guide(topic: str) -> str:
-    return (KNOWLEDGE_DIR / f"{topic}.md").read_text(encoding="utf-8")
-
-
-def _pob_src() -> Path:
-    root = paths.find_pob_root()
-    assert root is not None
-    return root / "src"
 
 
 def test_new_guides_registered_and_non_empty():

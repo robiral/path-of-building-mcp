@@ -1,0 +1,20 @@
+{
+  "root_cause": "A node-name allowlist suppressed every mismatch for three nodes, including missing pages.",
+  "prevention": "Require real comparison outcomes and match only the known alternate wording, extra Ramako line or proxy name.",
+  "scope": "Checked both directions of passive parity, the neighboring mastery exception and the pinned standard and ruthless tree text. No live pages were fetched.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "tests/test_live_poedb.py",
+    "tests/test_pob_verification.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob_verification.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_pob_verification.py::test_known_differences_require_a_page_and_specific_text",
+    "failure": "Missing pages and unrelated extra stats were treated as known differences solely by node name.",
+    "mutation": "Restoring broad name acceptance failed offline controls for all three exceptions.",
+    "success": "Synthetic known wording is accepted. Missing pages and new missing or extra stats are rejected for every exception.",
+    "sha256": "183f75adc560ba0a72031b8f16ac70cbb4340d90b0e0121d4308b463508feddc"
+  }
+}

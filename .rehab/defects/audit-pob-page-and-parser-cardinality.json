@@ -1,0 +1,22 @@
+{
+  "root_cause": "Positive metadata or valid source lists concealed missing rows in three data pages and three parser comparisons.",
+  "prevention": "Check returned page lengths against count and limit, and compare parser output lines with the exact input sequence before testing content.",
+  "scope": "Reviewed data page limits and calc_parse_mod callers in the data, estimates, matcher and verification suites. Six outputs lacked population guards.",
+  "found": 6,
+  "fixed": 6,
+  "paths": [
+    "tests/test_engine_data.py",
+    "tests/test_engine_estimates.py",
+    "tests/test_engine_matcher.py",
+    "tests/test_engine_verification.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_data.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_engine_data.py::test_search_bases_sorted_by_level tests/test_engine_data.py::test_search_mods_influence_unlocks_mods tests/test_engine_data.py::test_search_enchantments tests/test_engine_estimates.py::test_pact_boons_are_parseable_and_averaged_over_the_build_pact_rate tests/test_engine_matcher.py::test_lines_without_a_matching_option_get_a_reason_or_a_model tests/test_engine_verification.py::test_ignored_lines_come_with_working_models",
+    "failure": "Empty pages and dropped modifier results left the previous content-only predicates true.",
+    "mutation": "Clearing each of the three pages and separately dropping one parse row at each of three sites failed their new assertions.",
+    "success": "Ring, Shaper and enchantment pages meet their limits. Pact, retaliation and full custom-mod lines all survive in order.",
+    "sha256": "42562173466fd4f7fb6121a647347a462eafaab68c229116ab5340f9bf82250b"
+  }
+}

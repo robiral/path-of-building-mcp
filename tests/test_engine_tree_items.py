@@ -57,6 +57,14 @@ def test_deallocate_removes_dependents(witch):
     assert first_step["allocated"] is True
     removed = witch.call("tree_deallocate", nodes=["Arcanist's Dominion"])
     assert removed["passivePointsUsed"] == used - 1
+    witch.call("tree_allocate", nodes=["Arcanist's Dominion"])
+    parent = witch.call("tree_node", node="Arcanist's Dominion")["linked"]
+    allocated = [step for step in parent if step["allocated"]]
+    assert len(allocated) == 1
+    branch = witch.call("tree_deallocate", nodes=[allocated[0]["id"]])
+    assert "Arcanist's Dominion" in branch["removed"][0]["alsoRemoved"]
+    assert branch["passivePointsUsed"] == used - 2
+    assert not witch.call("tree_node", node="Arcanist's Dominion")["allocated"]
 
 
 def test_mastery_requires_effect_and_applies_it(witch):
