@@ -1,0 +1,23 @@
+{
+  "root_cause": "Both named readers selected IDs from one set while testing slot visibility against another active set.",
+  "prevention": "Project weapon, parent socket, tree version, extra ring and jewel state from the requested set and spec. Keep hidden pricing slots separate.",
+  "scope": "Traced both readers through setItems, pinned ItemsTab callbacks, items_list and pricing conversion. Live item listing retains its default visibility.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob_mcp/lua/api/items.lua",
+    "src/pob_mcp/lua/api/loadouts.lua",
+    "src/pob_mcp/toolset_prices.py",
+    "src/pob_mcp/prices_build.py",
+    "tests/test_pob_loadouts.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob_loadouts.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_pob_loadouts.py::test_named_gear_ignores_unrelated_weapon_switch",
+    "failure": "Reading Default while Other used weapon set two showed Weapon 1 Swap instead of Weapon 1.",
+    "mutation": "Replacing target weapon selection with the live slot callback returned the swap weapon for Default.",
+    "success": "The named loadout and named item set agree, the other set has opposite visibility and the exported build is unchanged.",
+    "sha256": "63d7ad9313d93e6a6fe2f394ad09594de1f355327557fa230594175922d941e2"
+  }
+}

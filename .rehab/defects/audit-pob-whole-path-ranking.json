@@ -1,0 +1,20 @@
+{
+  "root_cause": "Late budget expiry and distant ascendancy candidates could both substitute a node-only gain for a whole path.",
+  "prevention": "Score all multi-point paths with the calculator and omit unscored rows while marking deadline truncation.",
+  "scope": "Inspected candidate screening, add and removal scoring, point normalization and rank output. Two add-mode shortcuts mislabelled the result.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob_mcp/lua/api/power.lua",
+    "tests/test_pob_path_budget.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob_path_budget.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_pob_path_budget.py::test_multi_step_scores_are_calculated_or_omitted tests/test_pob_path_budget.py::test_multi_step_scores_are_calculated_or_omitted[True]",
+    "failure": "A two-point ascendancy path reported 10 instead of 20. A late deadline returned an unmarked node-only score.",
+    "mutation": "Allowing an expired candidate to keep its gain and bypassing ascendancy path scoring each failed the controlled-clock test.",
+    "success": "Both paths score 20 with time available. Expired paths are omitted and truncation is set.",
+    "sha256": "c83557ac8f50f1603ea722590a000596b0dae193933e01f9dc55398764fb2e33"
+  }
+}

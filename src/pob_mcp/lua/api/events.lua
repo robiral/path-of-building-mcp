@@ -3,11 +3,9 @@
 local U = POBMCP.util
 local M = {}
 
-local function round(value)
-	return value and U.round(value, 2)
-end
+local round = U.round
 
-local function mainIs(skillType)
+function U.mainIs(skillType)
 	local env = U.env()
 	local skill = env and env.player and env.player.mainSkill
 	return skill ~= nil and skill.skillTypes[skillType] == true
@@ -16,7 +14,7 @@ end
 -- WHY: PoB's Speed output is the main skill's uses (attacks or casts) per second, the only use rate it calculates.
 local function perSecond(out, perUse, skillType, kind, lines)
 	local values = { perUse = round(perUse) }
-	if skillType and not mainIs(skillType) then
+	if skillType and not U.mainIs(skillType) then
 		return { values = values, how = "make " .. kind .. " skill the main skill (set_main_skill) to get a rate per second" }
 	end
 	local rate = perUse * (out.Speed or 0)
@@ -326,7 +324,7 @@ U.addGapEstimates({
 	{ "^Gain a Void Charge every ([%d%.]*) ?seconds?$", false, function(out, interval)
 		local charges = 1 / (tonumber(interval) or 1)
 		local values = { voidChargesPerSecond = round(charges) }
-		if mainIs(SkillType.Attack) then
+		if U.mainIs(SkillType.Attack) then
 			values.attacksPerSecond, values.voidShotsPerSecond = round(out.Speed), round(math.min(out.Speed or 0, charges))
 		end
 		return { values = values, how = "each arrow fired with a non-triggered skill consumes a charge to trigger Void Shot, "

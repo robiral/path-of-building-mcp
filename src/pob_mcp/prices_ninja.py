@@ -126,7 +126,6 @@ class Ninja:
         try:
             return self.resolve_league(league), None
         except net.NetError as exc:
-            given = (league or "").strip()
             if given.lower() in _DEFAULT_WORDS:
                 given = os.environ.get(LEAGUE_ENV, "").strip()
             if not given or given.lower() in _HC_ALIASES or re.search(r"\bssf\b|solo self.found", given.lower()):
@@ -191,7 +190,7 @@ class Ninja:
 
         A poe.ninja type that cannot be fetched counts as empty and is described in ``failures`` when given.
         """
-        wanted = [names] if isinstance(names, str) else list(names)
+        wanted = [names] if isinstance(names, str) else list(dict.fromkeys(names))
         types = self._types(item_type)
         per_divine = self.rates(league)["chaosPerDivine"]
         filters = {"gem_level": gem_level, "gem_quality": gem_quality, "corrupted": corrupted, "links": links}

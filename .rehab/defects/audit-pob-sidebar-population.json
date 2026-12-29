@@ -1,0 +1,19 @@
+{
+  "root_cause": "An empty label list satisfied both sweeps and a missing finite-value check counted as a match.",
+  "prevention": "Require eligible labels on each build and explicit matches on finite numeric results with breakdown sections.",
+  "scope": "Reviewed both sidebar loops, native verifyBreakdown exclusions and fixed archetype verification. Two sweeps lacked populated result checks.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "tests/test_engine_coverage.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_coverage.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_engine_coverage.py::test_every_sidebar_stat_is_explained[spell] tests/test_engine_coverage.py::test_every_active_gem_calculates_and_every_sidebar_stat_is_explained",
+    "failure": "An empty sidebar satisfied the previous size bound and numeric values with no check defaulted to true.",
+    "mutation": "Clearing the labels and independently removing numeric verification each failed its sweep.",
+    "success": "Fixed builds have labels and every active gem has finite numeric checks with matching results.",
+    "sha256": "7dc9b074a6ca457f9679b1b1695d1d02fdf539c8b94cc8e64efbc662ba235f02"
+  }
+}

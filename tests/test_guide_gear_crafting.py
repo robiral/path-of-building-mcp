@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import ast
 import re
-from pathlib import Path
 
 import pytest
 
 from conftest import requires_pob
-from pob_mcp import knowledge, paths
-from pob_mcp.paths import KNOWLEDGE_DIR
+from pob_mcp import knowledge
+from test_guide_covens import _guide, _pob_src
 
 UNIQUES = (
     "Progenesis", "Taste of Hate", "Bottled Faith", "Dying Sun", "Oriath's End", "Rumi's Concoction",
@@ -55,16 +54,6 @@ PRISMATIC_ANOINTS = (
 RECIPE_BASES = {"Granite Flask", "Divine Life Flask", "Large Cluster Jewel", "Small Cluster Jewel"}
 RECIPE = re.compile(r"^craft_rare\((.*)\)$", re.M)
 ENGINE_ARGS = {"item_level": "itemLevel"}
-
-
-def _guide(topic: str) -> str:
-    return (KNOWLEDGE_DIR / f"{topic}.md").read_text(encoding="utf-8")
-
-
-def _pob_src() -> Path:
-    root = paths.find_pob_root()
-    assert root is not None
-    return root / "src"
 
 
 def _recipes() -> list[dict]:

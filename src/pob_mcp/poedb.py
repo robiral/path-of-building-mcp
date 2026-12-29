@@ -42,7 +42,6 @@ class _TextExtractor(HTMLParser):
         self.stack.append((tag, skip))
         if skip:
             self.skip_depth += 1
-            return
         if self.skip_depth:
             return
         if tag in ("td", "th"):
@@ -176,12 +175,15 @@ class PoeDB:
                 while len(self._pages) > 64:
                     self._pages.pop(next(iter(self._pages)))
         if find:
-            hit = text.lower().find(find.lower())
-            if hit < 0:
+            match = re.search(re.escape(find), text, re.IGNORECASE)
+            if match is None:
                 headings = [line for line in text.splitlines() if line.startswith("#")][:HEADING_LIMIT]
                 note = f"'{find}' is not on this page. Its headings:\n" + "\n".join(headings) if headings else f"'{find}' is not on this page."
                 return {"url": url, "found": False, "totalChars": len(text), "headings": headings, "text": note}
-            offset = max(0, text.rfind("\n", 0, max(0, hit - 200)) + 1)
+            context = min(200, max(0, max_chars - len(find)))
+            start = max(0, match.start() - context)
+            line = text.rfind("\n", 0, start) + 1
+            offset = line if match.end() - line <= max_chars else start
         chunk = text[offset : offset + max_chars]
         end = offset + len(chunk)
         return {

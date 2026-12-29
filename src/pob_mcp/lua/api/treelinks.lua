@@ -2,10 +2,6 @@
 local U = POBMCP.util
 local M = {}
 
-local function nodeName(node)
-	return node.dn or node.name or ("#" .. tostring(node.id))
-end
-
 function M.tree_export_url()
 	local current = U.build().spec
 	return { url = current:EncodeURL(treeVersions[current.treeVersion].url), treeVersion = current.treeVersion }
@@ -32,18 +28,19 @@ end
 
 function M.tree_path(args)
 	local node = U.findNode(args.node)
+	local name = U.nodeSummary(node, false).name
 	if node.alloc then
-		return { node = nodeName(node), allocated = true, cost = 0 }
+		return { node = name, allocated = true, cost = 0 }
 	end
 	local path = U.allocationPath(node)
 	if not path then
-		return { node = nodeName(node), reachable = false }
+		return { node = name, reachable = false }
 	end
 	local steps = {}
 	for i = #path, 1, -1 do
 		table.insert(steps, U.nodeSummary(path[i]))
 	end
-	return { node = nodeName(node), cost = #path, path = steps }
+	return { node = name, cost = #path, path = steps }
 end
 
 return M

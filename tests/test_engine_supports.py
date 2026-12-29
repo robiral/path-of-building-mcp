@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from test_engine_audit_upgrade import cyclone
 
 from pob_mcp.engine import PobError
 
@@ -13,12 +14,6 @@ GEMS = ["Cyclone", "Melee Physical Damage"]
 
 def dps(engine):
     return engine.call("calc_stats", stats=["CombinedDPS"])["values"]["CombinedDPS"]
-
-
-def cyclone(engine):
-    engine.call("build_new", className="Marauder", level=90)
-    engine.call("items_equip", text="Rarity: Normal\nVaal Axe", slot="Weapon 1")
-    engine.call("skills_add_group", gems=GEMS, setMain=True, slot="Weapon 1")
 
 
 def test_gains_match_adding_the_gem(engine):

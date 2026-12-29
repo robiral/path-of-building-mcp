@@ -47,6 +47,7 @@ def test_uniques_sharing_a_title_are_each_named_by_base(blank):
 
 def test_search_bases_sorted_by_level(blank):
     result = blank.call("data_search_bases", type="Ring", limit=50)
+    assert len(result["bases"]) == min(result["count"], 50)
     levels = [b["levelRequirement"] for b in result["bases"]]
     assert result["count"] > 10 and levels == sorted(levels, reverse=True)
     assert all(b["type"] == "Ring" for b in result["bases"])
@@ -63,14 +64,24 @@ def test_search_mods_crafted_and_essence(blank):
     crafted = blank.call("data_search_mods", base="Iron Ring", source="crafted", query="Life")["mods"]
     assert crafted and all(m["source"] == "crafted" for m in crafted)
     essences = blank.call("data_search_mods", base="Iron Ring", source="essence", limit=5)["mods"]
-    assert essences and all(m["essence"].endswith(m["essence"].split(" of ")[-1]) for m in essences)
+    assert [(m["essence"], m["essenceTier"]) for m in essences] == [
+        ("Essence of Horror", 8), ("Deafening Essence of Suffering", 7), ("Shrieking Essence of Suffering", 6),
+        ("Screaming Essence of Suffering", 5), ("Wailing Essence of Suffering", 4),
+    ]
 
 
 def test_search_mods_influence_unlocks_mods(blank):
     plain = blank.call("data_search_mods", base="Iron Ring", query="Shaper")["count"]
     shaper = blank.call("data_search_mods", base="Iron Ring", query="Shaper", influences=["Shaper"])
     assert plain == 0 and shaper["count"] > 0
+    assert len(shaper["mods"]) == min(shaper["count"], 60)
     assert all("influence_mod" in m["tags"] for m in shaper["mods"])
+
+
+@pytest.mark.parametrize(("base", "each"), [("Iron Ring", 3), ("Cobalt Jewel", 2)])
+def test_search_mods_matches_rare_affix_limit(blank, base, each):
+    result = blank.call("data_search_mods", base=base, limit=1)
+    assert f"limit is {each} each" in result["note"]
 
 
 def test_search_mods_unknown_base(blank):
@@ -80,6 +91,7 @@ def test_search_mods_unknown_base(blank):
 
 def test_search_enchantments(blank):
     result = blank.call("data_search_enchantments", slot="Helmet", query="Arc")
+    assert len(result["enchantments"]) == min(result["count"], 40)
     assert result["count"] > 0 and all("arc" in (e["text"] + e["group"]).lower() for e in result["enchantments"])
 
 

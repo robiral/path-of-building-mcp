@@ -100,8 +100,6 @@ def test_sdist_ships_only_source_tests_and_docs(pyproject):
     roots = {entry.strip("/").split("/")[0] for entry in include}
     assert roots == {"src", "tests", "README.md", "LICENSE", "CHANGELOG.md"}
     assert all(entry.startswith("/") for entry in include), "unanchored patterns also match nested folders"
-    for forbidden in (".rehab", "tools", "tools/rehab", ".agents", ".github", "vendor"):
-        assert not any(entry.strip("/").startswith(forbidden) for entry in include)
 
 
 def test_readme_links_are_absolute():

@@ -1,0 +1,19 @@
+{
+  "root_cause": "The ranking test iterated over the returned rows without requiring the fixture listings to survive.",
+  "prevention": "Require both fake listings before checking each real engine stat delta and divine conversion.",
+  "scope": "Checked the MCP trade rank test and the neighboring offline two-listing fixture. One path lacked cardinality.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "tests/test_wave3_full_integration.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_wave3_full_integration.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_wave3_full_integration.py::test_trade_search_ranks_listings_with_pob",
+    "failure": "An empty post-ranking list bypassed every per-row delta assertion.",
+    "mutation": "Clearing listings after ranking now fails the expected count of two.",
+    "success": "Both fixture listings survive and have positive calculated deltas with the expected per-divine amounts.",
+    "sha256": "c0c182fa7c6215710a82d400374337cf0ec05263913f468576265c1ae0993fa9"
+  }
+}

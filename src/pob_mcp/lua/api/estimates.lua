@@ -2,9 +2,7 @@
 local U = POBMCP.util
 local M = {}
 
-local function round(value)
-	return value and U.round(value, 2)
-end
+local round = U.round
 
 -- WHY: PoB parses 'increased', 'reduced', 'more' and 'less' values as whole numbers only.
 local function whole(value)

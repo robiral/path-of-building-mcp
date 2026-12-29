@@ -5,21 +5,11 @@ local M = {}
 local ACT_LEVELS = { { 1, 0 }, { 12, 2 }, { 22, 4 }, { 32, 6 }, { 40, 7 }, { 44, 9 }, { 50, 12 }, { 54, 15 }, { 60, 18 }, { 64, 20 }, { 67, 23 } }
 local LAB_LEVELS = { { 33, 2 }, { 55, 4 }, { 68, 6 }, { 75, 8 } }
 
-local function questPointsAt(level)
+local function pointsAt(level, thresholds)
 	local points = 0
-	for _, act in ipairs(ACT_LEVELS) do
-		if level >= act[1] then
-			points = act[2]
-		end
-	end
-	return points
-end
-
-local function ascendancyPointsAt(level)
-	local points = 0
-	for _, lab in ipairs(LAB_LEVELS) do
-		if level >= lab[1] then
-			points = lab[2]
+	for _, threshold in ipairs(thresholds) do
+		if level >= threshold[1] then
+			points = threshold[2]
 		end
 	end
 	return points
@@ -91,8 +81,8 @@ function M.build_info()
 		level = level,
 		levelAutoMode = build.characterLevelAutoMode,
 		treeVersion = spec.treeVersion,
-		passivePoints = { used = used, availableAtLevel = math.min(level - 1, 99) + questPointsAt(level) + extra, maxAtLevel100 = 99 + 23 + extra },
-		ascendancyPoints = { used = ascUsed, availableAtLevel = ascendancyPointsAt(level), max = 8 },
+		passivePoints = { used = used, availableAtLevel = math.min(level - 1, 99) + pointsAt(level, ACT_LEVELS) + extra, maxAtLevel100 = 99 + 23 + extra },
+		ascendancyPoints = { used = ascUsed, availableAtLevel = pointsAt(level, LAB_LEVELS), max = 8 },
 		secondaryAscendancyPoints = secondaryUsed,
 		jewelSocketsAllocated = sockets,
 		bandit = config.bandit or "None",
@@ -232,7 +222,7 @@ function M.build_undo(args)
 	for _ = 1, math.min(steps, #U.history) do
 		entry = table.remove(U.history)
 	end
-	U.loadXML(entry.xml, U.build().buildName)
+	U.loadXML(entry.xml, entry.name or U.build().buildName)
 	U.recalc()
 	return { undone = entry.label, remaining = #U.history, info = M.build_info() }
 end
@@ -251,7 +241,7 @@ function M.build_snapshot(args)
 		number = number + 1
 		name = "snapshot " .. number
 	end
-	U.snapshots[name] = { xml = U.saveXML(), stats = U.statSnapshot() }
+	U.snapshots[name] = { xml = U.saveXML(), name = U.build().buildName, stats = U.statSnapshot() }
 	return { saved = name, snapshots = U.sortedKeys(U.snapshots) }
 end
 
@@ -261,7 +251,7 @@ function M.build_restore(args)
 		U.fail("No snapshot named '%s'. Existing: %s", tostring(args.name), table.concat(U.sortedKeys(U.snapshots), ", "))
 	end
 	U.transaction("restore " .. args.name, function()
-		U.loadXML(snap.xml, U.build().buildName)
+		U.loadXML(snap.xml, snap.name or U.build().buildName)
 	end)
 	return M.build_info()
 end

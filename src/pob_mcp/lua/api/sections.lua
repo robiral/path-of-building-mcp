@@ -279,7 +279,7 @@ end
 
 local DAMAGE_TYPES = { "Physical", "Lightning", "Cold", "Fire", "Chaos" }
 
-local function outputValue(actor, path)
+function U.outputValue(actor, path)
 	local value = actor.output
 	for part in path:gmatch("[^%.]+") do
 		value = type(value) == "table" and value[part] or nil
@@ -291,7 +291,7 @@ end
 local function formulaLines(colData, actor, mods)
 	local lines, seen = {}, {}
 	for path in colData.format:gmatch("{%d*:?output:([%w_%.]+)}") do
-		local value = outputValue(actor, path)
+		local value = U.outputValue(actor, path)
 		if not seen[path] and type(value) ~= "table" then
 			seen[path] = true
 			table.insert(lines, string.format("%s = %s", path, U.fmt(value or 0)))
@@ -329,7 +329,7 @@ local function cellBreakdown(args, actor, actorName)
 		local hand = colData.format:match("output:(%a+Hand)%.TotalMin")
 		local prefix = hand and (hand .. ".") or ""
 		for _, damageType in ipairs(colData.format:find("TotalMin", 1, true) and DAMAGE_TYPES or {}) do
-			if (tonumber(outputValue(actor, prefix .. damageType .. "Max")) or 0) > 0 then
+			if (tonumber(U.outputValue(actor, prefix .. damageType .. "Max")) or 0) > 0 then
 				for _, part in ipairs(U.renderDisplayData({ { breakdown = prefix .. damageType } }, actorName, args.maxRows)) do
 					part.label = part.label or (damageType .. " damage")
 					table.insert(sections, part)

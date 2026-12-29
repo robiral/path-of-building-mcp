@@ -167,12 +167,6 @@ local function derived(output, key, actor)
 		}, { { breakdown = "IgniteDPS" }, { breakdown = "IgniteDuration" } }
 	end
 	if key == "BurningGroundDPS" and num(key) > 0 then
-		if math.abs(num(key) - num("TotalDotInstance")) < 0.05 then
-			return {
-				"The skill's own damage over time is dealt as burning ground:",
-				string.format("= %.1f per second (TotalDotInstance)", num(key)),
-			}, { { breakdown = "FireDot" } }
-		end
 		return {
 			"base burning ground DPS (DropsBurningGround)",
 			"x (1 + increased fire/elemental damage) x more multipliers x (1 + fire damage over time multiplier)",

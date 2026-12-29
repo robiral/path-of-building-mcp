@@ -164,7 +164,9 @@ def test_pact_boons_are_parseable_and_averaged_over_the_build_pact_rate(engine):
     assert result["config"]["enemyCritChance"] == pytest.approx(5 * (1 - active / 12), abs=0.01)
     lines = result["customMod"].split("\n")
     assert lines[3] == f"{round(50 * active / 12)}% increased Damage"
-    assert all(entry["supported"] for entry in engine.call("calc_parse_mod", text=lines)["results"])
+    parsed = engine.call("calc_parse_mod", text=lines)["results"]
+    assert [entry["line"] for entry in parsed] == lines
+    assert all(entry["supported"] for entry in parsed)
     before = stats(engine, "FireResist")["FireResist"]
     engine.call("config_custom_mods", text=result["customMod"])
     assert stats(engine, "FireResist")["FireResist"] == before + round(20 * active / 12)

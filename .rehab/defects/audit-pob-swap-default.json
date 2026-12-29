@@ -1,0 +1,20 @@
+{
+  "root_cause": "The nested weapon swap omitted the default set that the direct MCP call supplies.",
+  "prevention": "Forward the registered weapon swap default when set is omitted and compare its dispatched arguments with the direct call.",
+  "scope": "Compared all registered what-if tools to direct dispatch, including the Lua swap handler which requires a numeric set.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/toolset_calc_data.py",
+    "tests/test_wave3_full_integration.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_wave3_full_integration.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_wave3_full_integration.py::test_what_if_preserves_omitted_weapon_swap_default",
+    "failure": "An omitted set dispatched an empty table while the direct call sent set 2.",
+    "mutation": "Disabling default forwarding restored the empty table and failed dispatch parity.",
+    "success": "Omitting set dispatches set 2. Explicit parameter mapping remains covered for all allowlisted methods.",
+    "sha256": "c0c182fa7c6215710a82d400374337cf0ec05263913f468576265c1ae0993fa9"
+  }
+}

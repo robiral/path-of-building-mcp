@@ -1,0 +1,21 @@
+{
+  "root_cause": "Undo checkpoints and named snapshots stored XML without the separate build name.",
+  "prevention": "Record the build name alongside each XML payload and restore it independently of the snapshot label.",
+  "scope": "Reviewed history checkpoints, rollback, build undo, named snapshots, restore and export. The transaction failure path already saved its original name.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob_mcp/lua/api/history.lua",
+    "src/pob_mcp/lua/api/build.lua",
+    "tests/test_pob_loadouts.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob_loadouts.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_pob_loadouts.py::test_checkpoint_restores_build_name_and_contents[False] tests/test_pob_loadouts.py::test_checkpoint_restores_build_name_and_contents[True]",
+    "failure": "Restoring a level 77 character from a level 55 replacement kept the name Replacement in both paths.",
+    "mutation": "Reading the current name instead of the stored one independently broke undo and snapshot restoration.",
+    "success": "Undo and restore both return the original name and level with a distinct snapshot label.",
+    "sha256": "63d7ad9313d93e6a6fe2f394ad09594de1f355327557fa230594175922d941e2"
+  }
+}

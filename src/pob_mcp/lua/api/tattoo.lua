@@ -46,10 +46,10 @@ function U.tattooEntry(node)
 end
 
 --- Every tattooed or runegrafted node, and the tattoo count toward the 50 cap (Runegrafts do not count).
-function U.tattooOverrides()
-	local current, out, count = spec(), {}, 0
-	for _, id in ipairs(U.sortedKeys(current.hashOverrides)) do
-		local override = current.hashOverrides[id]
+function U.tattooOverrides(current)
+	current = current or spec()
+	local out, count = {}, 0
+	for id, override in pairs(current.hashOverrides or {}) do
 		local original = current.tree.nodes[id]
 		table.insert(out, { node = id, original = original and original.dn or nil, tattoo = override.dn,
 			kind = isRunegraft(override) and "runegraft" or "tattoo" })
@@ -64,13 +64,14 @@ end
 function M.tree_search_tattoos(args)
 	local nodes, node = tattooData(), args.node and U.findNode(args.node)
 	local kind = args.kind and U.lower(args.kind)
-	if kind and kind ~= "tattoo" and kind ~= "runegraft" then
-		U.fail("kind must be tattoo or runegraft")
+	if kind and kind ~= "tattoo" and kind ~= "runegraft" and kind ~= "ascendancy" then
+		U.fail("kind must be tattoo, runegraft or ascendancy")
 	end
 	local results = {}
 	for key, tattoo in pairs(nodes) do
 		local text = key .. " " .. (tattoo.dn or "") .. " " .. table.concat(tattoo.sd or {}, " ")
-		if (not kind or entry(key, tattoo).kind == kind) and U.matches(text, args.query)
+		local ascendancy = kind == "ascendancy" and (tattoo.overrideType or ""):find("^AscendancyTattoo")
+		if (not kind or ascendancy or entry(key, tattoo).kind == kind) and U.matches(text, args.query)
 			and (node and fits(tattoo, node, args.includeLegacy) or not node and (args.includeLegacy or not tattoo.legacy)) then
 			table.insert(results, entry(key, tattoo))
 		end

@@ -1,0 +1,20 @@
+{
+  "root_cause": "Two test output settings used setdefault and kept inherited home and build locations.",
+  "prevention": "Test startup resolves the read-only checkout first, then replaces both write roots with session-owned directories.",
+  "scope": "Checked paths discovery, engine startup, hardening saves, stdio overrides and sandbox probe writes. Both inherited variables enter through conftest.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "tests/conftest.py",
+    "tests/test_pob_isolation.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob_isolation.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_pob_isolation.py::test_inherited_output_directories_stay_untouched",
+    "failure": "A synthetic inherited home remained selected instead of the fresh test directory.",
+    "mutation": "Restoring setdefault separately for home and builds broke the corresponding path assertion.",
+    "success": "The synthetic checkout stayed discoverable and probe writes reached neither inherited directory.",
+    "sha256": "3859a777cf43875708052f766d0effd08e670e26761414191aed7a19cc58c14c"
+  }
+}

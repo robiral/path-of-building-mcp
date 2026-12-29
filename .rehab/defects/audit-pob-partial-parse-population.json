@@ -1,0 +1,19 @@
+{
+  "root_cause": "Tree coverage checked only surviving parser rows and skipped the partial modifier population.",
+  "prevention": "Compare input lines in order and compare partial modifier counts to the standalone PoB parser, including legitimate zero-mod fragments.",
+  "scope": "Inspected tree node classifications and the standalone parse endpoint. Pinned preprocessing can mark partial lines whose standalone parse has zero mods.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "tests/test_engine_coverage.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_coverage.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_engine_coverage.py::test_tree_coverage_is_exhaustive_and_consistent",
+    "failure": "An omitted parser result still satisfied the old all predicates.",
+    "mutation": "Dropping one parse row failed line-for-line correspondence.",
+    "success": "All sampled rows match in order. Unrecognized rows stay empty and partial rows have the expected counts and unsupported fragments.",
+    "sha256": "7dc9b074a6ca457f9679b1b1695d1d02fdf539c8b94cc8e64efbc662ba235f02"
+  }
+}

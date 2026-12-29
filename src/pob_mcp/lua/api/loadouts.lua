@@ -153,6 +153,24 @@ function U.otherItemUsers(itemId)
 	return users
 end
 
+function U.setItems(itemSet, spec)
+	local tab, out, side = U.build().itemsTab, {}, {}
+	for _, slot in ipairs(tab.orderedSlots) do
+		local state = not slot.nodeId and itemSet[slot.slotName]
+		local id = slot.nodeId and spec.allocNodes[slot.nodeId] and spec.jewels[slot.nodeId] or state and state.selItemId
+		local item = id and tab.items[id]
+		if item then
+			local shown, secondary = U.setSlotShown(slot, itemSet, spec)
+			if shown or secondary then
+				local entry = U.itemSummary(item, true)
+				entry.slot = slot.slotName
+				table.insert(shown and out or side, entry)
+			end
+		end
+	end
+	return out, side[1] and side or nil
+end
+
 --- One loadout's items and skills, read without switching to it; the active loadout when no name is given.
 function M.build_loadout_read(args)
 	local build = U.build()
@@ -173,7 +191,9 @@ function M.build_loadout_read(args)
 		table.insert(skills, U.skillGroupEntry(group, index, live))
 	end
 	local itemSet = build.itemsTab.itemSets[loadout.itemSetId] or {}
-	return { loadout = name, items = U.setItems(itemSet, build.treeTab.specList[loadout.specId]), skills = skills }
+	local spec = build.treeTab.specList[loadout.specId]
+	local items, side = U.setItems(itemSet, spec)
+	return { loadout = name, items = items, sideItems = side, skills = skills, overrides = U.tattooOverrides(spec) or {} }
 end
 
 --- An item set id from its id or title.
@@ -198,7 +218,8 @@ function M.build_item_set_read(args)
 	local build = U.build()
 	local id = U.findItemSet(args.nameOrId or args.name or args.id or build.itemsTab.activeItemSetId)
 	local itemSet = build.itemsTab.itemSets[id]
-	return { itemSet = { id = id, title = itemSet.title or "Default" }, items = U.setItems(itemSet, build.spec) }
+	local items, side = U.setItems(itemSet, build.spec)
+	return { itemSet = { id = id, title = itemSet.title or "Default" }, items = items, sideItems = side }
 end
 
 function M.build_loadout_list()

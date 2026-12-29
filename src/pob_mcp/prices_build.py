@@ -81,7 +81,7 @@ def _trade_priced(item: dict) -> bool:
 
 
 def _side_slot(entry: dict) -> bool:
-    slot = str(entry.get("slot") or "")
+    slot = str(entry.get("slot") or "").rsplit(": ", 1)[-1]
     hidden = entry.get("shown") is False or entry.get("active") is False or bool(entry.get("hidden"))
     return bool(_SWAP.search(slot)) or (bool(_GRAFT.match(slot)) and hidden)
 
@@ -274,7 +274,8 @@ def price_rares(ledger: Ledger, trade: Trade, league: str, rares: list[tuple[str
 
 def price_build(ninja: Ninja, trade: Trade, items: dict, skills: dict, league: str | None, include_rares: bool,
                 rare_limit: int, *, anoint_recipes: dict[str, list[str]] | None = None,
-                overrides: list[str] | None = None, notes: list[str] | None = None) -> dict:
+                overrides: list[str] | None = None, notes: list[str] | None = None,
+                failures: dict[str, list[str]] | None = None) -> dict:
     """Price the equipped items, gems, anoints and tattoos of an items_list(detail=True) / skills_list pair.
 
     Weapon-swap and hidden Graft slots are priced under ``excludedSlots``, outside the total. Anoints are priced
@@ -284,6 +285,9 @@ def price_build(ninja: Ninja, trade: Trade, items: dict, skills: dict, league: s
     per_divine = float(ninja.rates(name)["chaosPerDivine"])
     entries = [entry for entry in seq(items.get("equipped")) if isinstance(entry, dict) and isinstance(entry.get("item"), dict)]
     ledger = Ledger(per_divine, {str(entry.get("slot")) for entry in entries if _side_slot(entry)})
+    for kind, messages in (failures or {}).items():
+        for message in messages:
+            ledger.fail(kind, message)
     equipped = [(str(entry.get("slot")), entry["item"]) for entry in entries]
     viscera = [(slot, item) for slot, item in equipped if item.get("type") == "Viscera"]
     rest = [(slot, item) for slot, item in equipped if item.get("type") != "Viscera"]

@@ -41,7 +41,7 @@ local function buildMasteryEffectNode(spec, node, effect)
 	return effectNode
 end
 
-local function effectAssignedElsewhere(spec, node, effectId)
+function U.effectAssignedElsewhere(spec, node, effectId)
 	for nodeId, selected in pairs(spec.masterySelections) do
 		if selected == effectId and nodeId ~= node.id then
 			return true
@@ -113,7 +113,7 @@ local function rankAdd(args, statTable, calcFunc, base, budget)
 				if includeMasteries and not (spec.hashOverrides and spec.hashOverrides[nodeId]) then
 					for _, option in ipairs(node.masteryEffects or {}) do
 						local effect = spec.tree.masteryEffects[option.effect]
-						if effect and not effectAssignedElsewhere(spec, node, option.effect) then
+						if effect and not U.effectAssignedElsewhere(spec, node, option.effect) then
 							local effectNode = buildMasteryEffectNode(spec, node, effect)
 							if effectNode.modKey ~= "" then
 								evaluate(effectNode, effectNode.modKey, {
@@ -131,20 +131,24 @@ local function rankAdd(args, statTable, calcFunc, base, budget)
 	end
 	table.sort(candidates, function(a, b) return a.gain > b.gain end)
 	local pathBudget = math.min(#candidates, (args.limit or 20) * 3)
+	local scored = {}
 	for i = 1, pathBudget do
 		local entry = candidates[i]
-		entry.pathGain = entry.gain
-		if entry.distance > 1 and not budget.expired() and not entry.node.ascendancyName then
-			local addNodes = entry.effectNode and pathSet(entry.node, entry.effectNode) or pathSet(entry.node)
+		if entry.distance <= 1 then
+			entry.pathGain = entry.gain
+		elseif budget.expired() then
+			truncated = true
+		else
+			local addNodes = pathSet(entry.node, entry.effectNode)
 			entry.pathGain = statOf(calcFunc({ addNodes = addNodes }, useFull), statTable) - base
 			evaluated = evaluated + 1
 		end
-		entry.perPoint = entry.pathGain / math.max(entry.distance, 1)
+		if entry.pathGain then
+			entry.perPoint = entry.pathGain / math.max(entry.distance, 1)
+			table.insert(scored, entry)
+		end
 	end
-	for i = pathBudget + 1, #candidates do
-		candidates[i] = nil
-	end
-	return candidates, evaluated, truncated
+	return scored, evaluated, truncated
 end
 
 local function rankRemove(args, statTable, calcFunc, base, budget)

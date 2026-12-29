@@ -242,15 +242,20 @@ local function blockSummary(block, index)
 	}
 end
 
+local function summaries(list)
+	local blocks = {}
+	for i, block in ipairs(list) do
+		table.insert(blocks, blockSummary(block, i))
+	end
+	return blocks
+end
+
 local function parseReport(text)
 	local unsupported = {}
-	for line in tostring(text or ""):gmatch("[^\n]+") do
-		local trimmed = U.clean(line)
-		if trimmed ~= "" then
-			local mods, extra = modLib.parseMod(trimmed)
-			if not mods or extra then
-				table.insert(unsupported, trimmed .. (extra and (" (unrecognised part: '" .. U.clean(extra) .. "')") or ""))
-			end
+	for _, trimmed in ipairs(U.splitLines(text)) do
+		local mods, extra = modLib.parseMod(trimmed)
+		if not mods or extra then
+			table.insert(unsupported, trimmed .. (extra and (" (unrecognised part: '" .. U.clean(extra) .. "')") or ""))
 		end
 	end
 	return unsupported
@@ -263,11 +268,7 @@ function M.config_custom_mods(args)
 	local list = set.customModsList
 	local mode = args.mode or (args.text and "add" or "list")
 	if mode == "list" then
-		local out = {}
-		for i, block in ipairs(list) do
-			table.insert(out, blockSummary(block, i))
-		end
-		return { blocks = out }
+		return { blocks = summaries(list) }
 	end
 	local result = U.mutate("config_custom_mods", function()
 		if mode == "add" then
@@ -318,11 +319,7 @@ function M.config_custom_mods(args)
 		configTab():UpdateControls()
 		configTab():BuildModList()
 	end)
-	local blocks = {}
-	for i, block in ipairs(list) do
-		table.insert(blocks, blockSummary(block, i))
-	end
-	result.blocks = blocks
+	result.blocks = summaries(list)
 	if args.text then
 		result.unsupportedLines = parseReport(args.text)
 	end

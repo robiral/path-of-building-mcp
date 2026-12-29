@@ -9,9 +9,7 @@ local MAP_MOD = { Physical = "Punishing", Elemental = "Mirrored" }
 local KIND_TYPES = { Physical = { "Physical" }, Elemental = { "Fire", "Cold", "Lightning" } }
 local TIER = { HIGH = 3, MED = 2, LOW = 1 }
 
-local function round(value)
-	return value and U.round(value, 2)
-end
+local round = U.round
 
 local function configInput()
 	local tab = U.build().configTab
@@ -111,7 +109,7 @@ local function meleeReflect()
 	local items, total = build.itemsTab, 0
 	for _, slot in pairs(items.slots) do
 		local item = slot.selItemId and items.items[slot.selItemId]
-		if item and not (slot.nodeId and not build.spec.allocNodes[slot.nodeId]) then
+		if item and U.slotShown(slot) then
 			for _, list in ipairs({ item.implicitModLines or {}, item.explicitModLines or {} }) do
 				for _, modLine in ipairs(list) do
 					for _, pattern in ipairs(item:CheckModLineVariant(modLine) and MELEE_REFLECT or {}) do

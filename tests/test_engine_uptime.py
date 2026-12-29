@@ -212,7 +212,12 @@ def test_bark_held_against_spell_hits(engine):
     assert values["attackHitsPerSecond"] == 0 and values["maximumBark"] == 10
     assert values["barkHeldAtLeast"] == pytest.approx(10 - 1 / 0.7, abs=0.01) and values["barkHeldAtMost"] == 10
     engine.call("config_set", values={"enemySpeed": 500})
+    balanced = estimate_with(engine, BARK)[1]
+    assert "config" not in balanced and "starting full" in balanced["how"]
+    assert balanced["values"]["barkHeldAtLeast"] == 8 and balanced["values"]["barkHeldAtMost"] == 10
+    engine.call("config_set", values={"enemySpeed": 400})
     assert estimate_with(engine, BARK)[1]["config"] == {"barkskinStacks": 0}
+    engine.call("config_set", values={"enemySpeed": 500})
     engine.call("config_custom_mods", text="+50% Chance to Block Spell Damage")
     found = estimate_with(engine, BARK)[1]
     assert found["values"]["unblockedSpellHitsPerSecond"] == 1 and found["values"]["barkHeldAtLeast"] == 8

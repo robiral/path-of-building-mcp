@@ -78,7 +78,9 @@ def test_lines_without_a_matching_option_get_a_reason_or_a_model(engine):
     take = models["up to a maximum of 50%"]
     assert deal["customMod"] == "Minions deal 150% increased Damage" and "after 5 seconds" in deal["derivation"]
     assert take["customMod"] == "Minions take 50% increased Damage" and "after 10 seconds" in take["derivation"]
-    parsed = engine.call("calc_parse_mod", text=[retaliation, deal["customMod"], take["customMod"]])["results"]
+    lines = [retaliation, deal["customMod"], take["customMod"]]
+    parsed = engine.call("calc_parse_mod", text=lines)["results"]
+    assert [entry["line"] for entry in parsed] == lines
     assert all(entry["supported"] for entry in parsed)
 
 

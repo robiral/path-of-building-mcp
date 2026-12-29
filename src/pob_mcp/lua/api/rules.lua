@@ -75,21 +75,6 @@ local function supportedWith(skill, stat)
 	return false
 end
 
--- WHY: PoB gives the support no weapon types, so it still applies the supported skills; the weapons the support allows
--- are those of the Fissure it triggers (axes, maces, sceptres, staves or unarmed, poedb).
-local function fissureWeapons()
-	local allowed = U.build().data.skills.TriggeredSupportFissure.weaponTypes
-	local broken = {}
-	for _, entry in ipairs(enabledSkills()) do
-		local weapon = entry.skill.actor.weaponData1.type
-		if supportedWith(entry.skill, "supported_skill_can_only_use_axe_mace_and_staff") and not allowed[weapon] then
-			broken[#broken + 1] = entry.name .. " (" .. weapon .. ")"
-		end
-	end
-	return result(broken, "skillsWithOtherWeapons", "the main hand weapon cannot use these supported skills, while PoB "
-		.. "still calculates them; wield an axe, mace, sceptre or staff (or remove the support)")
-end
-
 -- WHY: every copy counts here (the same minion skill may sit in a supported group and in another one).
 local function supportedSkills(stat)
 	local found = {}
@@ -99,6 +84,21 @@ local function supportedSkills(stat)
 		end
 	end
 	return found
+end
+
+-- WHY: PoB gives the support no weapon types, so it still applies the supported skills; the weapons the support allows
+-- are those of the Fissure it triggers (axes, maces, sceptres, staves or unarmed, poedb).
+local function fissureWeapons()
+	local allowed = U.build().data.skills.TriggeredSupportFissure.weaponTypes
+	local broken = {}
+	for _, entry in ipairs(supportedSkills("supported_skill_can_only_use_axe_mace_and_staff")) do
+		local weapon = entry.skill.actor.weaponData1.type
+		if not allowed[weapon] then
+			broken[#broken + 1] = entry.name .. " (" .. weapon .. ")"
+		end
+	end
+	return result(broken, "skillsWithOtherWeapons", "the main hand weapon cannot use these supported skills, while PoB "
+		.. "still calculates them; wield an axe, mace, sceptre or staff (or remove the support)")
 end
 
 local function eternalBlessing()
@@ -199,9 +199,9 @@ U.addGapEstimates({
 	end },
 	{ "^This Gem can only Support Skill Gems requiring Level (%d+) or lower$", false, function(_, level)
 		local tooHigh = {}
-		for _, entry in ipairs(enabledSkills()) do
+		for _, entry in ipairs(supportedSkills("local_support_gem_max_skill_level_requirement_to_support")) do
 			local required = entry.skill.activeEffect.grantedEffectLevel.levelRequirement or 0
-			if supportedWith(entry.skill, "local_support_gem_max_skill_level_requirement_to_support") and required > level then
+			if required > level then
 				tooHigh[#tooHigh + 1] = entry.name .. " (requires level " .. required .. ")"
 			end
 		end

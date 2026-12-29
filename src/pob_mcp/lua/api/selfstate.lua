@@ -13,9 +13,7 @@ local AURA_LINE = "Curse Auras from Socketed Skills also affect you"
 local BLADE_SOURCES = { ["Bladefall"] = true, ["Bladefall of Trarthus"] = true,
 	["Ethereal Knives of Lingering Blades"] = true }
 
-local function round(value)
-	return value and U.round(value, 2)
-end
+local round = U.round
 
 local function skills()
 	local env = U.env()

@@ -1,0 +1,20 @@
+{
+  "root_cause": "Name-based deduplication hid later supported copies from two group-sensitive restrictions.",
+  "prevention": "Filter every enabled skill by its actual support before checking weapon type or required level. Name-only restrictions keep their deduplication.",
+  "scope": "Reviewed enabledSkills and supportedSkills consumers against per-group active effects. Fissure and support level checks depended on the first copy.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob_mcp/lua/api/rules.lua",
+    "tests/test_engine_rules.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_rules.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_engine_rules.py::test_fissure_names_supported_skills_the_main_hand_cannot_use tests/test_engine_rules.py::test_bane_names_the_curses_above_its_level_cap",
+    "failure": "Earlier unlinked Leap Slam and Vulnerability copies made invalid linked groups report followsRule true.",
+    "mutation": "Restoring the first-copy scan independently missed the weapon and level violations.",
+    "success": "Both linked copies are reported and the legal weapon and level neighbors still pass.",
+    "sha256": "789caaec7d9472c269e721d9601d6fc533f72ed5dbd2a158acaf5bfc9b90d088"
+  }
+}

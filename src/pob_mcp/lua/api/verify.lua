@@ -240,14 +240,6 @@ function U.verifyBreakdown(result, env, modNames, statKey)
 	end
 end
 
-local function outputAt(actor, path)
-	local value = actor.output
-	for part in path:gmatch("[^%.]+") do
-		value = type(value) == "table" and value[part] or nil
-	end
-	return value
-end
-
 -- WHY: '{p:mod:i,j}' cells show PoB's Combine over the listed modifiers, which their modifier tables must reproduce.
 local function modCellCheck(result, colData, actor)
 	local list = colData.format:match("{%d+:mod:([%d,]+)}")
@@ -302,7 +294,7 @@ function U.verifyCell(result, colData, actor)
 	end
 	result.sections = kept
 	local precision, path = colData.format:match("{(%d*):?output:([%w_%.:]+)}")
-	local value = path and outputAt(actor, path)
+	local value = path and U.outputValue(actor, path)
 	-- WHY: PoB prints a missing '{p:output:X}' as 0 and some outputs (ReqStrString) as numeric strings.
 	if path and value == nil and precision ~= "" then
 		value = 0

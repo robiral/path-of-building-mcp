@@ -1,0 +1,20 @@
+{
+  "root_cause": "The ranking note always stated maximum level and quality twenty even when the calculator used different inputs.",
+  "prevention": "Use the same parsed level and quality for candidate setup and the returned note.",
+  "scope": "Reviewed rank_gems input defaults, temporary groups and result notes. One fixed description disagreed with explicit settings.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/lua/api/rankgems.lua",
+    "tests/test_engine_rankers.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_rankers.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_engine_rankers.py::test_rank_gems_adds_a_temporary_group",
+    "failure": "Level one and zero quality still produced the default note.",
+    "mutation": "Forcing the level description back to max level failed the explicit-settings assertion.",
+    "success": "Custom and default settings are reported correctly and the top candidate still reproduces its measured gain.",
+    "sha256": "af4962c2e93d41b579d9dca6b29cd31a477164461821e6e584045d88f7813a72"
+  }
+}

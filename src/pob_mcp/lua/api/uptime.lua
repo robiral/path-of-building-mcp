@@ -7,9 +7,7 @@
 local U = POBMCP.util
 local M = {}
 
-local function round(value, places)
-	return value and U.round(value, places or 2)
-end
+local round = U.round
 
 local function duration(base)
 	local skill = U.env().player.mainSkill
@@ -235,13 +233,13 @@ local function barkLostToSpells(out)
 		result.how = "the configured enemy (enemyDamageType) also attacks, and Barkskin stops regrowing for 4 seconds "
 			.. "after an attack hit, so Bark falls with or without spells; set barkskinStacks (set_config) for the Bark "
 			.. "you expect, or enemyDamageType Spell for an enemy that only casts"
-	elseif unblocked >= BARK_PER_SECOND then
+	elseif unblocked > BARK_PER_SECOND then
 		result.config = { barkskinStacks = 0 }
 		result.how = "spell hits remove Bark faster than Barkskin regrows it, so it runs out: config sets barkskinStacks 0"
 	elseif actions <= BARK_PER_SECOND then
 		result.values.barkHeldAtLeast = round(most - spells)
 		result.values.barkHeldAtMost = most
-		result.how = "Barkskin regrows each Bark a spell hit removes within a second, so on average you hold between "
+		result.how = "starting full, Barkskin replaces each Bark lost to a spell hit within a second, so on average you hold between "
 			.. "barkHeldAtLeast and barkHeldAtMost; set barkskinStacks (set_config) in that range"
 	else
 		result.how = "the enemy acts more often than Barkskin regrows Bark, so Bark can fall further than one second of "

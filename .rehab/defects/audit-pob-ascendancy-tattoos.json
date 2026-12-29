@@ -1,0 +1,20 @@
+{
+  "root_cause": "The registered search schema advertised ascendancy while the Lua kind validator rejected it.",
+  "prevention": "Accept ascendancy as a subtype filter on the existing overrideType and preserve the tattoo and runegraft classifications.",
+  "scope": "Reviewed search_tattoos, the Lua search and application restrictions, and pinned overrides. The ranker has a separate contract.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/lua/api/tattoo.lua",
+    "tests/test_pob_loadouts.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob_loadouts.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_pob_loadouts.py::test_ascendancy_search_selects_only_the_tattoo_subtype",
+    "failure": "An advertised ascendancy search failed immediately with the two-kind validation error.",
+    "mutation": "Restoring the two-kind guard failed the subtype search before filtering.",
+    "success": "The pinned tree returns a nonempty result containing only AscendancyTattoo overrides when including legacy entries.",
+    "sha256": "63d7ad9313d93e6a6fe2f394ad09594de1f355327557fa230594175922d941e2"
+  }
+}

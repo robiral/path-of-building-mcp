@@ -3,15 +3,7 @@
 local U = POBMCP.util
 local M = {}
 
-local function round(value)
-	return value and U.round(value, 2)
-end
-
-local function mainIs(skillType)
-	local env = U.env()
-	local skill = env and env.player and env.player.mainSkill
-	return skill ~= nil and skill.skillTypes[skillType] == true
-end
+local round = U.round
 
 local function targets(out, count)
 	local each = out.TotalDPS or 0
@@ -48,7 +40,7 @@ local function splash(out)
 end
 
 local function meleeSplash(out)
-	if not mainIs(SkillType.Melee) then
+	if not U.mainIs(SkillType.Melee) then
 		return { how = "make a melee skill the main skill (set_main_skill) to get its splash damage" }
 	end
 	return splash(out)

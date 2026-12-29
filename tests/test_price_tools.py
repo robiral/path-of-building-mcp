@@ -9,6 +9,8 @@ import pytest
 
 from conftest import requires_pob
 from pob_mcp import toolset_prices
+from pob_mcp.prices_ninja import LEAGUE_ENV
+from test_prices_v2 import _filters, _posts
 from price_fakes import FETCH, SEARCH, SECRET_ACCOUNT, SECRET_WHISPER, trade_with
 from test_server import call, call_error, session
 
@@ -22,6 +24,8 @@ CRAFTED_INT = "crafted.stat_328541901"
 
 @pytest.fixture()
 def fakes(monkeypatch):
+    monkeypatch.delenv(LEAGUE_ENV, raising=False)
+
     def install(fetch=FETCH):
         trade, http, _ = trade_with({"/api/trade/search/": SEARCH, "/api/trade/fetch/": fetch})
         monkeypatch.setattr(toolset_prices, "_trade", trade)
@@ -29,14 +33,6 @@ def fakes(monkeypatch):
         return http
 
     return install
-
-
-def _posts(http) -> list[dict]:
-    return [json.loads(entry["data"]) for entry in http.calls if entry["data"] is not None]
-
-
-def _filters(body: dict) -> list[dict]:
-    return body["query"]["stats"][0]["filters"]
 
 
 async def _gear_up(client):

@@ -1,0 +1,20 @@
+{
+  "root_cause": "The flat reflect sum read selected items even when their weapon set was inactive.",
+  "prevention": "Use the live slot visibility predicate in the reflect estimate and check both weapon positions.",
+  "scope": "Reviewed item coverage, pinned weapon visibility, allocated jewel and variant filters, and the Crown leech estimate. The direct reflect loop lacked a weapon gate.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/lua/api/reflect.lua",
+    "tests/test_engine_reflect.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_reflect.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_engine_reflect.py::test_life_leeched_from_damage_reflected_to_melee_attackers",
+    "failure": "An inactive weapon with 50 reflect raised reflected and leeched damage from 140 to 190.",
+    "mutation": "Restoring the jewel-only exclusion counted damage from the inactive weapon.",
+    "success": "The estimate stays 140 until the weapon set changes, then reaches 190.",
+    "sha256": "01efb9a4e663e67777bdb0b29b235550d876929c562e9c1f1443ba2f281b4a91"
+  }
+}

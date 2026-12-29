@@ -62,8 +62,9 @@ U.recalc()
 local before = snapshot()
 spec.allocNodes[node.id], node.alloc = node, true
 U.recalc()
-local changed = {}
-for key, value in pairs(snapshot()) do if before[key] ~= value then table.insert(changed, key) end end
+local changed, after = {}, snapshot()
+for key, value in pairs(after) do if before[key] ~= value then table.insert(changed, key) end end
+for key in pairs(before) do if after[key] == nil then table.insert(changed, key) end end
 spec.allocNodes[node.id], node.alloc = nil, false
 U.recalc()
 table.sort(changed)
@@ -212,7 +213,9 @@ def test_ignored_lines_come_with_working_models(engine):
     assert suggested and suggested <= known
     custom = sorted({m["customMod"] for m in models.values() if "customMod" in m})
     assert len(custom) > 20
-    assert all(entry["supported"] for entry in engine.call("calc_parse_mod", text=custom)["results"])
+    parsed = engine.call("calc_parse_mod", text=custom)["results"]
+    assert [entry["line"] for entry in parsed] == custom
+    assert all(entry["supported"] for entry in parsed)
     assert models["(20-30)% increased Damage with Hits against Rare monsters"]["customMod"] == "30% increased Damage with Hits"
     assert models["This Gem gains 100% increased Experience"]["outsideCalc"]["category"] == "non-combat"
     assert models["100% increased Stealth"]["outsideCalc"]["category"] == "non-combat"

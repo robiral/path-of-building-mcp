@@ -1,0 +1,19 @@
+{
+  "root_cause": "The previous name assertion compared each string with its own suffix and accepted any label.",
+  "prevention": "Assert the ordered pinned Iron Ring essence names and tiers.",
+  "scope": "Checked essence data emission, sort keys and the five-row Iron Ring query. One label test was tautological.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "tests/test_engine_data.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_data.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_engine_data.py::test_search_mods_crafted_and_essence",
+    "failure": "An empty string passed the old self-suffix comparison.",
+    "mutation": "Blanking the first essence name fails the expected ordered labels.",
+    "success": "The pinned sample contains Essence of Horror and the four expected Suffering tiers.",
+    "sha256": "42562173466fd4f7fb6121a647347a462eafaab68c229116ab5340f9bf82250b"
+  }
+}

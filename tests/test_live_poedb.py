@@ -26,11 +26,8 @@ SECTION_END = re.compile(r"^(Cluster|Timeless) Jewel (Keystone|Notable) /\d+$")
 PHRASING = [(r"\ban additional\b", "1 additional"), (r"\beach second\b", "every 1 second"), (r"\bgrant level \d+ ", "grant ")]
 # WHY: poedb lists only the trigger line of this mastery effect; PoB's tree data also has the granted-skill line.
 KNOWN_POEDB_OMISSIONS = {("Mine Mastery", "Grants Level 1 Detonate Mines")}
-KNOWN_TEXT_DIFFERENCES = {
-    "Ramako, Sun's Light": "poedb's Chieftain page prints two text versions of this node back to back; PoB has the first",
-    "Fury of Nature": "poedb reads 'spread to other enemies', PoB's 3.30 tree 'spread to nearby enemies' (same 2 metres)",
-    "Mixed Munitions": "poedb prints the stat-less proxy notable 'Mycelial Growth' under it; PoB keeps proxies off the tree",
-}
+_FURY = "Non-Damaging Elemental Ailments you inflict spread to nearby enemies within 2 metres"
+_RAMAKO_EXTRA = "Enemy Monsters within 6 metres have no Fire Resistance against Damage over Time while you are Stationary"
 
 
 def _words(text: str) -> str:
@@ -47,6 +44,20 @@ def _covers(lines: list[str], other: list[str]) -> list[str]:
     """Lines not found in the other side's text; joining tolerates the two sides wrapping long lines differently."""
     joined = " " + " ".join(map(_words, other)) + " "
     return [line for line in lines if " " + _words(line) + " " not in joined]
+
+
+def _matches_node(name: str, outcomes: list[tuple[list[str], list[str]]]) -> bool:
+    for missing, extra in outcomes:
+        if not missing and not extra:
+            return True
+        if name == "Mixed Munitions" and not missing and extra == ["Mycelial Growth"]:
+            return True
+        if name == "Ramako, Sun's Light" and not missing and _words(" ".join(extra)) == _words(_RAMAKO_EXTRA):
+            return True
+        if name == "Fury of Nature" and _words(" ".join(missing)) == _words(_FURY):
+            if _words(" ".join(extra)) == _words(_FURY.replace("nearby", "other")):
+                return True
+    return False
 
 
 def _blocks(text: str, known: set[str]) -> list[tuple[str, list[str]]]:
@@ -117,7 +128,7 @@ def test_every_passive_matches_poedb(engine):
                 return _covers(mine, theirs), extra
 
             outcomes = [differences(theirs) for theirs in candidates]
-            if not any(outcome == ([], []) for outcome in outcomes) and node["name"] not in KNOWN_TEXT_DIFFERENCES:
+            if not _matches_node(node["name"], outcomes):
                 mismatched.append((kind, node["name"], min(outcomes, key=lambda o: len(o[0]) + len(o[1])) if outcomes else "not on poedb"))
             checked[kind] += 1
 

@@ -1,0 +1,20 @@
+{
+  "root_cause": "Two offline suites inherited a user league preference despite assuming the default challenge league.",
+  "prevention": "Clear the override locally with monkeypatch in the affected test and fake-market fixture.",
+  "scope": "Reviewed league resolution and fixture resets across offline suites. Two uncovered contexts depended on the developer environment.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "tests/test_price_tools.py",
+    "tests/test_prices.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_prices.py",
+    "command": "$env:POB_MCP_LEAGUE='Standard'\n.venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_prices.py::test_ninja_current_league_skips_hardcore_ruthless_and_other_realms tests/test_price_tools.py::test_price_build_prices_uniques_gems_links_and_rares",
+    "failure": "With Standard inherited both the Ninja and MCP assertions observed Standard instead of Covens.",
+    "mutation": "Removing either local reset under the synthetic Standard override failed its corresponding test.",
+    "success": "The fake league resolves to Covens in both affected tests and override-specific tests retain their own environment.",
+    "sha256": "e7cee7ec70dc91c8af1fe4ffd2e6b476ad08baf9a1c28cee0791d368928f5cad"
+  }
+}

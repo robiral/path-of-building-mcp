@@ -175,9 +175,6 @@ local function conditionFree(line)
 				try((stripped:gsub(trail, "")))
 			end
 		end
-		for _, trail in ipairs(TRAILING) do
-			try((variant:gsub(trail, "")))
-		end
 	end
 	return best
 end

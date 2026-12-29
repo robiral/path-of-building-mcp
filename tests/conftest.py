@@ -8,11 +8,14 @@ from pathlib import Path
 
 import pytest
 
-_HOME = Path(tempfile.mkdtemp(prefix="pob-mcp-test-"))
-os.environ.setdefault("POB_MCP_HOME", str(_HOME))
-os.environ.setdefault("POB_BUILDS_DIR", str(_HOME / "builds"))
+from pob_mcp import paths
 
-from pob_mcp import paths  # noqa: E402
+_SOURCE = paths.find_pob_root()
+if _SOURCE is not None:
+    os.environ["POB_PATH"] = str(_SOURCE)
+_HOME = Path(tempfile.mkdtemp(prefix="pob-mcp-test-"))
+os.environ["POB_MCP_HOME"] = str(_HOME)
+os.environ["POB_BUILDS_DIR"] = str(_HOME / "builds")
 
 
 def pob_available() -> bool:

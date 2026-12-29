@@ -1,0 +1,20 @@
+{
+  "root_cause": "Falsy arguments were treated as absent and nested values bypassed validation after alias resolution.",
+  "prevention": "Distinguish omitted arguments from supplied values and validate canonical keys through the registered MCP model before any operation runs.",
+  "scope": "Reviewed all allowlisted operations, key aliases, direct argument validation and Lua null handling. The shared converter has two unsafe transitions.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob_mcp/toolset_calc_data.py",
+    "tests/test_pob_inputs.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob_inputs.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_pob_inputs.py::test_supplied_operation_args_must_be_an_object tests/test_pob_inputs.py::test_nested_arguments_use_the_registered_schema",
+    "failure": "False, empty lists and null reached reset_tree as empty objects. The flask flag arrived as a truthy string.",
+    "mutation": "Restoring the falsy fallback admitted five malformed inputs. Bypassing validation left the string false unchanged.",
+    "success": "Malformed objects and invalid levels fail. Direct and nested flask calls agree, and a nested config null survives.",
+    "sha256": "70bf052a22bf2f89affe682d40711084d450990de335be7ad9f1cdd1c06e809d"
+  }
+}

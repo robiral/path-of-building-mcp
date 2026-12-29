@@ -185,6 +185,11 @@ def expression_end(tokens: list[Token], start: int) -> int:
         tok = tokens[i]
         text = tok.text
         if after_operand:
+            if text == b"?" and i + 1 < len(tokens) and tokens[i + 1].text in (b".", b":", b"["):
+                i += 1
+                if tokens[i].text == b"." and i + 1 < len(tokens) and tokens[i + 1].text in (b":", b"["):
+                    i += 1
+                continue
             if text in _OPEN and not (text == b"(" and tok.nl_before):
                 i = _match_close(tokens, i) + 1
                 continue

@@ -3,14 +3,11 @@
 from __future__ import annotations
 
 import pytest
+from test_engine_estimates import stats
 
 from pob_mcp.engine import PobError
 
 pytestmark = pytest.mark.engine
-
-
-def stats(engine, *names):
-    return engine.call("calc_stats", stats=list(names))["values"]
 
 
 def test_life_matches_game_formula(witch):

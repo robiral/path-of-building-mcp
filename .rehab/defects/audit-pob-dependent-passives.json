@@ -1,0 +1,19 @@
+{
+  "root_cause": "The test named for dependent removal deallocated only a leaf and expected one point back.",
+  "prevention": "Retain the leaf case and then remove its interior parent, requiring the named descendant to disappear and two points to be refunded.",
+  "scope": "Inspected path allocation, linked nodes, depends and alsoRemoved in direct engine test coverage. The leaf test did not exercise disconnection.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "tests/test_engine_tree_items.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_tree_items.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_engine_tree_items.py::test_deallocate_removes_dependents",
+    "failure": "A leaf-only refund demonstrated no branch removal.",
+    "mutation": "Clearing the reported dependent list fails the named descendant assertion.",
+    "success": "The leaf refunds one point. Its parent removes Arcanist's Dominion, refunds two and leaves the target unallocated.",
+    "sha256": "dae0c3273b71ed7436c6780750c5999cf1c4eee0cc5921df179133cfda84e3cd"
+  }
+}

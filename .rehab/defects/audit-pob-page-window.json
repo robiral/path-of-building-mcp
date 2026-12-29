@@ -1,0 +1,20 @@
+{
+  "root_cause": "A previous line boundary could sit farther from the match than the page size.",
+  "prevention": "Search the original text for case-insensitive offsets and clamp preceding context so a fitting match remains in the returned window.",
+  "scope": "Checked the PoEDB page client, MCP character limits, caching and pagination. One jump calculation used unbounded line context.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob_mcp/poedb.py",
+    "tests/test_pob_inputs.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob_inputs.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -p no:cacheprovider --tb=line tests/test_pob_inputs.py::test_page_jump_keeps_a_fitting_hit_and_contiguous_offsets",
+    "failure": "A marker after 750 unbroken characters was absent from a 500-character page.",
+    "mutation": "Restoring the unbounded line start omitted the marker from the first chunk.",
+    "success": "The marker fits and consecutive offsets recover the exact remaining text, including Unicode context.",
+    "sha256": "70bf052a22bf2f89affe682d40711084d450990de335be7ad9f1cdd1c06e809d"
+  }
+}

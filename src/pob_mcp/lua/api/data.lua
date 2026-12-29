@@ -158,11 +158,12 @@ function M.data_search_mods(args)
 		end
 		return (a.level or 0) > (b.level or 0)
 	end)
+	local each = (base.type == "Jewel" or base.type == "Graft") and 2 or 3
 	local limited, truncated = U.limit(results, args.limit or 60)
 	return {
 		base = base and args.base, itemType = base.type, cluster = cluster, source = source, count = #results, truncated = truncated,
 		mods = limited,
-		note = "Item text uses the mod text with a rolled value inside each (min-max) range. Prefix/suffix limit is 3 each on rares.",
+		note = "Item text uses the mod text with a rolled value inside each (min-max) range. Prefix/suffix limit is " .. each .. " each on rares.",
 	}
 end
 

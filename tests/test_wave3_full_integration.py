@@ -37,10 +37,11 @@ def _lua_what_if_methods() -> set[str]:
 
 
 def _sentinel(tool: str, param: str) -> object:
-    annotation = str(inspect.signature(server._tool_manager.get_tool(tool).fn).parameters[param].annotation)
-    if annotation.startswith(("list[", "Annotated[list")):
-        return [f"<{param}>"]
-    return f"<{param}>"
+    field = server._tool_manager.get_tool(tool).parameters["properties"][param]
+    schema = field.get("anyOf", [field])[0]
+    marker = f"<{param}>"
+    return {"array": [marker], "object": {param: marker}, "integer": 2, "number": 0.75,
+            "boolean": True, "string": marker}[schema["type"]]
 
 
 def _engine_args(tool: str, args: dict, monkeypatch) -> dict:
@@ -83,6 +84,10 @@ def test_what_if_sends_the_engine_arguments_the_tool_sends(tool, monkeypatch):
     via = _what_if_args(tool, args, monkeypatch)
     assert via["method"] == direct["method"] == toolset_calc_data.WHAT_IF_TOOLS[tool]
     assert via["args"] == direct["args"]
+
+
+def test_what_if_preserves_omitted_weapon_swap_default(monkeypatch):
+    assert _what_if_args("weapon_swap", {}, monkeypatch) == _engine_args("weapon_swap", {}, monkeypatch)
 
 
 def test_item_id_reaches_the_engine_as_id_for_every_tool(monkeypatch):
@@ -218,6 +223,7 @@ def test_trade_search_ranks_listings_with_pob(monkeypatch):
 
     result = session(scenario)
     assert result["rankedBy"] == "TotalEHP"
+    assert len(result["listings"]) == 2
     for listing in result["listings"]:
         assert isinstance(listing["statDelta"], (int, float)) and listing["statDelta"] > 0
         assert listing["statDeltaPerDivine"] == round(listing["statDelta"] / listing["divine"], 3)

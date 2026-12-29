@@ -213,7 +213,8 @@ def parse_item_text(text: str) -> dict:
     ``local_scope``) and ``(category, line)`` mods."""
     rarity, item_class, header, mods = None, "", [], []
     implicits_left = 0
-    for raw in text.replace("\r", "").split("\n"):
+    lines = text.replace("\r", "").split("\n")
+    for index, raw in enumerate(lines):
         line = raw.strip()
         if not line or line.startswith("--------") or line.startswith("("):
             continue
@@ -228,6 +229,10 @@ def parse_item_text(text: str) -> dict:
         elif (key is not None and _META_KEY.fullmatch(key)) or line.lower() in _FLAGS or line.startswith("Requires "):
             continue
         elif rarity and not mods and len(header) < (2 if rarity in ("RARE", "UNIQUE", "RELIC") else 1):
+            header.append(line)
+        elif (rarity == "MAGIC" and len(header) == 1 and not mods and lines[index - 1].strip() == header[0]
+              and index + 1 < len(lines) and (lines[index + 1].strip().lower().startswith("item level:")
+                                             or lines[index + 1].strip() in _INFLUENCES.values())):
             header.append(line)
         else:
             mods.append(("implicit" if implicits_left > 0 else "explicit", line))

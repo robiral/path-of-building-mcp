@@ -9,6 +9,7 @@ import pytest
 from price_fakes import NINJA_ROUTES, FakeClock, FakeHTTP
 
 from pob_mcp import net, prices
+from pob_mcp.prices_ninja import LEAGUE_ENV
 
 
 class _Response:
@@ -128,7 +129,8 @@ def test_rate_limiter_adopts_server_rules_state_and_penalty():
     assert limiter.wait_time("search") == pytest.approx(45)
 
 
-def test_ninja_current_league_skips_hardcore_ruthless_and_other_realms():
+def test_ninja_current_league_skips_hardcore_ruthless_and_other_realms(monkeypatch):
+    monkeypatch.delenv(LEAGUE_ENV, raising=False)
     http = FakeHTTP(NINJA_ROUTES)
     assert prices.Ninja(request=http).current_league() == "Covens"
     assert prices.Ninja(request=FakeHTTP({"/api/trade/data/leagues": {"result": [{"id": "Standard", "realm": "pc"}]}})).current_league() == "Standard"
